@@ -157,11 +157,13 @@ class LoggingFlowTest {
         app.onNode(hasSetTextAction()).performTextInput("Salty dinner")
         screenshot("8-weight-with-extras")
         save()
+
+        // Body fat and note are shown in the list of weigh-ins
+        click(hasText("1 weigh-in"))
         waitForText("12.5 % fat")
         waitForText("Salty dinner")
 
         // A likely typo asks before saving
-        click(hasText("1 weigh-in"))
         click(hasText("Add weigh-in"))
         press("59")
         save()
