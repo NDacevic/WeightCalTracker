@@ -241,6 +241,7 @@ The data only exists on the phone, so:
 | Screen | Contents |
 |---|---|
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
+| **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
 | **Calorie day** | One day's calorie entries and their total (8.3) |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
@@ -260,6 +261,7 @@ Built so far: Today and History, without the trend, rate and goal values.
 - A new weigh-in starts with an empty weight field; the last weight is shown below it for reference.
 - Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
 - Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
+- The weight card stays small: it shows the day's average and the number of weigh-ins. Tapping that number opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing. Tapping elsewhere on the card adds a weigh-in.
 - Tapping calories opens the day's entries, with a new one a single tap away (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
@@ -486,3 +488,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Calories changed from one daily total to several entries per day, each with math input and a meal note |
 | 2026-11-30 | Calorie day view confirmed: opens as a list with Add at the top; History shows totals, meals visible on opening |
 | 2026-11-30 | After trying it on the phone: new weigh-ins start empty, ±0.1 buttons removed, adding and editing made distinct, plus icons on Today cards replaced |
+| 2026-11-30 | Weigh-ins moved from the weight card to their own view; *Add weigh-in* button removed from the card |

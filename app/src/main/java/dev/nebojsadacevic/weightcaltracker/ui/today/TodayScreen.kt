@@ -1,22 +1,16 @@
 package dev.nebojsadacevic.weightcaltracker.ui.today
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
-import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 
@@ -39,7 +32,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 fun TodayScreen(
     state: LogUiState,
     onAddWeight: () -> Unit,
-    onEditWeight: (WeighIn) -> Unit,
+    onShowWeighIns: () -> Unit,
     onEditCalories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +48,7 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
-        WeightCard(today, lastWeighed, state, onAddWeight, onEditWeight)
+        WeightCard(today, lastWeighed, state, onAddWeight, onShowWeighIns)
         CaloriesCard(today, onEditCalories)
     }
 }
@@ -66,7 +59,7 @@ private fun WeightCard(
     lastWeighed: DaySummary?,
     state: LogUiState,
     onAdd: () -> Unit,
-    onEdit: (WeighIn) -> Unit,
+    onShowWeighIns: () -> Unit,
 ) {
     val weighIns = today?.weighIns.orEmpty()
     val average = today?.averageGrams
@@ -78,23 +71,7 @@ private fun WeightCard(
     ) {
         if (average != null) {
             BigValue("${Formats.kg(average)} kg")
-            if (weighIns.size > 1) {
-                Detail("Average of ${weighIns.size} weigh-ins")
-            }
-            HorizontalDivider(Modifier.padding(top = 8.dp))
-            weighIns.forEach { weighIn -> WeighInRow(weighIn, onClick = { onEdit(weighIn) }) }
-            TextButton(
-                onClick = onAdd,
-                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text("Add weigh-in")
-            }
+            WeighInCount(weighIns.size, onShowWeighIns)
         } else {
             NotLogged()
             val previous = lastWeighed?.averageGrams
@@ -106,25 +83,15 @@ private fun WeightCard(
     }
 }
 
+/** How many weigh-ins make up the average. Opens the list of them. */
 @Composable
-fun WeighInRow(weighIn: WeighIn, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = "Edit", onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            val bodyFat = weighIn.bodyFatTenths?.let { "   ${Formats.tenths(it)} % fat" }.orEmpty()
-            Text(
-                "${Formats.time(weighIn.measuredAt)}   ${Formats.kg(weighIn.grams)} kg$bodyFat",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            weighIn.note?.let { Detail(it) }
-        }
-        Chevron()
+private fun WeighInCount(count: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(vertical = 8.dp)) {
+        Text(
+            if (count == 1) "1 weigh-in" else "$count weigh-ins",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
     }
 }
 
@@ -182,7 +149,7 @@ private fun EntryCard(
 }
 
 @Composable
-private fun Chevron() {
+internal fun Chevron() {
     Icon(
         painterResource(R.drawable.ic_chevron_right),
         contentDescription = null,
@@ -216,7 +183,7 @@ private fun NotLogged() {
 }
 
 @Composable
-private fun Detail(text: String) {
+internal fun Detail(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium,

@@ -98,11 +98,13 @@ class LoggingFlowTest {
         waitForText("95.4 kg")
         waitForText("Saved 95.4 kg")
 
-        // A weigh-in's row opens it for editing
+        // The count opens the list, where a row opens a weigh-in for editing
+        click(hasText("1 weigh-in"))
         click(hasText("   95.4 kg", substring = true))
         waitForText("Edit weigh-in")
         waitForText("Changing the saved 95.4 kg")
         click(hasContentDescription("Close without saving"))
+        click(hasContentDescription("Back"))
 
         // Calories typed as a calculation, then added to
         click(hasTestTag("calories card"))
@@ -159,12 +161,14 @@ class LoggingFlowTest {
         waitForText("Salty dinner")
 
         // A likely typo asks before saving
+        click(hasText("1 weigh-in"))
         click(hasText("Add weigh-in"))
         press("59")
         save()
         waitForText("Unusual weight")
         click(hasText("Correct it"))
         click(hasContentDescription("Close without saving"))
+        click(hasContentDescription("Back"))
 
         click(hasText("History"))
         waitForText("Salty dinner")
