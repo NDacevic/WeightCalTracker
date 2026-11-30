@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -72,7 +70,7 @@ private fun WeightCard(
     ) {
         if (average != null) {
             BigValue("${Formats.kg(average)} kg")
-            WeighInCount(weighIns.size, onShowWeighIns)
+            EntryCount(weighIns.size, "weigh-in", "weigh-ins", onShowWeighIns)
         } else {
             NotLogged()
             val previous = lastWeighed?.averageGrams
@@ -84,12 +82,12 @@ private fun WeightCard(
     }
 }
 
-/** How many weigh-ins make up the average. Opens the list of them. */
+/** How many entries make up the day's value. Opens the list of them. */
 @Composable
-private fun WeighInCount(count: Int, onClick: () -> Unit) {
+private fun EntryCount(count: Int, one: String, many: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, contentPadding = PaddingValues(vertical = 8.dp)) {
         Text(
-            if (count == 1) "1 weigh-in" else "$count weigh-ins",
+            if (count == 1) "1 $one" else "$count $many",
             style = MaterialTheme.typography.titleMedium,
         )
         Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
@@ -99,16 +97,15 @@ private fun WeighInCount(count: Int, onClick: () -> Unit) {
 @Composable
 private fun CaloriesCard(today: DaySummary?, onAdd: () -> Unit, onShowDay: () -> Unit) {
     val total = today?.totalKcal
-    // An empty day goes straight to entering a number, a logged one to its entries.
     EntryCard(
         title = "Calories",
-        onClick = if (total == null) onAdd else onShowDay,
-        onClickLabel = if (total == null) "Log calories" else "Show entries",
+        onClick = onAdd,
+        onClickLabel = "Add entry",
         modifier = Modifier.testTag("calories card"),
-        opensExisting = total != null,
     ) {
         if (total != null) {
             BigValue("$total kcal")
+            EntryCount(today.calories.size, "entry", "entries", onShowDay)
         } else {
             NotLogged()
             TapToLog()
@@ -123,8 +120,6 @@ private fun EntryCard(
     onClick: () -> Unit,
     onClickLabel: String,
     modifier: Modifier = Modifier,
-    /** Shows a chevron: tapping opens what is already there. */
-    opensExisting: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ElevatedCard(
@@ -135,15 +130,11 @@ private fun EntryCard(
             .semantics { onClick(label = onClickLabel, action = null) },
     ) {
         Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (opensExisting) Chevron()
-            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
             content()
         }
     }

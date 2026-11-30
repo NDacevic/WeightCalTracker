@@ -114,8 +114,8 @@ class LoggingFlowTest {
         save()
         waitForText("Saved 1070 kcal")
 
-        // A logged day opens as a list, where more is added
-        click(hasTestTag("calories card"))
+        // The count opens the day's list, where more is added
+        click(hasText("1 entry"))
         click(hasText("Add entry"))
         press("350")
         save()
@@ -154,7 +154,7 @@ class LoggingFlowTest {
         save()
         waitForText("Saved 500 kcal")
 
-        click(hasTestTag("calories card"))
+        click(hasText("1 entry"))
         click(hasText("Porridge"))
         waitForText("Changing the saved 500 kcal")
         press("650")

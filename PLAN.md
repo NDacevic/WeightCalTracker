@@ -262,7 +262,7 @@ Built so far: Today, Weigh-ins, Calorie day and History, without the trend, rate
 - Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
 - Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
 - The weight card stays small: it shows the day's average and the number of weigh-ins. Tapping that number opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing. Tapping elsewhere on the card adds a weigh-in.
-- Tapping calories on a day without entries starts a new one; otherwise it opens the day's list (8.3).
+- The calorie card works like the weight card: it shows the day's total and the number of entries. Tapping that number opens the day's list, and tapping elsewhere on the card adds an entry (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
 **Occasional values stay out of the way**
@@ -288,7 +288,8 @@ Built so far: Today, Weigh-ins, Calorie day and History, without the trend, rate
 
 ### 8.3 Calorie day view
 
-Pressing the calories card on Today, or a calorie value in History, works on that day:
+On Today, tapping the calorie card starts a new entry, and tapping the number of entries on it opens the list.
+In History, tapping a calorie value works on that day:
 
 - A day without entries opens a new entry directly, so logging a single number stays quick.
 - A day with entries opens as a list.
@@ -323,7 +324,7 @@ Pressing the calories card on Today, or a calorie value in History, works on tha
 - Entries are deleted individually from the editor, with undo.
 
 **Today and History**
-- Both show only the day's total.
+- Today shows the day's total and the number of entries; History shows only the total.
 
 ## 9. Technical design
 
@@ -483,3 +484,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | After trying it on the phone: new weigh-ins start empty, ±0.1 buttons removed, adding and editing made distinct, plus icons on Today cards replaced |
 | 2026-11-30 | Weigh-ins moved from the weight card to their own view; *Add weigh-in* button removed from the card |
 | 2026-11-30 | Calorie day view built; entries are added and edited one at a time, like weigh-ins |
+| 2026-11-30 | Calorie card shows the number of entries, which opens the list; tapping elsewhere on the card adds an entry |
