@@ -11,6 +11,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.flow.Flow
@@ -83,11 +84,69 @@ interface CalorieDao {
     suspend fun delete(id: Long)
 }
 
+/** Changes to many entries at once, each applied completely or not at all. */
+@Dao
+interface BulkDao {
+    @Insert
+    suspend fun insertWeights(entities: List<WeightEntity>): List<Long>
+
+    @Insert
+    suspend fun insertCalories(entities: List<CalorieEntity>): List<Long>
+
+    @Query("DELETE FROM weight_entry WHERE id IN (:ids)")
+    suspend fun deleteWeights(ids: List<Long>)
+
+    @Query("DELETE FROM calorie_entry WHERE id IN (:ids)")
+    suspend fun deleteCalories(ids: List<Long>)
+
+    @Query("DELETE FROM weight_entry")
+    suspend fun clearWeights()
+
+    @Query("DELETE FROM calorie_entry")
+    suspend fun clearCalories()
+
+    @Query("SELECT * FROM weight_entry")
+    suspend fun weights(): List<WeightEntity>
+
+    @Query("SELECT * FROM calorie_entry")
+    suspend fun calories(): List<CalorieEntity>
+
+    /** Returns the ids of the added rows. */
+    @Transaction
+    suspend fun add(
+        weights: List<WeightEntity>,
+        calories: List<CalorieEntity>,
+    ): Pair<List<Long>, List<Long>> = insertWeights(weights) to insertCalories(calories)
+
+    @Transaction
+    suspend fun remove(weightIds: List<Long>, calorieIds: List<Long>) {
+        // A statement takes only a limited number of values.
+        weightIds.chunked(500).forEach { deleteWeights(it) }
+        calorieIds.chunked(500).forEach { deleteCalories(it) }
+    }
+
+    /** Returns what was there before. */
+    @Transaction
+    suspend fun replaceAll(
+        weights: List<WeightEntity>,
+        calories: List<CalorieEntity>,
+    ): Pair<List<WeightEntity>, List<CalorieEntity>> {
+        val before = weights() to calories()
+        clearWeights()
+        clearCalories()
+        insertWeights(weights)
+        insertCalories(calories)
+        return before
+    }
+}
+
 @Database(entities = [WeightEntity::class, CalorieEntity::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
     abstract fun calorieDao(): CalorieDao
+
+    abstract fun bulkDao(): BulkDao
 
     companion object {
         fun open(context: Context, name: String = "weightcaltracker.db"): AppDatabase =

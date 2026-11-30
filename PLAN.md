@@ -220,11 +220,24 @@ The export is in `samples/Libra.csv` (ignored by git, since it is personal healt
 - Libra's trend values are not imported; the app calculates its own.
 - Check the `Version` and `Units` header lines and warn if they differ from the above.
 - Show a summary before importing (number of entries, date range, rejected rows).
-- Importing the same file twice must not create duplicates.
+- Importing the same file twice must not create duplicates: a weigh-in at a date and time the app already has is skipped.
 - There is no calorie data to import.
 
 ### 7.2 App backup
-One ZIP file with CSV files for weigh-ins, calorie entries (including expressions and meal notes) and goals **(proposed)**.
+One ZIP file, exported and restored from Settings:
+
+| File | Contents |
+|---|---|
+| `format.csv` | Marks the file as a backup and gives the format version (1) |
+| `weigh_ins.csv` | date and time, weight in grams, expression, body fat in tenths, note |
+| `calorie_entries.csv` | date, kcal, expression, meal note |
+
+- Goals are added with M4, with a higher format version that still reads version 1.
+- A damaged or unknown file restores nothing.
+- Restoring asks each time whether to **merge** or **replace**:
+  - *Merge* adds the entries the app does not have. A weigh-in counts as present if there is one at the same date and time; a calorie entry has to be identical, so one edited since the backup is added again.
+  - *Replace* removes everything in the app first.
+- Imports and restores can be undone from the message that follows.
 
 ### 7.3 Keeping data safe
 The data only exists on the phone, so:
@@ -232,7 +245,7 @@ The data only exists on the phone, so:
 - Updates keep the data only if the application ID and signing key stay the same. **Settle both before logging real data.**
 - Back up the signing keystore somewhere outside this project, and do not commit it.
 - Every database schema change needs a Room migration (no destructive fallback).
-- The template has Android's automatic backup enabled, which may copy app data to your Google account. Decide whether to keep it.
+- Android's automatic backup is **off**, including transfer to another phone. Exported files are the only backups, so keep a recent one somewhere else.
 
 ## 8. Screens and UX
 
@@ -246,11 +259,11 @@ The data only exists on the phone, so:
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
 | **Goal** | Set intention and targets, detailed comparison |
-| **Settings** | Import/export, smoothing, prediction and weighting |
+| **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
 Bottom navigation between the main screens; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today, Weigh-ins, Calorie day and History, without the trend, rate and goal values.
+Built so far: Today, Weigh-ins, Calorie day, History and Settings (data only), without the trend, rate and goal values.
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -329,7 +342,7 @@ In History, tapping a calorie value works on that day:
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging works (M1), including several calorie entries per day; import, statistics and goals are not built yet.
+Logging (M1) and import and backup (M2) work; statistics and goals are not built yet.
 
 | Item | Value |
 |---|---|
@@ -446,13 +459,13 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Debug build and unit tests pass
   - [x] Signing key (9.7)
   - [x] Template app running on the phone
-- [ ] **M1 – Logging**
+- [x] **M1 – Logging**
   - [x] Database, expression parser and keypad
   - [x] Today screen and History with edit, delete and undo
   - [x] App icon shortcuts
   - [x] Try the entry flows on the phone and adjust them
-  - [ ] Calorie day view with several entries and meal notes (8.3): built, to be tried on the phone
-- [ ] **M2 – Import and backup:** Libra import, app export and import (start logging real data after this)
+  - [x] Calorie day view with several entries and meal notes (8.3)
+- [ ] **M2 – Import and backup:** Libra import, app export and restore: built, to be tried on the phone (start logging real data after this)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
 - [ ] **M4 – Goals:** set intention, compare progress
 - [ ] **M5 – Charts**
@@ -464,7 +477,6 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 1 | Starting settings for smoothing, prediction and weighting? | 7, 14 and 0 % |
 | 2 | Which other Libra features matter to you? | None listed |
 | 3 | App language? | English |
-| 4 | Allow Google automatic backup? | Undecided |
 
 ## 11. Change log
 
@@ -485,3 +497,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Weigh-ins moved from the weight card to their own view; *Add weigh-in* button removed from the card |
 | 2026-11-30 | Calorie day view built; entries are added and edited one at a time, like weigh-ins |
 | 2026-11-30 | Calorie card shows the number of entries, which opens the list; tapping elsewhere on the card adds an entry |
+| 2026-11-30 | M1 complete. M2 built: Libra import, backup export, restore with a choice to merge or replace; Android automatic backup turned off |

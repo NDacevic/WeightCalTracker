@@ -1,0 +1,140 @@
+package dev.nebojsadacevic.weightcaltracker.ui
+
+import dev.nebojsadacevic.weightcaltracker.data.Backup
+import dev.nebojsadacevic.weightcaltracker.domain.LogData
+import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
+import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DataViewModelTest {
+    private val repository = FakeRepository()
+    private val dispatcher = UnconfinedTestDispatcher()
+    private lateinit var viewModel: DataViewModel
+
+    private val libra = ("#Version: 6\n#Units: kg\n" +
+        "2026-11-27T07:00:00.000Z;96.0;;;;;;\n" +
+        "2026-11-28T07:00:00.000Z;95.5;;;;;;\n").toByteArray()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        viewModel = DataViewModel(repository, { ZoneOffset.UTC }, dispatcher)
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun weights() = repository.weighIns.value.map { it.grams }
+
+    private suspend fun givenWeight(grams: Int) {
+        repository.saveWeighIn(
+            WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = grams)
+        )
+    }
+
+    @Test
+    fun libraIsImportedOnlyAfterConfirmingAndCanBeUndone() = runTest {
+        viewModel.openLibra { libra }
+        assertTrue(viewModel.state.value.dialog is DataDialog.Libra)
+        assertTrue(weights().isEmpty())
+
+        viewModel.importLibra()
+
+        assertEquals(listOf(96_000, 95_500), weights())
+        viewModel.undo(viewModel.messages.first())
+        assertTrue(weights().isEmpty())
+    }
+
+    @Test
+    fun importingTheSameLibraFileAgainFindsNothingNew() = runTest {
+        viewModel.openLibra { libra }
+        viewModel.importLibra()
+
+        viewModel.openLibra { libra }
+
+        val dialog = viewModel.state.value.dialog as DataDialog.Libra
+        assertTrue(dialog.additions.isEmpty)
+    }
+
+    @Test
+    fun mergingKeepsTheAppsEntries() = runTest {
+        givenWeight(95_000)
+        val backup = backupWith(94_000)
+        viewModel.openBackup { backup }
+
+        viewModel.merge()
+
+        assertEquals(listOf(95_000, 94_000), weights())
+        assertNull(viewModel.state.value.dialog)
+    }
+
+    @Test
+    fun replacingRemovesTheAppsEntriesAndCanBeUndone() = runTest {
+        givenWeight(95_000)
+        val backup = backupWith(94_000)
+        viewModel.openBackup { backup }
+
+        viewModel.replace()
+
+        assertEquals(listOf(94_000), weights())
+        viewModel.undo(viewModel.messages.first())
+        assertEquals(listOf(95_000), weights())
+    }
+
+    @Test
+    fun exportedDataCanBeOpenedAgain() = runTest {
+        givenWeight(95_000)
+        var written = ByteArray(0)
+
+        viewModel.export { written = it }
+
+        assertEquals(listOf(95_000), Backup.read(written).weighIns.map { it.grams })
+    }
+
+    @Test
+    fun problemsAreReportedAndChangeNothing() = runTest {
+        givenWeight(95_000)
+
+        viewModel.openBackup { "nonsense".toByteArray() }
+        assertTrue(viewModel.state.value.dialog is DataDialog.Notice)
+        viewModel.export { throw IOException("Disk full") }
+
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertEquals("Disk full", notice.text)
+        assertEquals(listOf(95_000), weights())
+    }
+
+    @Test
+    fun anEmptyBackupCannotReplaceAnything() = runTest {
+        givenWeight(95_000)
+        val empty = Backup.write(LogData())
+
+        viewModel.openBackup { empty }
+        viewModel.replace()
+
+        assertEquals(listOf(95_000), weights())
+    }
+
+    private fun backupWith(grams: Int) = Backup.write(
+        LogData(
+            listOf(WeighIn(measuredAt = LocalDateTime.parse("2026-11-29T07:00"), grams = grams))
+        )
+    )
+}

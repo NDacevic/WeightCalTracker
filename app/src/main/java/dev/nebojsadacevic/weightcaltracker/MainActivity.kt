@@ -13,11 +13,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.nebojsadacevic.weightcaltracker.ui.AppRoot
 import dev.nebojsadacevic.weightcaltracker.ui.LogViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.theme.WeightCalTrackerTheme
 
 class MainActivity : ComponentActivity() {
     private val logViewModel: LogViewModel by viewModels { factory }
     private val editorViewModel: EditorViewModel by viewModels { factory }
+    private val dataViewModel: DataViewModel by viewModels { factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,7 +27,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShortcut(intent)
         setContent {
             WeightCalTrackerTheme {
-                AppRoot(logViewModel, editorViewModel)
+                AppRoot(logViewModel, editorViewModel, dataViewModel)
             }
         }
     }
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
         val factory = viewModelFactory {
             initializer { LogViewModel(repository()) }
             initializer { EditorViewModel(repository()) }
+            initializer { DataViewModel(repository()) }
         }
 
         fun CreationExtras.repository() =

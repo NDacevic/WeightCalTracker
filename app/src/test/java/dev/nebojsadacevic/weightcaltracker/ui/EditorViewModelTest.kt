@@ -1,14 +1,11 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
-import dev.nebojsadacevic.weightcaltracker.data.LogRepository
-import dev.nebojsadacevic.weightcaltracker.data.Undo
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -24,43 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
-
-/** Keeps entries in memory. */
-private class FakeRepository : LogRepository {
-    override val weighIns = MutableStateFlow(emptyList<WeighIn>())
-    override val calorieEntries = MutableStateFlow(emptyList<CalorieEntry>())
-    private var nextId = 1L
-
-    override suspend fun allWeighIns() = weighIns.value
-
-    override suspend fun allCalorieEntries() = calorieEntries.value
-
-    override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
-        val before = weighIns.value
-        val saved = if (weighIn.id == 0L) weighIn.copy(id = nextId++) else weighIn
-        weighIns.value = before.filterNot { it.id == saved.id } + saved
-        return { weighIns.value = before }
-    }
-
-    override suspend fun deleteWeighIn(id: Long): Undo {
-        val before = weighIns.value
-        weighIns.value = before.filterNot { it.id == id }
-        return { weighIns.value = before }
-    }
-
-    override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo {
-        val before = calorieEntries.value
-        val saved = if (entry.id == 0L) entry.copy(id = nextId++) else entry
-        calorieEntries.value = before.filterNot { it.id == saved.id } + saved
-        return { calorieEntries.value = before }
-    }
-
-    override suspend fun deleteCalorieEntry(id: Long): Undo {
-        val before = calorieEntries.value
-        calorieEntries.value = before.filterNot { it.id == id }
-        return { calorieEntries.value = before }
-    }
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorViewModelTest {

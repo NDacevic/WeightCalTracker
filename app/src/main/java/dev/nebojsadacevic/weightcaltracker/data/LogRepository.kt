@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,11 +29,18 @@ interface LogRepository {
     suspend fun saveCalorieEntry(entry: CalorieEntry): Undo
 
     suspend fun deleteCalorieEntry(id: Long): Undo
+
+    /** Adds all of [data] as new entries. */
+    suspend fun add(data: LogData): Undo
+
+    /** Removes every entry and puts [data] in their place. */
+    suspend fun replaceAll(data: LogData): Undo
 }
 
 class RoomLogRepository(database: AppDatabase) : LogRepository {
     private val weightDao = database.weightDao()
     private val calorieDao = database.calorieDao()
+    private val bulkDao = database.bulkDao()
 
     override val weighIns: Flow<List<WeighIn>> =
         weightDao.observeAll().map { list -> list.map { it.toModel() } }
@@ -44,6 +52,22 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
 
     override suspend fun allCalorieEntries(): List<CalorieEntry> =
         calorieDao.all().map { it.toModel() }
+
+    override suspend fun add(data: LogData): Undo {
+        val (weightIds, calorieIds) = bulkDao.add(
+            data.weighIns.map { it.copy(id = 0).toEntity() },
+            data.calorieEntries.map { it.copy(id = 0).toEntity() },
+        )
+        return { bulkDao.remove(weightIds, calorieIds) }
+    }
+
+    override suspend fun replaceAll(data: LogData): Undo {
+        val (weights, calories) = bulkDao.replaceAll(
+            data.weighIns.map { it.copy(id = 0).toEntity() },
+            data.calorieEntries.map { it.copy(id = 0).toEntity() },
+        )
+        return { bulkDao.replaceAll(weights, calories) }
+    }
 
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
         if (weighIn.id == 0L) {

@@ -1,0 +1,56 @@
+package dev.nebojsadacevic.weightcaltracker.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class MergeTest {
+    private val day = LocalDate.parse("2026-11-30")
+
+    private fun weighIn(time: String, grams: Int, id: Long = 0) =
+        WeighIn(id, LocalDateTime.parse(time), grams)
+
+    private fun calories(kcal: Int, id: Long = 0) = CalorieEntry(id, day, kcal, "$kcal")
+
+    @Test
+    fun theSameDataAddsNothing() {
+        val data = LogData(
+            listOf(weighIn("2026-11-30T07:00", 95_000, id = 4)),
+            listOf(calories(300, id = 7), calories(300, id = 8)),
+        )
+        val copy = LogData(
+            data.weighIns.map { it.copy(id = 0) },
+            data.calorieEntries.map { it.copy(id = 0) },
+        )
+
+        assertTrue(missingEntries(data, copy).isEmpty)
+    }
+
+    @Test
+    fun aWeighInCorrectedInTheAppIsNotAddedAgain() {
+        val app = LogData(listOf(weighIn("2026-11-30T07:00", 95_000)))
+        val file = LogData(listOf(weighIn("2026-11-30T07:00", 59_000)))
+
+        assertTrue(missingEntries(app, file).isEmpty)
+    }
+
+    @Test
+    fun weighInsAtTheSameTimeArePairedByWeightFirst() {
+        val app = LogData(listOf(weighIn("2026-11-30T07:00", 95_000)))
+        val file = LogData(
+            listOf(weighIn("2026-11-30T07:00", 96_000), weighIn("2026-11-30T07:00", 95_000)),
+        )
+
+        assertEquals(listOf(96_000), missingEntries(app, file).weighIns.map { it.grams })
+    }
+
+    @Test
+    fun repeatedCalorieEntriesAreCounted() {
+        val app = LogData(calorieEntries = listOf(calories(300)))
+        val file = LogData(calorieEntries = listOf(calories(300), calories(300), calories(500)))
+
+        assertEquals(listOf(300, 500), missingEntries(app, file).calorieEntries.map { it.kcal })
+    }
+}

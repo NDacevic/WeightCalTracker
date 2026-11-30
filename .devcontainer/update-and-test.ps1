@@ -1,6 +1,7 @@
 # Run on Windows, from anywhere, with the sandbox running and the phone connected
 # and unlocked. Fetches the sandbox's commits, asks before merging them into the
-# current branch, runs the UI tests on the phone and, if they pass, installs the app.
+# current branch, runs the unit tests and the UI tests on the phone and, if they pass,
+# installs the app.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
@@ -35,6 +36,13 @@ try {
 
     if (-not $env:JAVA_HOME) {
         $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+    }
+
+    # Includes reading the personal Libra export, if it is in samples\. --rerun, as
+    # Gradle does not notice a changed export by itself.
+    Write-Host "`nRunning the unit tests..."
+    Invoke-Checked "The unit tests failed. The app was not installed." {
+        .\gradlew.bat testUiTestUnitTest --rerun
     }
 
     Write-Host "`nRunning the UI tests on the phone..."

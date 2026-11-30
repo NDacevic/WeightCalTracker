@@ -37,10 +37,13 @@ import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
+import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.CalorieDayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInsScreen
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.merge
 import java.time.LocalDate
 
 private enum class Destination(val route: String, val title: String, val icon: Int) {
@@ -51,6 +54,8 @@ private enum class Destination(val route: String, val title: String, val icon: I
 /** Today's list of weigh-ins, reached from Today. */
 private const val WEIGH_INS_ROUTE = "weighins"
 
+private const val SETTINGS_ROUTE = "settings"
+
 /** One day's calorie entries, reached from Today and History. */
 private const val CALORIE_DAY_ROUTE = "calories/{date}"
 
@@ -58,7 +63,11 @@ private fun calorieDayRoute(date: LocalDate) = "calories/${date.toEpochDay()}"
 
 /** The main screens, with the editor shown on top of them. */
 @Composable
-fun AppRoot(logViewModel: LogViewModel, editorViewModel: EditorViewModel) {
+fun AppRoot(
+    logViewModel: LogViewModel,
+    editorViewModel: EditorViewModel,
+    dataViewModel: DataViewModel,
+) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
@@ -67,9 +76,9 @@ fun AppRoot(logViewModel: LogViewModel, editorViewModel: EditorViewModel) {
         onPauseOrDispose {}
     }
 
-    LaunchedEffect(editorViewModel) {
+    LaunchedEffect(editorViewModel, dataViewModel) {
         // A newer change replaces the message of the one before it.
-        editorViewModel.messages.collectLatest { message ->
+        merge(editorViewModel.messages, dataViewModel.messages).collectLatest { message ->
             val result = snackbar.showSnackbar(
                 message = message.text,
                 actionLabel = "Undo",
@@ -81,7 +90,7 @@ fun AppRoot(logViewModel: LogViewModel, editorViewModel: EditorViewModel) {
 
     Box(Modifier.fillMaxSize()) {
         // Kept underneath the editor so that scroll positions survive it.
-        MainScreens(logViewModel, editorViewModel, snackbar)
+        MainScreens(logViewModel, editorViewModel, dataViewModel, snackbar)
         editor?.let { EditorScreen(it, editorViewModel) }
     }
 }
@@ -91,6 +100,7 @@ fun AppRoot(logViewModel: LogViewModel, editorViewModel: EditorViewModel) {
 private fun MainScreens(
     logViewModel: LogViewModel,
     editorViewModel: EditorViewModel,
+    dataViewModel: DataViewModel,
     snackbar: SnackbarHostState,
 ) {
     val state by logViewModel.state.collectAsStateWithLifecycle()
@@ -99,8 +109,9 @@ private fun MainScreens(
     val current = Destination.entries.firstOrNull { it.route == entry?.destination?.route }
         ?: Destination.TODAY
     val route = entry?.destination?.route
-    // Set on the screens listing one day's entries, which are opened from a main screen.
+    // Set on the screens opened on top of a main screen.
     val detailTitle = when (route) {
+        SETTINGS_ROUTE -> "Settings"
         WEIGH_INS_ROUTE -> "Today's weigh-ins"
         CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
             if (it == state.today) "Today's calories" else Formats.date(it)
@@ -108,6 +119,7 @@ private fun MainScreens(
         else -> null
     }
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
+    val data by dataViewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -122,10 +134,19 @@ private fun MainScreens(
                     }
                 },
                 actions = {
-                    if (current == Destination.HISTORY && !state.days.isNullOrEmpty()) {
+                    if (detailTitle == null && current == Destination.HISTORY &&
+                        !state.days.isNullOrEmpty()
+                    ) {
                         IconButton(onClick = { pickingMonth = true }) {
                             Icon(painterResource(R.drawable.ic_calendar), "Jump to month")
                         }
+                    }
+                    if (detailTitle == null) {
+                        IconButton(
+                            onClick = {
+                                navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+                            },
+                        ) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
                     }
                 },
             )
@@ -169,6 +190,9 @@ private fun MainScreens(
                         navigation.navigate(calorieDayRoute(state.today)) { launchSingleTop = true }
                     },
                 )
+            }
+            composable(SETTINGS_ROUTE) {
+                SettingsScreen(data, dataViewModel)
             }
             composable(WEIGH_INS_ROUTE) {
                 WeighInsScreen(

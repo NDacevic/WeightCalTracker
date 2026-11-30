@@ -145,6 +145,17 @@ class LoggingFlowTest {
     }
 
     @Test
+    fun settingsOffersImportAndBackup() {
+        click(hasContentDescription("Settings"))
+        waitForText("Import from Libra")
+        waitForText("Export backup")
+        waitForText("Restore backup")
+        screenshot("11-settings")
+        click(hasContentDescription("Back"))
+        waitForText("Not logged today")
+    }
+
+    @Test
     fun calorieEntriesWithMealNotes() {
         click(hasTestTag("calories card"))
         press("500")
