@@ -1,0 +1,4 @@
+# Keep the line endings each script needs, whatever the git settings are.
+gradlew      text eol=lf
+*.bat        text eol=crlf
+*.jar        binary
