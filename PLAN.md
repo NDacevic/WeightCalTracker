@@ -242,7 +242,7 @@ The data only exists on the phone, so:
 |---|---|
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
 | **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
-| **Calorie day** | One day's calorie entries and their total (8.3) |
+| **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
 | **Goal** | Set intention and targets, detailed comparison |
@@ -250,7 +250,7 @@ The data only exists on the phone, so:
 
 Bottom navigation between the main screens; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today and History, without the trend, rate and goal values.
+Built so far: Today, Weigh-ins, Calorie day and History, without the trend, rate and goal values.
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -262,7 +262,7 @@ Built so far: Today and History, without the trend, rate and goal values.
 - Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
 - Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
 - The weight card stays small: it shows the day's average and the number of weigh-ins. Tapping that number opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing. Tapping elsewhere on the card adds a weigh-in.
-- Tapping calories opens the day's entries, with a new one a single tap away (8.3).
+- Tapping calories on a day without entries starts a new one; otherwise it opens the day's list (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
 **Occasional values stay out of the way**
@@ -288,53 +288,47 @@ Built so far: Today and History, without the trend, rate and goal values.
 
 ### 8.3 Calorie day view
 
-Not built yet. It replaces the current single calorie field.
+Pressing the calories card on Today, or a calorie value in History, works on that day:
 
-Pressing the calories card on Today, or a calorie value in History, opens a view for that day:
+- A day without entries opens a new entry directly, so logging a single number stays quick.
+- A day with entries opens as a list.
 
 ```
-✕  Calories                      Today
+←  Today's calories
+
+[            Add entry             ]
 
   Total                      1420 kcal
 
-  [          + Add entry             ]
+  570 kcal                          ›
+  450+120
+  Breakfast
 
-  [ 850            = 850 ]   🗑
-  [ Pasta                ]
-
-  [ 450+120        = 570 ]   🗑
-  [ Breakfast            ]
-
-  [ keypad                      Save ]
+  850 kcal                          ›
+  Pasta
 ```
 
 **Entries**
 - A day can have several calorie entries.
 - Every calorie field accepts math (section 4).
 - Each entry has a small note field saying which meal it is.
-- The note is optional. An entry needs calories to be saved, and a completely empty entry is dropped.
+- The note is optional. An entry needs calories to be saved.
 
-**Opening and adding**
-- A day without entries opens with one empty entry and the keypad ready, so logging a single number stays quick.
-- A day with entries opens as a list.
-- *Add entry* is at the top. It creates a new entry directly below the button and selects its calorie field.
+**Adding and editing**
+- Same pattern as weigh-ins: each entry has its own editor, with *Add* or *Update*.
 - The newest entry is listed first **(proposed)**.
-
-**Editing and saving**
-- The total at the top updates while typing.
-- Tapping a calorie field shows the app keypad; tapping a note shows the system keyboard.
-- *Save* stores all changes to the day at once.
-- Entries can be deleted individually, with undo.
-- Changing the date shows that day's entries.
+- A saved calculation opens with the cursor at its end, so that it can be added to. A single number opens selected.
+- A new entry shows what is already logged on its day; an edited one shows the saved value.
+- Changing the date in the editor moves the entry to that day.
+- Entries are deleted individually from the editor, with undo.
 
 **Today and History**
 - Both show only the day's total.
-- Opening a day's calories from History shows every meal with its note in this view.
 
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging works (M1); import, statistics and goals are not built yet.
+Logging works (M1), including several calorie entries per day; import, statistics and goals are not built yet.
 
 | Item | Value |
 |---|---|
@@ -381,10 +375,9 @@ weight_entry
   body_fat_tenths integer, tenths of a percent, optional
   note            text, optional
 
-calorie_entry         (replaces calorie_day, see 8.3)
+calorie_entry         (replaced calorie_day in database version 2)
   id              primary key
   date            epoch day, indexed
-  position        integer, order within the day
   kcal            integer (result)
   expression      text (as typed)
   note            text, optional (which meal)
@@ -404,7 +397,7 @@ Daily weights, trends and statistics are calculated from these tables, not store
 ### 9.5 Testing
 - Unit tests for the expression parser, statistics and goal comparison: precedence, invalid input, gaps in data, too few values, settings of 1 and 60, slider at 0 and 100 %, month and year boundaries.
 - Libra import tested against a real export.
-- Migration tests once the schema changes. The first one turns each stored daily total into a single calorie entry.
+- Each schema change gets a migration test. Version 2 turns each stored daily total into a single calorie entry.
 - UI tests on the OnePlus 13 cover logging, editing, undo, pickers, notes and the typo warning. They install as a separate app (`.uitest`), so the real app's data is not touched. The phone must be unlocked.
 - Manual testing on the OnePlus 13.
 - The Android emulator does not run on this PC: its hypervisor driver is not installed.
@@ -456,8 +449,8 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Database, expression parser and keypad
   - [x] Today screen and History with edit, delete and undo
   - [x] App icon shortcuts
-  - [ ] Try the entry flows on the phone and adjust them
-  - [ ] Calorie day view with several entries and meal notes (8.3), before M2 so that the backup format and real data start with it
+  - [x] Try the entry flows on the phone and adjust them
+  - [ ] Calorie day view with several entries and meal notes (8.3): built, to be tried on the phone
 - [ ] **M2 – Import and backup:** Libra import, app export and import (start logging real data after this)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
 - [ ] **M4 – Goals:** set intention, compare progress
@@ -489,3 +482,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Calorie day view confirmed: opens as a list with Add at the top; History shows totals, meals visible on opening |
 | 2026-11-30 | After trying it on the phone: new weigh-ins start empty, ±0.1 buttons removed, adding and editing made distinct, plus icons on Today cards replaced |
 | 2026-11-30 | Weigh-ins moved from the weight card to their own view; *Add weigh-in* button removed from the card |
+| 2026-11-30 | Calorie day view built; entries are added and edited one at a time, like weigh-ins |

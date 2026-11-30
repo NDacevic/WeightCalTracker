@@ -17,7 +17,11 @@ class ModelsTest {
             weighIn(2, "2026-12-31T07:00", 95_000),
             weighIn(3, "2027-01-01T07:00", 95_400),
         )
-        val calories = listOf(CalorieDay(LocalDate.parse("2026-12-30"), 2000, "2000"))
+        val day = LocalDate.parse("2026-12-30")
+        val calories = listOf(
+            CalorieEntry(1, day, 2000, "2000"),
+            CalorieEntry(2, day, 450, "450"),
+        )
 
         val days = summariseDays(weighIns, calories)
 
@@ -28,7 +32,9 @@ class ModelsTest {
         assertEquals(listOf(2L, 1L), days[1].weighIns.map { it.id })
         assertEquals(95_500, days[1].averageGrams)
         assertNull(days[2].averageGrams)
-        assertEquals(2000, days[2].calories?.kcal)
+        assertEquals(2450, days[2].totalKcal)
+        assertEquals(listOf(2L, 1L), days[2].calories.map { it.id })
+        assertNull(days[0].totalKcal)
     }
 
     @Test

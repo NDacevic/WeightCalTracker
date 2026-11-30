@@ -65,7 +65,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Full-screen editor for one weigh-in or one day's calories. */
+/** Full-screen editor for one weigh-in or one calorie entry. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
@@ -86,14 +86,6 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
                 navigationIcon = {
                     IconButton(onClick = viewModel::close) {
                         Icon(painterResource(R.drawable.ic_close), "Close without saving")
-                    }
-                },
-                actions = {
-                    // The weight editor has a labelled button below its fields instead.
-                    if (editor is EditorState.Calories && editor.canDelete) {
-                        IconButton(onClick = viewModel::delete) {
-                            Icon(painterResource(R.drawable.ic_delete), "Delete")
-                        }
                     }
                 },
             )
@@ -164,12 +156,13 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
 
 private fun title(editor: EditorState): String = when (editor) {
     is EditorState.Weight -> if (editor.original == null) "New weigh-in" else "Edit weigh-in"
-    is EditorState.Calories -> "Calories"
+    is EditorState.Calories ->
+        if (editor.original == null) "New calorie entry" else "Edit calorie entry"
 }
 
 private fun saveLabel(editor: EditorState): String = when (editor) {
     is EditorState.Weight -> if (editor.original == null) "Add" else "Update"
-    is EditorState.Calories -> "Save"
+    is EditorState.Calories -> if (editor.original == null) "Add" else "Update"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -298,13 +291,7 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
             Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), LocalDate.now())
         }
     }
-    reference?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    reference?.let { ReferenceLine(it) }
 
     val noteFocus = remember { FocusRequester() }
     var focusNewNote by remember { mutableStateOf(false) }
@@ -341,39 +328,67 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
         }
     }
 
-    if (editor.canDelete) {
-        OutlinedButton(
-            onClick = viewModel::delete,
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error,
-            ),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_delete),
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Delete weigh-in")
-        }
-    }
+    if (editor.canDelete) DeleteButton("Delete weigh-in", viewModel::delete)
 }
 
 @Composable
 private fun CalorieFields(editor: EditorState.Calories, viewModel: EditorViewModel) {
+    val focusManager = LocalFocusManager.current
     ExpressionField(
-        label = "Total for the day",
+        label = "Calories",
         field = NumberField.CALORIES,
         input = editor.input,
         active = true,
-        onSelect = {},
-        onCursor = { viewModel.moveCursor(NumberField.CALORIES, it) },
+        onSelect = { focusManager.clearFocus() },
+        onCursor = {
+            focusManager.clearFocus()
+            viewModel.moveCursor(NumberField.CALORIES, it)
+        },
     )
-    if (editor.replacesOtherValue) {
-        Text(
-            "This day already has ${editor.existing?.kcal} kcal. Saving replaces it.",
-            color = MaterialTheme.colorScheme.error,
+    val original = editor.original
+    val reference = if (original != null) {
+        "Changing the saved ${original.kcal} kcal"
+    } else {
+        editor.dayTotal?.let { "Already logged that day: $it kcal" }
+    }
+    reference?.let { ReferenceLine(it) }
+
+    OutlinedTextField(
+        value = editor.note,
+        onValueChange = viewModel::setNote,
+        label = { Text("Meal (optional)") },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (editor.canDelete) DeleteButton("Delete entry", viewModel::delete)
+}
+
+/** What the number is compared with: the saved value, or what came before. */
+@Composable
+private fun ReferenceLine(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun DeleteButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.error,
+        ),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_delete),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
         )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label)
     }
 }

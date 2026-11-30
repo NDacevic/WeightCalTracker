@@ -12,7 +12,6 @@ import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Update
-import androidx.room3.Upsert
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.flow.Flow
 
@@ -32,12 +31,14 @@ data class WeightEntity(
     val note: String?,
 )
 
-@Entity(tableName = "calorie_day")
+@Entity(tableName = "calorie_entry", indices = [Index("date")])
 data class CalorieEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** Epoch day. */
-    @PrimaryKey val date: Long,
+    val date: Long,
     val kcal: Int,
     val expression: String,
+    val note: String?,
 )
 
 @Dao
@@ -63,29 +64,36 @@ interface WeightDao {
 
 @Dao
 interface CalorieDao {
-    @Query("SELECT * FROM calorie_day ORDER BY date")
+    @Query("SELECT * FROM calorie_entry ORDER BY date, id")
     fun observeAll(): Flow<List<CalorieEntity>>
 
-    @Query("SELECT * FROM calorie_day WHERE date = :date")
-    suspend fun find(date: Long): CalorieEntity?
+    @Query("SELECT * FROM calorie_entry ORDER BY date, id")
+    suspend fun all(): List<CalorieEntity>
 
-    @Upsert
-    suspend fun upsert(entity: CalorieEntity)
+    @Query("SELECT * FROM calorie_entry WHERE id = :id")
+    suspend fun find(id: Long): CalorieEntity?
 
-    @Query("DELETE FROM calorie_day WHERE date = :date")
-    suspend fun delete(date: Long)
+    @Insert
+    suspend fun insert(entity: CalorieEntity): Long
+
+    @Update
+    suspend fun update(entity: CalorieEntity)
+
+    @Query("DELETE FROM calorie_entry WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
-@Database(entities = [WeightEntity::class, CalorieEntity::class], version = 1)
+@Database(entities = [WeightEntity::class, CalorieEntity::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
     abstract fun calorieDao(): CalorieDao
 
     companion object {
-        fun open(context: Context): AppDatabase =
-            Room.databaseBuilder<AppDatabase>(context, "weightcaltracker.db")
+        fun open(context: Context, name: String = "weightcaltracker.db"): AppDatabase =
+            Room.databaseBuilder<AppDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
+                .addMigrations(CaloriesBecomeEntries)
                 .build()
     }
 }

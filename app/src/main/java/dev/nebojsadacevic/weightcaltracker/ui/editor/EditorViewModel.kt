@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.data.Undo
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieDay
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
@@ -72,17 +72,29 @@ class EditorViewModel(
         )
     }
 
-    /** Opens the day's calories with the cursor after what is already there. */
-    fun editCalories(date: LocalDate = now().toLocalDate()) {
+    fun addCalories(date: LocalDate = now().toLocalDate()) {
         load {
-            val existing = repository.caloriesOn(date)
             EditorState.Calories(
+                original = null,
                 date = date,
-                input = ExpressionInput(existing?.expression.orEmpty()),
-                existing = existing,
-                loadedDate = date,
+                input = ExpressionInput(),
+                history = repository.allCalorieEntries(),
             )
         }
+    }
+
+    /** A calculation opens with the cursor at its end, so that it can be added to. */
+    fun editCalories(entry: CalorieEntry) {
+        loading?.cancel()
+        mutableState.value = EditorState.Calories(
+            original = entry,
+            date = entry.date,
+            input = ExpressionInput(
+                text = entry.expression,
+                selected = !Formats.isCalculation(entry.expression),
+            ),
+            note = entry.note.orEmpty(),
+        )
     }
 
     fun close() {
@@ -111,31 +123,24 @@ class EditorViewModel(
         it.copy(bodyFat = null, activeField = NumberField.WEIGHT)
     }
 
-    fun setNote(note: String?) = updateWeight { it.copy(note = note) }
+    /** Null removes the note field of a weigh-in. */
+    fun setNote(note: String?) = mutableState.update {
+        when (it) {
+            is EditorState.Weight -> it.copy(note = note)
+            is EditorState.Calories -> it.copy(note = note.orEmpty())
+            null -> null
+        }
+    }
 
     fun setTime(hour: Int, minute: Int) = updateWeight {
         it.copy(time = it.time.withHour(hour).withMinute(minute))
     }
 
-    fun setDate(date: LocalDate) {
-        when (val current = mutableState.value) {
-            is EditorState.Weight -> mutableState.value = current.copy(date = date)
-            is EditorState.Calories -> load {
-                val existing = repository.caloriesOn(date)
-                // Read again: typing may have happened while loading.
-                val latest = mutableState.value as? EditorState.Calories ?: return@load null
-                if (latest.touched) {
-                    latest.copy(date = date, existing = existing)
-                } else {
-                    EditorState.Calories(
-                        date = date,
-                        input = ExpressionInput(existing?.expression.orEmpty()),
-                        existing = existing,
-                        loadedDate = date,
-                    )
-                }
-            }
-            null -> Unit
+    fun setDate(date: LocalDate) = mutableState.update {
+        when (it) {
+            is EditorState.Weight -> it.copy(date = date)
+            is EditorState.Calories -> it.copy(date = date)
+            null -> null
         }
     }
 
@@ -162,8 +167,13 @@ class EditorViewModel(
                     val original = editor.original ?: return@write
                     UndoMessage("Weight deleted", repository.deleteWeighIn(original.id))
                 }
-                is EditorState.Calories ->
-                    UndoMessage("Calories deleted", repository.deleteCalories(editor.date))
+                is EditorState.Calories -> {
+                    val original = editor.original ?: return@write
+                    UndoMessage(
+                        "Calorie entry deleted",
+                        repository.deleteCalorieEntry(original.id),
+                    )
+                }
             }
             finish(message)
         }
@@ -202,7 +212,15 @@ class EditorViewModel(
 
     private suspend fun saveCalories(editor: EditorState.Calories) {
         val kcal = (NumberField.CALORIES.parse(editor.input.text) as FieldValue.Valid).steps
-        val undo = repository.saveCalories(CalorieDay(editor.date, kcal, editor.input.text))
+        val undo = repository.saveCalorieEntry(
+            CalorieEntry(
+                id = editor.original?.id ?: 0,
+                date = editor.date,
+                kcal = kcal,
+                expression = editor.input.text,
+                note = editor.note.trim().takeIf { it.isNotEmpty() },
+            )
+        )
         finish(UndoMessage("Saved $kcal kcal", undo))
     }
 

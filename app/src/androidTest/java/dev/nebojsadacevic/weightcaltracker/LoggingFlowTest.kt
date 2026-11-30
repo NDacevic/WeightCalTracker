@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -48,7 +47,7 @@ class LoggingFlowTest {
         runBlocking {
             val repository = application.repository
             repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
-            repository.calorieDays.first().forEach { repository.deleteCalories(it.date) }
+            repository.allCalorieEntries().forEach { repository.deleteCalorieEntry(it.id) }
         }
     }
 
@@ -106,17 +105,26 @@ class LoggingFlowTest {
         click(hasContentDescription("Close without saving"))
         click(hasContentDescription("Back"))
 
-        // Calories typed as a calculation, then added to
+        // An empty day goes straight to a new entry, typed as a calculation
         click(hasTestTag("calories card"))
+        waitForText("New calorie entry")
         press("450+620")
         waitForText("= 1070 kcal")
         screenshot("3-calorie-editor")
         save()
-        waitForText("1070 kcal")
+        waitForText("Saved 1070 kcal")
+
+        // A logged day opens as a list, where more is added
         click(hasTestTag("calories card"))
-        press("+350")
-        waitForText("= 1420 kcal")
+        click(hasText("Add entry"))
+        press("350")
         save()
+        waitForText("1420 kcal")
+        screenshot("4-calorie-day")
+        click(hasText("450+620"))
+        waitForText("Edit calorie entry")
+        click(hasContentDescription("Close without saving"))
+        click(hasContentDescription("Back"))
         waitForText("1420 kcal")
         screenshot("4-today-logged")
 
@@ -124,6 +132,9 @@ class LoggingFlowTest {
         click(hasText("History"))
         waitForText("1420 kcal")
         screenshot("5-history")
+        click(hasText("1420 kcal"))
+        waitForText("Add entry")
+        click(hasContentDescription("Back"))
         click(hasText("95.4 kg"))
         waitForText("Edit weigh-in")
         screenshot("6-weight-edit")
@@ -131,6 +142,30 @@ class LoggingFlowTest {
         waitForText("+ weight")
         click(hasText("Undo"))
         waitForText("95.4 kg")
+    }
+
+    @Test
+    fun calorieEntriesWithMealNotes() {
+        click(hasTestTag("calories card"))
+        press("500")
+        waitFor(hasSetTextAction())
+        app.onNode(hasSetTextAction()).performTextInput("Porridge")
+        screenshot("10-calorie-note")
+        save()
+        waitForText("Saved 500 kcal")
+
+        click(hasTestTag("calories card"))
+        click(hasText("Porridge"))
+        waitForText("Changing the saved 500 kcal")
+        press("650")
+        save()
+        waitForText("Saved 650 kcal")
+
+        click(hasText("Porridge"))
+        click(hasText("Delete entry"))
+        waitForText("No calories logged on this day")
+        click(hasText("Undo"))
+        waitForText("Porridge")
     }
 
     @Test

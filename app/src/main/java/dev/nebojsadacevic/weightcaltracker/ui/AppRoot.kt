@@ -26,18 +26,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.savedstate.read
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
+import dev.nebojsadacevic.weightcaltracker.ui.today.CalorieDayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInsScreen
 import kotlinx.coroutines.flow.collectLatest
+import java.time.LocalDate
 
 private enum class Destination(val route: String, val title: String, val icon: Int) {
     TODAY("today", "Today", R.drawable.ic_today),
@@ -46,6 +50,11 @@ private enum class Destination(val route: String, val title: String, val icon: I
 
 /** Today's list of weigh-ins, reached from Today. */
 private const val WEIGH_INS_ROUTE = "weighins"
+
+/** One day's calorie entries, reached from Today and History. */
+private const val CALORIE_DAY_ROUTE = "calories/{date}"
+
+private fun calorieDayRoute(date: LocalDate) = "calories/${date.toEpochDay()}"
 
 /** The main screens, with the editor shown on top of them. */
 @Composable
@@ -89,20 +98,27 @@ private fun MainScreens(
     val entry by navigation.currentBackStackEntryAsState()
     val current = Destination.entries.firstOrNull { it.route == entry?.destination?.route }
         ?: Destination.TODAY
-    val showingWeighIns = entry?.destination?.route == WEIGH_INS_ROUTE
+    val route = entry?.destination?.route
+    // Set on the screens listing one day's entries, which are opened from a main screen.
+    val detailTitle = when (route) {
+        WEIGH_INS_ROUTE -> "Today's weigh-ins"
+        CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
+            if (it == state.today) "Today's calories" else Formats.date(it)
+        }
+        else -> null
+    }
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (showingWeighIns) "Today's weigh-ins" else current.title) },
+                title = { Text(detailTitle ?: current.title) },
                 navigationIcon = {
-                    if (showingWeighIns) {
-                        IconButton(
-                            onClick = {
-                                navigation.popBackStack(Destination.TODAY.route, inclusive = false)
-                            },
-                        ) { Icon(painterResource(R.drawable.ic_arrow_back), "Back") }
+                    if (route != null && detailTitle != null) {
+                        // Naming the screen makes a second tap harmless.
+                        IconButton(onClick = { navigation.popBackStack(route, inclusive = true) }) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), "Back")
+                        }
                     }
                 },
                 actions = {
@@ -115,7 +131,7 @@ private fun MainScreens(
             )
         },
         bottomBar = {
-            if (!showingWeighIns) NavigationBar {
+            if (detailTitle == null) NavigationBar {
                 Destination.entries.forEach { destination ->
                     NavigationBarItem(
                         selected = destination == current,
@@ -148,7 +164,10 @@ private fun MainScreens(
                     onShowWeighIns = {
                         navigation.navigate(WEIGH_INS_ROUTE) { launchSingleTop = true }
                     },
-                    onEditCalories = { editorViewModel.editCalories() },
+                    onAddCalories = { editorViewModel.addCalories() },
+                    onShowCalories = {
+                        navigation.navigate(calorieDayRoute(state.today)) { launchSingleTop = true }
+                    },
                 )
             }
             composable(WEIGH_INS_ROUTE) {
@@ -158,6 +177,15 @@ private fun MainScreens(
                     onEdit = editorViewModel::editWeight,
                 )
             }
+            composable(CALORIE_DAY_ROUTE) { backStackEntry ->
+                val date = backStackEntry.dateArgument() ?: return@composable
+                CalorieDayScreen(
+                    state = state,
+                    date = date,
+                    onAdd = { editorViewModel.addCalories(date) },
+                    onEdit = editorViewModel::editCalories,
+                )
+            }
             composable(Destination.HISTORY.route) {
                 HistoryScreen(
                     state = state,
@@ -165,9 +193,15 @@ private fun MainScreens(
                     onPickingMonthDone = { pickingMonth = false },
                     onAddWeight = { editorViewModel.addWeight(it) },
                     onEditWeight = editorViewModel::editWeight,
-                    onEditCalories = { editorViewModel.editCalories(it) },
+                    onAddCalories = { editorViewModel.addCalories(it) },
+                    onShowCalories = {
+                        navigation.navigate(calorieDayRoute(it)) { launchSingleTop = true }
+                    },
                 )
             }
         }
     }
 }
+
+private fun NavBackStackEntry.dateArgument(): LocalDate? =
+    arguments?.read { getStringOrNull("date") }?.toLongOrNull()?.let(LocalDate::ofEpochDay)

@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
     private fun handleShortcut(intent: Intent) {
         when (intent.action) {
             ACTION_ADD_WEIGHT -> editorViewModel.addWeight()
-            ACTION_ADD_CALORIES -> editorViewModel.editCalories()
+            ACTION_ADD_CALORIES -> editorViewModel.addCalories()
         }
     }
 

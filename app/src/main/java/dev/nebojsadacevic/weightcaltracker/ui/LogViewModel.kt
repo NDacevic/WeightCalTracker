@@ -26,7 +26,7 @@ class LogViewModel(
     private val today = MutableStateFlow(currentDate())
 
     val state: StateFlow<LogUiState> =
-        combine(repository.weighIns, repository.calorieDays, today) { weighIns, calories, today ->
+        combine(repository.weighIns, repository.calorieEntries, today) { weighIns, calories, today ->
             LogUiState(today, summariseDays(weighIns, calories))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogUiState(currentDate()))
 

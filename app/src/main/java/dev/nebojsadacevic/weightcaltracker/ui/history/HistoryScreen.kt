@@ -59,7 +59,8 @@ fun HistoryScreen(
     onPickingMonthDone: () -> Unit,
     onAddWeight: (LocalDate) -> Unit,
     onEditWeight: (WeighIn) -> Unit,
-    onEditCalories: (LocalDate) -> Unit,
+    onAddCalories: (LocalDate) -> Unit,
+    onShowCalories: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
@@ -100,7 +101,10 @@ fun HistoryScreen(
                             else -> openDate = day.date.toString()
                         }
                     },
-                    onCalories = { onEditCalories(day.date) },
+                    onCalories = {
+                        if (day.calories.isEmpty()) onAddCalories(day.date)
+                        else onShowCalories(day.date)
+                    },
                 )
                 HorizontalDivider()
             }
@@ -171,7 +175,7 @@ private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit
                 modifier = Modifier.weight(1f),
             )
             ValueCell(
-                value = day.calories?.let { "${it.kcal} kcal" },
+                value = day.totalKcal?.let { "$it kcal" },
                 placeholder = "+ kcal",
                 onClick = onCalories,
                 modifier = Modifier.weight(1f),

@@ -33,7 +33,8 @@ fun TodayScreen(
     state: LogUiState,
     onAddWeight: () -> Unit,
     onShowWeighIns: () -> Unit,
-    onEditCalories: () -> Unit,
+    onAddCalories: () -> Unit,
+    onShowCalories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
@@ -49,7 +50,7 @@ fun TodayScreen(
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
         WeightCard(today, lastWeighed, state, onAddWeight, onShowWeighIns)
-        CaloriesCard(today, onEditCalories)
+        CaloriesCard(today, onAddCalories, onShowCalories)
     }
 }
 
@@ -96,18 +97,18 @@ private fun WeighInCount(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CaloriesCard(today: DaySummary?, onClick: () -> Unit) {
-    val calories = today?.calories
+private fun CaloriesCard(today: DaySummary?, onAdd: () -> Unit, onShowDay: () -> Unit) {
+    val total = today?.totalKcal
+    // An empty day goes straight to entering a number, a logged one to its entries.
     EntryCard(
         title = "Calories",
-        onClick = onClick,
-        onClickLabel = if (calories != null) "Edit calories" else "Log calories",
+        onClick = if (total == null) onAdd else onShowDay,
+        onClickLabel = if (total == null) "Log calories" else "Show entries",
         modifier = Modifier.testTag("calories card"),
-        opensExisting = calories != null,
+        opensExisting = total != null,
     ) {
-        if (calories != null) {
-            BigValue("${calories.kcal} kcal")
-            if (Formats.isCalculation(calories.expression)) Detail(calories.expression)
+        if (total != null) {
+            BigValue("$total kcal")
         } else {
             NotLogged()
             TapToLog()

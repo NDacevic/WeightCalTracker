@@ -16,10 +16,15 @@ data class WeighIn(
     val note: String? = null,
 )
 
-data class CalorieDay(
+/** One thing eaten, usually a meal. A day can have several. */
+data class CalorieEntry(
+    val id: Long = 0,
     val date: LocalDate,
     val kcal: Int,
+    /** What was typed, shown again when editing. */
     val expression: String,
+    /** Which meal it was. */
+    val note: String? = null,
 )
 
 /** Everything logged on one day. */
@@ -27,24 +32,29 @@ data class DaySummary(
     val date: LocalDate,
     /** Oldest first. */
     val weighIns: List<WeighIn>,
-    val calories: CalorieDay?,
+    /** Newest first. */
+    val calories: List<CalorieEntry>,
 ) {
     /** The day's weight: the average of its weigh-ins. */
     val averageGrams: Int?
         get() = if (weighIns.isEmpty()) null else weighIns.map { it.grams }.average().roundToInt()
+
+    /** The day's calories, or null if none are logged. */
+    val totalKcal: Int?
+        get() = if (calories.isEmpty()) null else calories.sumOf { it.kcal }
 }
 
 /** Groups entries into days, newest first. Only days with data are included. */
-fun summariseDays(weighIns: List<WeighIn>, calories: List<CalorieDay>): List<DaySummary> {
+fun summariseDays(weighIns: List<WeighIn>, calories: List<CalorieEntry>): List<DaySummary> {
     val weighInsByDate = weighIns.groupBy { it.measuredAt.toLocalDate() }
-    val caloriesByDate = calories.associateBy { it.date }
+    val caloriesByDate = calories.groupBy { it.date }
     return (weighInsByDate.keys + caloriesByDate.keys)
         .sortedDescending()
         .map { date ->
             DaySummary(
                 date = date,
                 weighIns = weighInsByDate[date].orEmpty().sortedBy { it.measuredAt },
-                calories = caloriesByDate[date],
+                calories = caloriesByDate[date].orEmpty().sortedByDescending { it.id },
             )
         }
 }

@@ -1,6 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieDay
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -13,21 +13,21 @@ typealias Undo = suspend () -> Unit
 
 interface LogRepository {
     val weighIns: Flow<List<WeighIn>>
-    val calorieDays: Flow<List<CalorieDay>>
+    val calorieEntries: Flow<List<CalorieEntry>>
 
     suspend fun allWeighIns(): List<WeighIn>
 
-    suspend fun caloriesOn(date: LocalDate): CalorieDay?
+    suspend fun allCalorieEntries(): List<CalorieEntry>
 
     /** Adds the weigh-in if its id is 0, otherwise replaces the one with that id. */
     suspend fun saveWeighIn(weighIn: WeighIn): Undo
 
     suspend fun deleteWeighIn(id: Long): Undo
 
-    /** Sets the calorie total for the day, replacing any earlier one. */
-    suspend fun saveCalories(day: CalorieDay): Undo
+    /** Adds the entry if its id is 0, otherwise replaces the one with that id. */
+    suspend fun saveCalorieEntry(entry: CalorieEntry): Undo
 
-    suspend fun deleteCalories(date: LocalDate): Undo
+    suspend fun deleteCalorieEntry(id: Long): Undo
 }
 
 class RoomLogRepository(database: AppDatabase) : LogRepository {
@@ -37,13 +37,13 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
     override val weighIns: Flow<List<WeighIn>> =
         weightDao.observeAll().map { list -> list.map { it.toModel() } }
 
-    override val calorieDays: Flow<List<CalorieDay>> =
+    override val calorieEntries: Flow<List<CalorieEntry>> =
         calorieDao.observeAll().map { list -> list.map { it.toModel() } }
 
     override suspend fun allWeighIns(): List<WeighIn> = weightDao.all().map { it.toModel() }
 
-    override suspend fun caloriesOn(date: LocalDate): CalorieDay? =
-        calorieDao.find(date.toEpochDay())?.toModel()
+    override suspend fun allCalorieEntries(): List<CalorieEntry> =
+        calorieDao.all().map { it.toModel() }
 
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
         if (weighIn.id == 0L) {
@@ -65,19 +65,24 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
         return { weightDao.insert(previous) }
     }
 
-    override suspend fun saveCalories(day: CalorieDay): Undo {
-        val previous = calorieDao.find(day.date.toEpochDay())
-        calorieDao.upsert(day.toEntity())
-        return {
-            if (previous == null) calorieDao.delete(day.date.toEpochDay())
-            else calorieDao.upsert(previous)
+    override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo {
+        if (entry.id == 0L) {
+            val id = calorieDao.insert(entry.toEntity())
+            return { calorieDao.delete(id) }
         }
+        val previous = calorieDao.find(entry.id)
+        if (previous == null) {
+            calorieDao.insert(entry.toEntity())
+            return { calorieDao.delete(entry.id) }
+        }
+        calorieDao.update(entry.toEntity())
+        return { calorieDao.update(previous) }
     }
 
-    override suspend fun deleteCalories(date: LocalDate): Undo {
-        val previous = calorieDao.find(date.toEpochDay()) ?: return {}
-        calorieDao.delete(date.toEpochDay())
-        return { calorieDao.upsert(previous) }
+    override suspend fun deleteCalorieEntry(id: Long): Undo {
+        val previous = calorieDao.find(id) ?: return {}
+        calorieDao.delete(id)
+        return { calorieDao.insert(previous) }
     }
 }
 
@@ -100,6 +105,18 @@ private fun WeighIn.toEntity() = WeightEntity(
     note = note,
 )
 
-private fun CalorieEntity.toModel() = CalorieDay(LocalDate.ofEpochDay(date), kcal, expression)
+private fun CalorieEntity.toModel() = CalorieEntry(
+    id = id,
+    date = LocalDate.ofEpochDay(date),
+    kcal = kcal,
+    expression = expression,
+    note = note,
+)
 
-private fun CalorieDay.toEntity() = CalorieEntity(date.toEpochDay(), kcal, expression)
+private fun CalorieEntry.toEntity() = CalorieEntity(
+    id = id,
+    date = date.toEpochDay(),
+    kcal = kcal,
+    expression = expression,
+    note = note,
+)

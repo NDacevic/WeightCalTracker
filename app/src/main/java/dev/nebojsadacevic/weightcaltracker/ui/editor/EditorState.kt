@@ -1,6 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui.editor
 
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieDay
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
@@ -60,15 +60,21 @@ sealed interface EditorState {
     }
 
     data class Calories(
+        /** The entry being edited, or null for a new one. */
+        val original: CalorieEntry?,
         override val date: LocalDate,
         val input: ExpressionInput,
-        /** What is already saved for [date]. */
-        val existing: CalorieDay?,
-        /** The day whose saved value [input] started from. */
-        val loadedDate: LocalDate,
-        /** Whether anything has been typed. */
-        val touched: Boolean = false,
+        /** Which meal it was. May be empty. */
+        val note: String = "",
+        /** The saved entries, loaded for a new one to show the day's total. */
+        val history: List<CalorieEntry> = emptyList(),
     ) : EditorState {
+        /** What is already logged on the chosen day, or null if nothing is. */
+        val dayTotal: Int?
+            get() = history.filter { it.date == date }
+                .takeIf { it.isNotEmpty() }
+                ?.sumOf { it.kcal }
+
         override val activeField: NumberField get() = NumberField.CALORIES
 
         override val activeInput: ExpressionInput get() = input
@@ -76,12 +82,8 @@ sealed interface EditorState {
         override val canSave: Boolean
             get() = NumberField.CALORIES.parse(input.text) is FieldValue.Valid
 
-        override val canDelete: Boolean get() = existing != null
+        override val canDelete: Boolean get() = original != null
 
-        /** True if saving would overwrite a value that was never shown in the field. */
-        val replacesOtherValue: Boolean get() = existing != null && date != loadedDate
-
-        override fun withActiveInput(input: ExpressionInput): Calories =
-            copy(input = input, touched = touched || input.text != this.input.text)
+        override fun withActiveInput(input: ExpressionInput): Calories = copy(input = input)
     }
 }

@@ -2,7 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.data.Undo
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieDay
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
@@ -28,13 +28,12 @@ import java.time.LocalDateTime
 /** Keeps entries in memory. */
 private class FakeRepository : LogRepository {
     override val weighIns = MutableStateFlow(emptyList<WeighIn>())
-    override val calorieDays = MutableStateFlow(emptyList<CalorieDay>())
+    override val calorieEntries = MutableStateFlow(emptyList<CalorieEntry>())
     private var nextId = 1L
 
     override suspend fun allWeighIns() = weighIns.value
 
-    override suspend fun caloriesOn(date: LocalDate) =
-        calorieDays.value.firstOrNull { it.date == date }
+    override suspend fun allCalorieEntries() = calorieEntries.value
 
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
         val before = weighIns.value
@@ -49,16 +48,17 @@ private class FakeRepository : LogRepository {
         return { weighIns.value = before }
     }
 
-    override suspend fun saveCalories(day: CalorieDay): Undo {
-        val before = calorieDays.value
-        calorieDays.value = before.filterNot { it.date == day.date } + day
-        return { calorieDays.value = before }
+    override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo {
+        val before = calorieEntries.value
+        val saved = if (entry.id == 0L) entry.copy(id = nextId++) else entry
+        calorieEntries.value = before.filterNot { it.id == saved.id } + saved
+        return { calorieEntries.value = before }
     }
 
-    override suspend fun deleteCalories(date: LocalDate): Undo {
-        val before = calorieDays.value
-        calorieDays.value = before.filterNot { it.date == date }
-        return { calorieDays.value = before }
+    override suspend fun deleteCalorieEntry(id: Long): Undo {
+        val before = calorieEntries.value
+        calorieEntries.value = before.filterNot { it.id == id }
+        return { calorieEntries.value = before }
     }
 }
 
@@ -87,6 +87,12 @@ class EditorViewModelTest {
 
     private suspend fun givenWeight(grams: Int, time: String = "2026-11-29T07:00") {
         repository.saveWeighIn(WeighIn(measuredAt = LocalDateTime.parse(time), grams = grams))
+    }
+
+    private suspend fun givenCalories(expression: String, kcal: Int, date: LocalDate = today) {
+        repository.saveCalorieEntry(
+            CalorieEntry(date = date, kcal = kcal, expression = expression)
+        )
     }
 
     @Test
@@ -183,48 +189,98 @@ class EditorViewModelTest {
         assertEquals(95_600, repository.weighIns.value.single().grams)
     }
 
-    @Test
-    fun caloriesAreAppendedToTheSavedCalculation() = runTest {
-        repository.saveCalories(CalorieDay(today, 1070, "450+620"))
+    fun newCalorieEntryStartsEmptyAndShowsTheDaysTotal() = runTest {
+        givenCalories("450+620", 1070)
+        givenCalories("999", 999, yesterday)
 
-        viewModel.editCalories()
+        viewModel.addCalories()
+
+        assertEquals("", calorieEditor.input.text)
+        assertEquals(1070, calorieEditor.dayTotal)
+        assertFalse(calorieEditor.canDelete)
+    }
+
+    @Test
+    fun savingAddsAnEntryBesideTheEarlierOnes() = runTest {
+        givenCalories("450+620", 1070)
+        viewModel.addCalories()
+        type("350")
+        viewModel.setNote("  Pasta ")
+
+        viewModel.save()
+
+        val saved = repository.calorieEntries.value
+        assertEquals(listOf(1070, 350), saved.map { it.kcal })
+        assertEquals("Pasta", saved.last().note)
+
+        viewModel.undo(viewModel.messages.first())
+        assertEquals(listOf(1070), repository.calorieEntries.value.map { it.kcal })
+    }
+
+    @Test
+    fun editingACalculationAddsToItAndKeepsTheEntry() = runTest {
+        givenCalories("450+620", 1070)
+        val entry = repository.calorieEntries.value.single()
+
+        viewModel.editCalories(entry)
         type("+350")
         viewModel.save()
 
-        assertEquals(CalorieDay(today, 1420, "450+620+350"), repository.calorieDays.value.single())
+        assertEquals(
+            entry.copy(kcal = 1420, expression = "450+620+350"),
+            repository.calorieEntries.value.single(),
+        )
+    }
+
+    @Test
+    fun typingReplacesASingleSavedNumber() = runTest {
+        givenCalories("500", 500)
+
+        viewModel.editCalories(repository.calorieEntries.value.single())
+        type("650")
+
+        assertEquals("650", calorieEditor.input.text)
+    }
+
+    @Test
+    fun deletingAnEntryLeavesTheOthersAndCanBeUndone() = runTest {
+        givenCalories("500", 500)
+        givenCalories("300", 300)
+
+        viewModel.editCalories(repository.calorieEntries.value.first())
+        viewModel.delete()
+
+        assertEquals(listOf(300), repository.calorieEntries.value.map { it.kcal })
+
+        viewModel.undo(viewModel.messages.first())
+        assertEquals(2, repository.calorieEntries.value.size)
     }
 
     @Test
     fun unfinishedCaloriesCannotBeSaved() = runTest {
-        viewModel.editCalories()
+        viewModel.addCalories()
         type("450+")
 
         assertFalse(calorieEditor.canSave)
         viewModel.save()
 
-        assertTrue(repository.calorieDays.value.isEmpty())
+        assertTrue(repository.calorieEntries.value.isEmpty())
     }
 
     @Test
-    fun changingDateBeforeTypingShowsThatDaysValue() = runTest {
-        repository.saveCalories(CalorieDay(yesterday, 1500, "1500"))
-        viewModel.editCalories()
+    fun changingTheDateKeepsWhatWasTyped() = runTest {
+        givenCalories("1500", 1500, yesterday)
+        viewModel.addCalories()
+        type("200")
 
         viewModel.setDate(yesterday)
 
-        assertEquals("1500", calorieEditor.input.text)
-        assertFalse(calorieEditor.replacesOtherValue)
-    }
-
-    @Test
-    fun changingDateAfterTypingWarnsBeforeReplacing() = runTest {
-        repository.saveCalories(CalorieDay(yesterday, 1500, "1500"))
-        viewModel.editCalories()
-        type("2000")
-
-        viewModel.setDate(yesterday)
-
-        assertEquals("2000", calorieEditor.input.text)
-        assertTrue(calorieEditor.replacesOtherValue)
+        assertEquals("200", calorieEditor.input.text)
+        assertEquals(1500, calorieEditor.dayTotal)
+        viewModel.save()
+        assertEquals(
+            listOf(yesterday, yesterday),
+            repository.calorieEntries.value.map { it.date },
+        )
     }
 }
