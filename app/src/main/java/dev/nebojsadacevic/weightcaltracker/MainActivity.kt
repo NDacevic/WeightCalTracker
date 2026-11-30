@@ -1,47 +1,58 @@
 package dev.nebojsadacevic.weightcaltracker
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.nebojsadacevic.weightcaltracker.ui.AppRoot
+import dev.nebojsadacevic.weightcaltracker.ui.LogViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.theme.WeightCalTrackerTheme
 
 class MainActivity : ComponentActivity() {
+    private val logViewModel: LogViewModel by viewModels { factory }
+    private val editorViewModel: EditorViewModel by viewModels { factory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleShortcut(intent)
         setContent {
             WeightCalTrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppRoot(logViewModel, editorViewModel)
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShortcut(intent)
+    }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    WeightCalTrackerTheme {
-        Greeting("Android")
+    /** Opens the editor asked for by an app icon shortcut (res/xml/shortcuts.xml). */
+    private fun handleShortcut(intent: Intent) {
+        when (intent.action) {
+            ACTION_ADD_WEIGHT -> editorViewModel.addWeight()
+            ACTION_ADD_CALORIES -> editorViewModel.editCalories()
+        }
+    }
+
+    private companion object {
+        const val ACTION_ADD_WEIGHT = "dev.nebojsadacevic.weightcaltracker.ADD_WEIGHT"
+        const val ACTION_ADD_CALORIES = "dev.nebojsadacevic.weightcaltracker.ADD_CALORIES"
+
+        val factory = viewModelFactory {
+            initializer { LogViewModel(repository()) }
+            initializer { EditorViewModel(repository()) }
+        }
+
+        fun CreationExtras.repository() =
+            (this[APPLICATION_KEY] as WeightCalApplication).repository
     }
 }

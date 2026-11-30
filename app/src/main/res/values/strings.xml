@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">WeightCalTracker</string>
+    <string name="shortcut_add_weight">Add weight</string>
+    <string name="shortcut_add_calories">Add calories</string>
 </resources>

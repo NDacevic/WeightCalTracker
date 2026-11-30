@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_weight"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_weight"
+        android:shortcutShortLabel="@string/shortcut_add_weight">
+        <intent
+            android:action="dev.nebojsadacevic.weightcaltracker.ADD_WEIGHT"
+            android:targetClass="dev.nebojsadacevic.weightcaltracker.MainActivity"
+            android:targetPackage="dev.nebojsadacevic.weightcaltracker" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_calories"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_calories"
+        android:shortcutShortLabel="@string/shortcut_add_calories">
+        <intent
+            android:action="dev.nebojsadacevic.weightcaltracker.ADD_CALORIES"
+            android:targetClass="dev.nebojsadacevic.weightcaltracker.MainActivity"
+            android:targetPackage="dev.nebojsadacevic.weightcaltracker" />
+    </shortcut>
+</shortcuts>

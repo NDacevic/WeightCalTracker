@@ -1,0 +1,171 @@
+package dev.nebojsadacevic.weightcaltracker
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * Logs, edits and deletes entries through the real screens and database.
+ *
+ * Runs in the separate ".uitest" app, which Gradle removes afterwards.
+ */
+class LoggingFlowTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    /** Every test starts without entries. */
+    @Before
+    fun clearEntries() {
+        val application = app.activity.application as WeightCalApplication
+        check(application.packageName.endsWith(".uitest")) {
+            "Refusing to delete the entries of the real app"
+        }
+        runBlocking {
+            val repository = application.repository
+            repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
+            repository.calorieDays.first().forEach { repository.deleteCalories(it.date) }
+        }
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        app.waitUntil(timeoutMillis = 10_000) {
+            app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForText(text: String) = waitFor(hasText(text, substring = true))
+
+    private fun click(matcher: SemanticsMatcher) {
+        waitFor(matcher)
+        app.onAllNodes(matcher).onLast().performClick()
+    }
+
+    private fun press(keys: String) {
+        // The keypad is hidden while the system keyboard is still closing.
+        waitFor(hasTestTag("key 0"))
+        keys.forEach { app.onNodeWithTag("key $it").performClick() }
+    }
+
+    private fun save() = app.onNodeWithTag("key Save").performClick()
+
+    /** Saves a picture of this app's screen if the test runner collects output files. */
+    private fun screenshot(name: String) {
+        val folder = InstrumentationRegistry.getArguments()
+            .getString("additionalTestOutputDir") ?: return
+        app.waitForIdle()
+        val image = app.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
+        File(folder, "$name.png").outputStream().use {
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun logEditAndDelete() {
+        waitForText("Not logged today")
+        screenshot("1-today-empty")
+
+        // Weight
+        click(hasContentDescription("Log Weight"))
+        waitForText("Add weight")
+        press("95.4")
+        screenshot("2-weight-editor")
+        save()
+        waitForText("95.4 kg")
+        waitForText("Saved 95.4 kg")
+
+        // Calories typed as a calculation, then added to
+        click(hasContentDescription("Log Calories"))
+        press("450+620")
+        waitForText("= 1070 kcal")
+        screenshot("3-calorie-editor")
+        save()
+        waitForText("1070 kcal")
+        click(hasContentDescription("Add to Calories"))
+        press("+350")
+        waitForText("= 1420 kcal")
+        save()
+        waitForText("1420 kcal")
+        screenshot("4-today-logged")
+
+        // History, then delete and undo
+        click(hasText("History"))
+        waitForText("1420 kcal")
+        screenshot("5-history")
+        click(hasText("95.4 kg"))
+        waitForText("Edit weight")
+        screenshot("6-weight-edit")
+        click(hasContentDescription("Delete"))
+        waitForText("+ weight")
+        click(hasText("Undo"))
+        waitForText("95.4 kg")
+    }
+
+    @Test
+    fun optionalValuesPickersAndWarnings() {
+        click(hasContentDescription("Log Weight"))
+        press("95")
+
+        // Date and time pickers open and close
+        app.onAllNodes(hasText("Today") and hasClickAction()).onLast().performClick()
+        waitForText("Cancel")
+        screenshot("7-date-picker")
+        click(hasText("Cancel"))
+        click(hasText(":", substring = true) and hasClickAction())
+        waitForText("Cancel")
+        click(hasText("Cancel"))
+
+        click(hasText("Add body fat"))
+        press("12.5")
+        // Still reachable without scrolling
+        app.onNodeWithText("Add note").assertIsDisplayed()
+        app.onNodeWithText("Remove body fat").assertIsDisplayed()
+        click(hasText("Add note"))
+        waitFor(hasSetTextAction())
+        app.onNode(hasSetTextAction()).performTextInput("Salty dinner")
+        screenshot("8-weight-with-extras")
+        save()
+        waitForText("12.5 % fat")
+        waitForText("Salty dinner")
+
+        // A likely typo asks before saving
+        click(hasContentDescription("Add to Weight"))
+        press("59")
+        save()
+        waitForText("Unusual weight")
+        click(hasText("Correct it"))
+        click(hasContentDescription("Close without saving"))
+
+        click(hasText("History"))
+        waitForText("Salty dinner")
+        screenshot("9-history-details")
+        click(hasContentDescription("Jump to month"))
+        waitForText("Jump to month")
+        click(hasText(LocalDate.now().format(DateTimeFormatter.ofPattern("MMM", Locale.UK))))
+        waitForText("Salty dinner")
+    }
+}

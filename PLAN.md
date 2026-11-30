@@ -24,7 +24,7 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 **Out of scope for now**
 - Accounts, cloud sync, backend server
 - Support for other phones, tablets or iOS
-- Food database, barcode scanning, per-meal logging
+- Food database, barcode scanning
 - Ads, analytics
 
 ## 3. Features
@@ -35,7 +35,7 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Add a weight (kg) with a date and time. Several weigh-ins per day are allowed.
 - Optional note on a weigh-in
 - Optional body fat (%) on a weigh-in, for occasional use
-- Add calories (kcal) as **one total per day**
+- Add calories (kcal) as **one or more entries per day**, each with a short note about the meal; the day's total is their sum (8.3)
 - Number fields accept math (section 4)
 - Add or change values for past dates
 
@@ -80,7 +80,7 @@ Number fields behave like a spreadsheet cell, without the leading `=`.
 
 - Supports `+ − × ÷`, parentheses and the usual operator precedence.
 - The result is previewed while typing. After saving, the **result** is shown, not the typed text.
-- The typed expression is stored too. Editing a day shows it again, so `+350` can be appended after another meal **(proposed)**.
+- The typed expression is stored too. Editing an entry shows it again, so it can be corrected or added to **(proposed)**.
 - Both `.` and `,` work as the decimal separator; no thousands separators **(proposed)**.
 - An unfinished or invalid expression, or a negative result, cannot be saved.
 - Calories are rounded to whole kcal.
@@ -95,6 +95,7 @@ Number fields behave like a spreadsheet cell, without the leading `=`.
 - After a long break a window reaches back to older data, so the app shows the dates it covers.
 - If there are fewer values than a window asks for, the available ones are used and their number is shown.
 - Days without an entry are never counted as zero.
+- A day's calorie value is the sum of its entries.
 - Calorie statistics exclude today, because its total may still grow.
 
 ### 5.2 Adjustable settings
@@ -223,7 +224,7 @@ The export is in `samples/Libra.csv` (ignored by git, since it is personal healt
 - There is no calorie data to import.
 
 ### 7.2 App backup
-One ZIP file with CSV files for weigh-ins, calories (including expressions) and goals **(proposed)**.
+One ZIP file with CSV files for weigh-ins, calorie entries (including expressions and meal notes) and goals **(proposed)**.
 
 ### 7.3 Keeping data safe
 The data only exists on the phone, so:
@@ -240,6 +241,7 @@ The data only exists on the phone, so:
 | Screen | Contents |
 |---|---|
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
+| **Calorie day** | One day's calorie entries and their total (8.3) |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
 | **Goal** | Set intention and targets, detailed comparison |
@@ -247,26 +249,28 @@ The data only exists on the phone, so:
 
 Bottom navigation between the main screens; Settings reached from the top bar. Dark theme follows the system.
 
+Built so far: Today and History, without the trend, rate and goal values.
+
 ### 8.2 UX priorities **(proposed)**
 
 **Fast entry**
 - Logging a weight from the home screen takes: tap the weight card, type, save.
 - The keypad opens immediately, with no extra tap on a text field.
-- Date and time default to now. Another day can be picked from the same sheet.
+- Date and time default to now. Another day can be picked from the same editor screen.
 - The weight field starts with the last weight selected: type to replace it, or nudge it by ±0.1.
-- Opening today's calories places the cursor after the existing expression, ready for `+350`.
+- Tapping calories opens the day's entries, with a new one a single tap away (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
 **Occasional values stay out of the way**
-- Body fat is added with one tap in the weight sheet. It adds no steps when left out, and starts empty every time.
+- Body fat is added with one tap in the weight editor, beside the weight. It adds no steps when left out, and starts empty for each new weigh-in.
 
 **Comfortable to use**
 - Keypad and Save button sit at the bottom, reachable with one thumb.
 - Large touch targets and light vibration on key presses.
 
 **Hard to make mistakes**
-- Saving and deleting can be undone.
-- A weight far from the last one asks for confirmation (catches typos).
+- Saving and deleting can be undone from a message shown for about 10 seconds.
+- A weight more than 3 kg from the previous one asks for confirmation (catches typos).
 - Today screen shows clearly what has and has not been logged today.
 
 **Easy to tune**
@@ -278,16 +282,62 @@ Bottom navigation between the main screens; Settings reached from the top bar. D
 - Tapping an empty value in History fills it in.
 - With ten years of data, History needs a quick jump to a month and year.
 
+### 8.3 Calorie day view
+
+Not built yet. It replaces the current single calorie field.
+
+Pressing the calories card on Today, or a calorie value in History, opens a view for that day:
+
+```
+✕  Calories                      Today
+
+  Total                      1420 kcal
+
+  [          + Add entry             ]
+
+  [ 850            = 850 ]   🗑
+  [ Pasta                ]
+
+  [ 450+120        = 570 ]   🗑
+  [ Breakfast            ]
+
+  [ keypad                      Save ]
+```
+
+**Entries**
+- A day can have several calorie entries.
+- Every calorie field accepts math (section 4).
+- Each entry has a small note field saying which meal it is.
+- The note is optional. An entry needs calories to be saved, and a completely empty entry is dropped.
+
+**Opening and adding**
+- A day without entries opens with one empty entry and the keypad ready, so logging a single number stays quick.
+- A day with entries opens as a list.
+- *Add entry* is at the top. It creates a new entry directly below the button and selects its calorie field.
+- The newest entry is listed first **(proposed)**.
+
+**Editing and saving**
+- The total at the top updates while typing.
+- Tapping a calorie field shows the app keypad; tapping a note shows the system keyboard.
+- *Save* stores all changes to the day at once.
+- Entries can be deleted individually, with undo.
+- Changing the date shows that day's entries.
+
+**Today and History**
+- Both show only the day's total.
+- Opening a day's calories from History shows every meal with its note in this view.
+
 ## 9. Technical design
 
 ### 9.1 Current project state
-The Android Studio template app, with project setup done:
+Logging works (M1); import, statistics and goals are not built yet.
 
 | Item | Value |
 |---|---|
 | Language / UI | Kotlin, Jetpack Compose, Material 3 |
 | Android Gradle Plugin / Gradle | 9.5.3 / 9.6.0 |
-| Kotlin | 2.2.10 |
+| Kotlin / KSP | 2.4.21 / 2.3.14 |
+| Libraries | Compose BOM 2026.09.00 (the latest needs a newer compile SDK), Room 3.0.3, Navigation 2.10.2 |
 | compileSdk / targetSdk / minSdk | 37 / 37 / 35 (Android 15) |
 | Application ID and package | `dev.nebojsadacevic.weightcaltracker` |
 | Signing | personal key read from `keystore.properties` (9.7); debug key if the file is missing |
@@ -301,7 +351,7 @@ Only one phone is supported, and the OnePlus 13 launched with Android 15, so no 
 | Concern | Choice | Reason |
 |---|---|---|
 | Architecture | Single module, ViewModel + StateFlow | Simple, standard |
-| Database | Room (SQLite) | Reliable, supports schema migrations |
+| Database | Room 3 (SQLite) | Reliable, supports schema migrations; schemas are committed in `app/schemas/` |
 | Settings | DataStore | Smoothing, prediction, weighting and other preferences |
 | Navigation | Navigation Compose | Standard |
 | Dependency injection | Manual | A DI framework is unnecessary at this size |
@@ -312,7 +362,8 @@ Only one phone is supported, and the OnePlus 13 launched with Android 15, so no 
 ```
 data/      database, DAOs, repository, import/export
 domain/    models, statistics, goals, expression parser (plain Kotlin)
-ui/        today/, history/, stats/, goal/, settings/, keypad/, theme/
+ui/        today/, history/, editor/, keypad/, theme/
+           (later: stats/, goal/, settings/)
 ```
 
 ### 9.4 Data model
@@ -323,15 +374,18 @@ weight_entry
   date            epoch day, indexed
   weight_grams    integer (avoids rounding errors)
   expression      text, optional
-  body_fat        percent, optional
+  body_fat_tenths integer, tenths of a percent, optional
   note            text, optional
 
-calorie_day
-  date            epoch day, primary key
+calorie_entry         (replaces calorie_day, see 8.3)
+  id              primary key
+  date            epoch day, indexed
+  position        integer, order within the day
   kcal            integer (result)
   expression      text (as typed)
+  note            text, optional (which meal)
 
-goal
+goal                  (added in M4, with a migration)
   id                  primary key
   type                lose | maintain | gain
   start_date          epoch day
@@ -346,8 +400,10 @@ Daily weights, trends and statistics are calculated from these tables, not store
 ### 9.5 Testing
 - Unit tests for the expression parser, statistics and goal comparison: precedence, invalid input, gaps in data, too few values, settings of 1 and 60, slider at 0 and 100 %, month and year boundaries.
 - Libra import tested against a real export.
-- Migration tests once the schema changes.
+- Migration tests once the schema changes. The first one turns each stored daily total into a single calorie entry.
+- UI tests on the OnePlus 13 cover logging, editing, undo, pickers, notes and the typo warning. They install as a separate app (`.uitest`), so the real app's data is not touched. The phone must be unlocked.
 - Manual testing on the OnePlus 13.
+- The Android emulator does not run on this PC: its hypervisor driver is not installed.
 
 ### 9.6 Installing on the phone
 1. On the phone, enable Developer options (tap **Build number** seven times under *About device*).
@@ -358,7 +414,9 @@ For command-line builds, `JAVA_HOME` has to be set first (Java is not currently 
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat assembleDebug testDebugUnitTest
+.\gradlew.bat assembleDebug testUiTestUnitTest lintDebug   # build, unit tests, checks
+.\gradlew.bat connectedUiTestAndroidTest                   # UI tests on the phone
+.\gradlew.bat installDebug                                 # install the app
 ```
 
 ### 9.7 Signing key
@@ -390,7 +448,12 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Debug build and unit tests pass
   - [x] Signing key (9.7)
   - [x] Template app running on the phone
-- [ ] **M1 – Logging:** database, expression parser and keypad, Today screen, History with edit/delete. Try the entry flows on the phone and adjust them before moving on.
+- [ ] **M1 – Logging**
+  - [x] Database, expression parser and keypad
+  - [x] Today screen and History with edit, delete and undo
+  - [x] App icon shortcuts
+  - [ ] Try the entry flows on the phone and adjust them
+  - [ ] Calorie day view with several entries and meal notes (8.3), before M2 so that the backup format and real data start with it
 - [ ] **M2 – Import and backup:** Libra import, app export and import (start logging real data after this)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
 - [ ] **M4 – Goals:** set intention, compare progress
@@ -417,3 +480,6 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-29 | Slider for weighting recent values in the trend; one value per day confirmed |
 | 2026-11-29 | Setup: application ID set, minSdk 35, signing configuration, git |
 | 2026-11-30 | Setup complete: signed template app runs on the phone |
+| 2026-11-30 | Logging built (M1), awaiting feedback |
+| 2026-11-30 | Calories changed from one daily total to several entries per day, each with math input and a meal note |
+| 2026-11-30 | Calorie day view confirmed: opens as a list with Add at the top; History shows totals, meals visible on opening |

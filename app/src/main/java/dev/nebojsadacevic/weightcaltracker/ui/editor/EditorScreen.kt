@@ -1,0 +1,345 @@
+package dev.nebojsadacevic.weightcaltracker.ui.editor
+
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.domain.NumberField
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.keypad.ExpressionField
+import dev.nebojsadacevic.weightcaltracker.ui.keypad.Keypad
+import dev.nebojsadacevic.weightcaltracker.ui.keypad.SaveKey
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+/** Full-screen editor for one weigh-in or one day's calories. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
+    BackHandler(onBack = viewModel::close)
+    val focusManager = LocalFocusManager.current
+    // The system keyboard is only used for the note.
+    val typingNote = WindowInsets.isImeVisible
+    val keyboard = LocalSoftwareKeyboardController.current
+    DisposableEffect(Unit) {
+        // Closing the editor must not leave the system keyboard behind.
+        onDispose { keyboard?.hide() }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title(editor)) },
+                navigationIcon = {
+                    IconButton(onClick = viewModel::close) {
+                        Icon(painterResource(R.drawable.ic_close), "Close without saving")
+                    }
+                },
+                actions = {
+                    if (editor.canDelete) {
+                        IconButton(onClick = viewModel::delete) {
+                            Icon(painterResource(R.drawable.ic_delete), "Delete")
+                        }
+                    }
+                },
+            )
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding(),
+        ) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DateAndTime(editor, viewModel)
+                when (editor) {
+                    is EditorState.Weight -> WeightFields(editor, viewModel)
+                    is EditorState.Calories -> CalorieFields(editor, viewModel)
+                }
+            }
+            val bottom = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+            if (typingNote) {
+                SaveKey(editor.canSave, { viewModel.save() }, bottom)
+            } else {
+                Keypad(
+                    onKey = { focusManager.clearFocus(); viewModel.type(it) },
+                    onBackspace = viewModel::backspace,
+                    onClear = viewModel::clearInput,
+                    saveEnabled = editor.canSave,
+                    onSave = { viewModel.save() },
+                    modifier = bottom,
+                )
+            }
+        }
+    }
+
+    if (editor is EditorState.Weight) {
+        editor.confirmAgainst?.let { reference ->
+            AlertDialog(
+                onDismissRequest = viewModel::dismissConfirmation,
+                title = { Text("Unusual weight") },
+                text = {
+                    Text(
+                        "This differs a lot from ${Formats.kg(reference.grams)} kg on " +
+                            "${Formats.date(reference.measuredAt.toLocalDate())}. Save it anyway?"
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.save(confirmed = true) }) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissConfirmation) { Text("Correct it") }
+                },
+            )
+        }
+    }
+}
+
+private fun title(editor: EditorState): String = when (editor) {
+    is EditorState.Weight -> if (editor.original == null) "Add weight" else "Edit weight"
+    is EditorState.Calories -> "Calories"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
+    val today = LocalDate.now()
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AssistChip(
+            onClick = { pickingDate = true },
+            label = { Text(Formats.relativeDate(editor.date, today)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_calendar), null) },
+        )
+        if (editor is EditorState.Weight) {
+            AssistChip(
+                onClick = { pickingTime = true },
+                label = { Text(Formats.time(editor.time)) },
+            )
+        }
+    }
+
+    if (pickingDate) {
+        // The date picker works in UTC.
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = editor.date.toUtcMillis(),
+            yearRange = 2000..today.year,
+            selectableDates = remember(today) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long) =
+                        utcTimeMillis <= today.toUtcMillis()
+
+                    override fun isSelectableYear(year: Int) = year <= today.year
+                }
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickingDate = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        picker.selectedDateMillis?.let {
+                            viewModel.setDate(
+                                Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                            )
+                        }
+                        pickingDate = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text("Cancel") } },
+        ) {
+            DatePicker(picker)
+        }
+    }
+
+    if (pickingTime && editor is EditorState.Weight) {
+        val picker = rememberTimePickerState(
+            initialHour = editor.time.hour,
+            initialMinute = editor.time.minute,
+            is24Hour = DateFormat.is24HourFormat(LocalContext.current),
+        )
+        AlertDialog(
+            onDismissRequest = { pickingTime = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setTime(picker.hour, picker.minute)
+                        pickingTime = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text("Cancel") } },
+            text = { TimePicker(picker) },
+        )
+    }
+}
+
+private fun LocalDate.toUtcMillis(): Long =
+    atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+@Composable
+private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel) {
+    val focusManager = LocalFocusManager.current
+    fun select(field: NumberField) {
+        focusManager.clearFocus()
+        viewModel.selectField(field)
+    }
+
+    // Side by side, so that adding body fat pushes nothing behind the keypad.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ExpressionField(
+            label = "Weight",
+            field = NumberField.WEIGHT,
+            input = editor.weight,
+            active = editor.activeField == NumberField.WEIGHT,
+            onSelect = { select(NumberField.WEIGHT) },
+            onCursor = {
+                focusManager.clearFocus()
+                viewModel.moveCursor(NumberField.WEIGHT, it)
+            },
+            modifier = Modifier.weight(1f),
+        )
+        editor.bodyFat?.let { bodyFat ->
+            ExpressionField(
+                label = "Body fat",
+                field = NumberField.BODY_FAT,
+                input = bodyFat,
+                active = editor.activeField == NumberField.BODY_FAT,
+                onSelect = { select(NumberField.BODY_FAT) },
+                onCursor = {
+                    focusManager.clearFocus()
+                    viewModel.moveCursor(NumberField.BODY_FAT, it)
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((label, delta) in listOf("−0.1" to "-0.1", "+0.1" to "0.1")) {
+            FilledTonalButton(
+                onClick = {
+                    select(NumberField.WEIGHT)
+                    viewModel.nudge(BigDecimal(delta))
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+
+    val noteFocus = remember { FocusRequester() }
+    var focusNewNote by remember { mutableStateOf(false) }
+    editor.note?.let { note ->
+        OutlinedTextField(
+            value = note,
+            onValueChange = viewModel::setNote,
+            label = { Text("Note") },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(noteFocus),
+        )
+        if (focusNewNote) {
+            LaunchedEffect(Unit) {
+                noteFocus.requestFocus()
+                focusNewNote = false
+            }
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (editor.bodyFat == null) {
+            TextButton(onClick = { focusManager.clearFocus(); viewModel.addBodyFat() }) {
+                Text("Add body fat")
+            }
+        } else {
+            TextButton(onClick = viewModel::removeBodyFat) { Text("Remove body fat") }
+        }
+        if (editor.note == null) {
+            TextButton(onClick = { focusNewNote = true; viewModel.setNote("") }) {
+                Text("Add note")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalorieFields(editor: EditorState.Calories, viewModel: EditorViewModel) {
+    ExpressionField(
+        label = "Total for the day",
+        field = NumberField.CALORIES,
+        input = editor.input,
+        active = true,
+        onSelect = {},
+        onCursor = { viewModel.moveCursor(NumberField.CALORIES, it) },
+    )
+    if (editor.replacesOtherValue) {
+        Text(
+            "This day already has ${editor.existing?.kcal} kcal. Saving replaces it.",
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
