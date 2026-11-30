@@ -55,6 +55,12 @@ git merge sandbox/main
 
 Read the diff **before** merging. This is the point where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build or open the project. The script lists changes to the usual ones, but source code and tests also run when you build, test or install.
 
+**All in one:** with the phone connected and unlocked, this fetches the commits, shows the diff and asks before merging, then runs the UI tests and, if they pass, installs the app:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .devcontainer\update-and-test.ps1
+```
+
 **Windows to sandbox:** commit on Windows, then run this in the editor's terminal:
 
 ```bash
