@@ -5,21 +5,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -62,7 +70,12 @@ private fun WeightCard(
 ) {
     val weighIns = today?.weighIns.orEmpty()
     val average = today?.averageGrams
-    EntryCard("Weight", logged = average != null, onClick = onAdd) {
+    EntryCard(
+        title = "Weight",
+        onClick = onAdd,
+        onClickLabel = "Add weigh-in",
+        modifier = Modifier.testTag("weight card"),
+    ) {
         if (average != null) {
             BigValue("${Formats.kg(average)} kg")
             if (weighIns.size > 1) {
@@ -70,59 +83,89 @@ private fun WeightCard(
             }
             HorizontalDivider(Modifier.padding(top = 8.dp))
             weighIns.forEach { weighIn -> WeighInRow(weighIn, onClick = { onEdit(weighIn) }) }
+            TextButton(
+                onClick = onAdd,
+                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text("Add weigh-in")
+            }
         } else {
             NotLogged()
             val previous = lastWeighed?.averageGrams
             if (previous != null) {
-                Detail(
-                    "Last: ${Formats.kg(previous)} kg, " +
-                        Formats.relativeDate(lastWeighed.date, state.today)
-                )
+                Detail(Formats.lastWeight(previous, lastWeighed.date, state.today))
             }
+            TapToLog()
         }
     }
 }
 
 @Composable
 fun WeighInRow(weighIn: WeighIn, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
             .clickable(onClickLabel = "Edit", onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val bodyFat = weighIn.bodyFatTenths?.let { "   ${Formats.tenths(it)} % fat" }.orEmpty()
-        Text(
-            "${Formats.time(weighIn.measuredAt)}   ${Formats.kg(weighIn.grams)} kg$bodyFat",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        weighIn.note?.let { Detail(it) }
+        Column(Modifier.weight(1f)) {
+            val bodyFat = weighIn.bodyFatTenths?.let { "   ${Formats.tenths(it)} % fat" }.orEmpty()
+            Text(
+                "${Formats.time(weighIn.measuredAt)}   ${Formats.kg(weighIn.grams)} kg$bodyFat",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            weighIn.note?.let { Detail(it) }
+        }
+        Chevron()
     }
 }
 
 @Composable
 private fun CaloriesCard(today: DaySummary?, onClick: () -> Unit) {
     val calories = today?.calories
-    EntryCard("Calories", logged = calories != null, onClick = onClick) {
+    EntryCard(
+        title = "Calories",
+        onClick = onClick,
+        onClickLabel = if (calories != null) "Edit calories" else "Log calories",
+        modifier = Modifier.testTag("calories card"),
+        opensExisting = calories != null,
+    ) {
         if (calories != null) {
             BigValue("${calories.kcal} kcal")
             if (Formats.isCalculation(calories.expression)) Detail(calories.expression)
         } else {
             NotLogged()
+            TapToLog()
         }
     }
 }
 
+/** A card that can be tapped anywhere. */
 @Composable
 private fun EntryCard(
     title: String,
-    logged: Boolean,
     onClick: () -> Unit,
+    onClickLabel: String,
+    modifier: Modifier = Modifier,
+    /** Shows a chevron: tapping opens what is already there. */
+    opensExisting: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            // Names the tap for screen readers; the card supplies the action.
+            .semantics { onClick(label = onClickLabel, action = null) },
+    ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -131,15 +174,30 @@ private fun EntryCard(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    contentDescription = if (logged) "Add to $title" else "Log $title",
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                if (opensExisting) Chevron()
             }
             content()
         }
     }
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun TapToLog() {
+    Text(
+        "Tap to log",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp),
+    )
 }
 
 @Composable

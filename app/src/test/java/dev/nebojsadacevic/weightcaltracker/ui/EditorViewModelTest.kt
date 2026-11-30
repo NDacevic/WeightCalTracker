@@ -90,14 +90,28 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun newWeighInStartsWithTheLastWeightSelected() = runTest {
+    fun newWeighInStartsEmptyAndKnowsTheLastWeight() = runTest {
         givenWeight(95_300)
 
         viewModel.addWeight()
 
-        assertEquals("95.3", weightEditor.weight.text)
-        assertTrue(weightEditor.weight.selected)
+        assertEquals("", weightEditor.weight.text)
+        assertFalse(weightEditor.canSave)
+        assertEquals(95_300, weightEditor.previous?.grams)
         assertEquals("2026-11-30T08:15", weightEditor.measuredAt.toString())
+    }
+
+    @Test
+    fun theLastWeightFollowsTheChosenDate() = runTest {
+        givenWeight(96_000, "2026-11-20T07:00")
+        givenWeight(95_300)
+        viewModel.addWeight()
+
+        viewModel.setDate(LocalDate.parse("2026-11-25"))
+        assertEquals(96_000, weightEditor.previous?.grams)
+
+        viewModel.setDate(LocalDate.parse("2026-11-10"))
+        assertNull(weightEditor.previous)
     }
 
     @Test

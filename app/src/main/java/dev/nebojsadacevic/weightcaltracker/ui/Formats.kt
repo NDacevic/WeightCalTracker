@@ -31,6 +31,9 @@ object Formats {
         else -> date(date)
     }
 
+    fun lastWeight(grams: Int, date: LocalDate, today: LocalDate): String =
+        "Last: ${kg(grams)} kg, ${relativeDate(date, today)}"
+
     fun dayOfMonth(date: LocalDate): String = date.format(dayOfMonth)
 
     fun month(date: LocalDate): String = date.format(month)

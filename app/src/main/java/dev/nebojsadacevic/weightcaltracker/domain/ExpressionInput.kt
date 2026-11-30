@@ -1,8 +1,5 @@
 package dev.nebojsadacevic.weightcaltracker.domain
 
-import java.math.BigDecimal
-import java.math.RoundingMode
-
 /**
  * What is typed into one number field, edited with the in-app keypad.
  *
@@ -41,14 +38,6 @@ data class ExpressionInput(
 
     fun moveCursor(position: Int): ExpressionInput =
         ExpressionInput(text, position.coerceIn(0, text.length))
-
-    /** Adds [delta] to the current value, keeping the result selected. */
-    fun nudge(delta: BigDecimal): ExpressionInput {
-        val value = Expression.preview(text) ?: return this
-        val result = value.add(delta).setScale(1, RoundingMode.HALF_UP)
-        if (result.signum() < 0) return this
-        return ExpressionInput(result.toPlainString(), selected = true)
-    }
 
     companion object {
         const val OPERATORS = "+−×÷"

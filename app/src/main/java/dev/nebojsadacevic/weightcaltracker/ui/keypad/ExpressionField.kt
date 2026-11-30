@@ -60,8 +60,6 @@ fun ExpressionField(
             Row(verticalAlignment = Alignment.Bottom) {
                 val text = buildAnnotatedString {
                     when {
-                        input.text.isEmpty() ->
-                            withStyle(SpanStyle(color = colors.outline)) { append("0") }
                         active && input.selected ->
                             withStyle(
                                 SpanStyle(

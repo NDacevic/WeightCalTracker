@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,18 +14,21 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
@@ -57,7 +61,6 @@ import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.ExpressionField
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.Keypad
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.SaveKey
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -86,7 +89,8 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
                     }
                 },
                 actions = {
-                    if (editor.canDelete) {
+                    // The weight editor has a labelled button below its fields instead.
+                    if (editor is EditorState.Calories && editor.canDelete) {
                         IconButton(onClick = viewModel::delete) {
                             Icon(painterResource(R.drawable.ic_delete), "Delete")
                         }
@@ -119,8 +123,9 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
+            val saveLabel = saveLabel(editor)
             if (typingNote) {
-                SaveKey(editor.canSave, { viewModel.save() }, bottom)
+                SaveKey(editor.canSave, { viewModel.save() }, bottom, saveLabel)
             } else {
                 Keypad(
                     onKey = { focusManager.clearFocus(); viewModel.type(it) },
@@ -129,6 +134,7 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
                     saveEnabled = editor.canSave,
                     onSave = { viewModel.save() },
                     modifier = bottom,
+                    saveLabel = saveLabel,
                 )
             }
         }
@@ -157,8 +163,13 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
 }
 
 private fun title(editor: EditorState): String = when (editor) {
-    is EditorState.Weight -> if (editor.original == null) "Add weight" else "Edit weight"
+    is EditorState.Weight -> if (editor.original == null) "New weigh-in" else "Edit weigh-in"
     is EditorState.Calories -> "Calories"
+}
+
+private fun saveLabel(editor: EditorState): String = when (editor) {
+    is EditorState.Weight -> if (editor.original == null) "Add" else "Update"
+    is EditorState.Calories -> "Save"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -278,16 +289,21 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
             )
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((label, delta) in listOf("−0.1" to "-0.1", "+0.1" to "0.1")) {
-            FilledTonalButton(
-                onClick = {
-                    select(NumberField.WEIGHT)
-                    viewModel.nudge(BigDecimal(delta))
-                },
-                modifier = Modifier.weight(1f),
-            ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+    // What this entry is compared with: the value being changed, or the one before it.
+    val original = editor.original
+    val reference = if (original != null) {
+        "Changing the saved ${Formats.kg(original.grams)} kg"
+    } else {
+        editor.previous?.let {
+            Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), LocalDate.now())
         }
+    }
+    reference?.let {
+        Text(
+            it,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
     val noteFocus = remember { FocusRequester() }
@@ -322,6 +338,24 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
             TextButton(onClick = { focusNewNote = true; viewModel.setNote("") }) {
                 Text("Add note")
             }
+        }
+    }
+
+    if (editor.canDelete) {
+        OutlinedButton(
+            onClick = viewModel::delete,
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error,
+            ),
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_delete),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Delete weigh-in")
         }
     }
 }

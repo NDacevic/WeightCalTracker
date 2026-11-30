@@ -9,7 +9,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
-import dev.nebojsadacevic.weightcaltracker.domain.nearestWeighIn
 import dev.nebojsadacevic.weightcaltracker.domain.unusualChangeFrom
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.Job
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -47,15 +45,12 @@ class EditorViewModel(
     fun addWeight(date: LocalDate = now().toLocalDate()) {
         load {
             val time = now().toLocalTime().truncatedTo(ChronoUnit.MINUTES)
-            val last = nearestWeighIn(repository.allWeighIns(), LocalDateTime.of(date, time))
             EditorState.Weight(
                 original = null,
                 date = date,
                 time = time,
-                weight = ExpressionInput(
-                    text = last?.let { Formats.kg(it.grams) }.orEmpty(),
-                    selected = last != null,
-                ),
+                weight = ExpressionInput(),
+                history = repository.allWeighIns(),
             )
         }
     }
@@ -100,8 +95,6 @@ class EditorViewModel(
     fun backspace() = updateInput { it.backspace() }
 
     fun clearInput() = updateInput { ExpressionInput() }
-
-    fun nudge(delta: BigDecimal) = updateInput { it.nudge(delta) }
 
     fun moveCursor(field: NumberField, position: Int) {
         selectField(field)

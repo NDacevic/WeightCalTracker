@@ -37,8 +37,14 @@ sealed interface EditorState {
         val note: String? = null,
         /** Set while asking to confirm a weight far from this earlier one. */
         val confirmAgainst: WeighIn? = null,
+        /** The saved weigh-ins, loaded for a new one to show what came before it. */
+        val history: List<WeighIn> = emptyList(),
     ) : EditorState {
         val measuredAt: LocalDateTime get() = LocalDateTime.of(date, time)
+
+        /** The latest saved weigh-in up to the chosen date and time. */
+        val previous: WeighIn?
+            get() = history.filter { it.measuredAt <= measuredAt }.maxByOrNull { it.measuredAt }
 
         override val activeInput: ExpressionInput
             get() = if (activeField == NumberField.BODY_FAT) bodyFat ?: ExpressionInput() else weight

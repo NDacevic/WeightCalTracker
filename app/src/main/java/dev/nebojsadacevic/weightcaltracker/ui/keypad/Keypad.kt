@@ -35,6 +35,7 @@ fun Keypad(
     saveEnabled: Boolean,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    saveLabel: String = "Save",
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
         KeyRow {
@@ -52,16 +53,23 @@ fun Keypad(
         KeyRow {
             CharKey('.', onKey)
             CharKey('0', onKey)
-            SaveKey(saveEnabled, onSave, Modifier.weight(2f))
+            SaveKey(saveEnabled, onSave, Modifier.weight(2f), saveLabel)
         }
     }
 }
 
 @Composable
-fun SaveKey(enabled: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
+fun SaveKey(
+    enabled: Boolean,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "Save",
+) {
     val colors = MaterialTheme.colorScheme
     KeySurface(
-        label = "Save",
+        label = label,
+        // The same whatever the button says.
+        tag = "key Save",
         onClick = onSave,
         enabled = enabled,
         container = if (enabled) colors.primary else colors.surfaceVariant,
@@ -114,6 +122,7 @@ private fun KeySurface(
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     description: String? = null,
+    tag: String = "key $label",
 ) {
     val view = LocalView.current
     fun vibrate() {
@@ -122,7 +131,7 @@ private fun KeySurface(
     Surface(
         modifier = modifier
             .height(KEY_HEIGHT)
-            .testTag("key $label"),
+            .testTag(tag),
         shape = MaterialTheme.shapes.large,
         color = container,
         contentColor = content,

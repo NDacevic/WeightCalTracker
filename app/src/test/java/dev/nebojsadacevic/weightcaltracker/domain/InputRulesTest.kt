@@ -3,7 +3,6 @@ package dev.nebojsadacevic.weightcaltracker.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.math.BigDecimal
 
 class InputRulesTest {
     private fun ExpressionInput.typeAll(keys: String) = keys.fold(this) { input, key -> input.type(key) }
@@ -44,16 +43,6 @@ class InputRulesTest {
     fun lengthIsLimited() {
         val input = ExpressionInput().typeAll("1".repeat(Expression.MAX_LENGTH + 20))
         assertEquals(Expression.MAX_LENGTH, input.text.length)
-    }
-
-    @Test
-    fun nudgeStepsTheValueAndKeepsItSelected() {
-        val up = ExpressionInput("95.3", selected = true).nudge(BigDecimal("0.1"))
-        assertEquals("95.4", up.text)
-        assertTrue(up.selected)
-        assertEquals("95.2", ExpressionInput("95.3").nudge(BigDecimal("-0.1")).text)
-        assertEquals("100.0", ExpressionInput("99.9").nudge(BigDecimal("0.1")).text)
-        assertEquals("", ExpressionInput().nudge(BigDecimal("0.1")).text)
     }
 
     @Test

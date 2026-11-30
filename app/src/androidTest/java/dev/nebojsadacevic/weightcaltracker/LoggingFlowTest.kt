@@ -90,22 +90,28 @@ class LoggingFlowTest {
         screenshot("1-today-empty")
 
         // Weight
-        click(hasContentDescription("Log Weight"))
-        waitForText("Add weight")
+        click(hasTestTag("weight card"))
+        waitForText("New weigh-in")
         press("95.4")
         screenshot("2-weight-editor")
         save()
         waitForText("95.4 kg")
         waitForText("Saved 95.4 kg")
 
+        // A weigh-in's row opens it for editing
+        click(hasText("   95.4 kg", substring = true))
+        waitForText("Edit weigh-in")
+        waitForText("Changing the saved 95.4 kg")
+        click(hasContentDescription("Close without saving"))
+
         // Calories typed as a calculation, then added to
-        click(hasContentDescription("Log Calories"))
+        click(hasTestTag("calories card"))
         press("450+620")
         waitForText("= 1070 kcal")
         screenshot("3-calorie-editor")
         save()
         waitForText("1070 kcal")
-        click(hasContentDescription("Add to Calories"))
+        click(hasTestTag("calories card"))
         press("+350")
         waitForText("= 1420 kcal")
         save()
@@ -117,9 +123,9 @@ class LoggingFlowTest {
         waitForText("1420 kcal")
         screenshot("5-history")
         click(hasText("95.4 kg"))
-        waitForText("Edit weight")
+        waitForText("Edit weigh-in")
         screenshot("6-weight-edit")
-        click(hasContentDescription("Delete"))
+        click(hasText("Delete weigh-in"))
         waitForText("+ weight")
         click(hasText("Undo"))
         waitForText("95.4 kg")
@@ -127,7 +133,7 @@ class LoggingFlowTest {
 
     @Test
     fun optionalValuesPickersAndWarnings() {
-        click(hasContentDescription("Log Weight"))
+        click(hasTestTag("weight card"))
         press("95")
 
         // Date and time pickers open and close
@@ -153,7 +159,7 @@ class LoggingFlowTest {
         waitForText("Salty dinner")
 
         // A likely typo asks before saving
-        click(hasContentDescription("Add to Weight"))
+        click(hasText("Add weigh-in"))
         press("59")
         save()
         waitForText("Unusual weight")

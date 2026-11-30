@@ -257,7 +257,9 @@ Built so far: Today and History, without the trend, rate and goal values.
 - Logging a weight from the home screen takes: tap the weight card, type, save.
 - The keypad opens immediately, with no extra tap on a text field.
 - Date and time default to now. Another day can be picked from the same editor screen.
-- The weight field starts with the last weight selected: type to replace it, or nudge it by ±0.1.
+- A new weigh-in starts with an empty weight field; the last weight is shown below it for reference.
+- Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
+- Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
 - Tapping calories opens the day's entries, with a new one a single tap away (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
@@ -483,3 +485,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Logging built (M1), awaiting feedback |
 | 2026-11-30 | Calories changed from one daily total to several entries per day, each with math input and a meal note |
 | 2026-11-30 | Calorie day view confirmed: opens as a list with Add at the top; History shows totals, meals visible on opening |
+| 2026-11-30 | After trying it on the phone: new weigh-ins start empty, ±0.1 buttons removed, adding and editing made distinct, plus icons on Today cards replaced |
