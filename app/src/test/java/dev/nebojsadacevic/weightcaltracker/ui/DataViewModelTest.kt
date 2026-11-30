@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.data.Backup
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
@@ -19,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -55,7 +57,7 @@ class DataViewModelTest {
         assertTrue(viewModel.state.value.dialog is DataDialog.Libra)
         assertTrue(weights().isEmpty())
 
-        viewModel.importLibra()
+        viewModel.mergeLibra()
 
         assertEquals(listOf(96_000, 95_500), weights())
         viewModel.undo(viewModel.messages.first())
@@ -65,12 +67,29 @@ class DataViewModelTest {
     @Test
     fun importingTheSameLibraFileAgainFindsNothingNew() = runTest {
         viewModel.openLibra { libra }
-        viewModel.importLibra()
+        viewModel.mergeLibra()
 
         viewModel.openLibra { libra }
 
         val dialog = viewModel.state.value.dialog as DataDialog.Libra
         assertTrue(dialog.additions.isEmpty)
+    }
+
+    @Test
+    fun replacingWithLibraChangesOnlyWeighInsAndCanBeUndone() = runTest {
+        givenWeight(95_000)
+        val meal = CalorieEntry(date = LocalDate.parse("2026-11-30"), kcal = 500, expression = "500")
+        repository.saveCalorieEntry(meal)
+        val calories = repository.calorieEntries.value
+        viewModel.openLibra { libra }
+        assertEquals(1, (viewModel.state.value.dialog as DataDialog.Libra).currentWeighIns)
+
+        viewModel.replaceWithLibra()
+
+        assertEquals(listOf(96_000, 95_500), weights())
+        assertEquals(calories, repository.calorieEntries.value)
+        viewModel.undo(viewModel.messages.first())
+        assertEquals(listOf(95_000), weights())
     }
 
     @Test

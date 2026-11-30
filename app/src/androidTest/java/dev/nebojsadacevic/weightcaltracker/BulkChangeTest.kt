@@ -54,6 +54,12 @@ class BulkChangeTest {
         undoAdd()
         assertEquals(before, everything())
 
+        val undoWeighIns = repository.replaceWeighIns(history.weighIns)
+        assertEquals(2_000, repository.allWeighIns().size)
+        assertEquals(before.calorieEntries, repository.allCalorieEntries())
+        undoWeighIns()
+        assertEquals(before, everything())
+
         val undoReplace = repository.replaceAll(history)
         assertEquals(2_000, repository.allWeighIns().size)
         assertEquals(0, repository.allCalorieEntries().size)

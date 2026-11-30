@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -82,7 +83,9 @@ fun SettingsScreen(
     }
 
     when (val dialog = state.dialog) {
-        is DataDialog.Libra -> LibraDialog(dialog, viewModel::importLibra, viewModel::dismiss)
+        is DataDialog.Libra -> LibraDialog(
+            dialog, viewModel::mergeLibra, viewModel::replaceWithLibra, viewModel::dismiss,
+        )
         is DataDialog.Restore ->
             RestoreDialog(dialog, viewModel::merge, viewModel::replace, viewModel::dismiss)
         is DataDialog.Notice -> AlertDialog(
@@ -108,48 +111,50 @@ private fun Action(title: String, detail: String, enabled: Boolean, onClick: () 
 }
 
 @Composable
-private fun LibraDialog(dialog: DataDialog.Libra, onImport: () -> Unit, onDismiss: () -> Unit) {
+private fun LibraDialog(
+    dialog: DataDialog.Libra,
+    onMerge: () -> Unit,
+    onReplace: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val found = LogData(weighIns = dialog.file.weighIns)
     val new = dialog.additions.weighIns.size
     val rejected = dialog.file.rejected
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Import from Libra") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                dialog.file.warnings.forEach {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-                Text("The file has ${describe(found)}.\n${range(found)}")
-                val bodyFat = found.weighIns.count { it.bodyFatTenths != null }
-                val notes = found.weighIns.count { it.note != null }
-                Text("With body fat: $bodyFat\nWith a note: $notes")
-                Text("New: $new\nAlready in the app: ${found.weighIns.size - new}")
-                if (rejected.isNotEmpty()) {
-                    val listed = rejected.take(LISTED_REJECTIONS)
-                        .joinToString("") { "\nLine ${it.line}: ${it.reason}" }
-                    val more = if (rejected.size > LISTED_REJECTIONS) "\n…" else ""
-                    Text(
-                        "Rows that cannot be imported: ${rejected.size}$listed$more",
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+    ChoiceDialog(
+        title = "Import from Libra",
+        mergeEffect = if (new == 0) {
+            "The app already has all of these, so merging adds nothing."
+        } else {
+            "Keeps the weigh-ins in the app and adds $new. " +
+                "Skips ${found.weighIns.size - new} at a date and time the app already has."
         },
-        confirmButton = {
-            if (new > 0) {
-                TextButton(onClick = onImport) { Text("Import $new") }
-            } else {
-                TextButton(onClick = onDismiss) { Text("Close") }
-            }
+        replaceEffect = if (dialog.currentWeighIns == 0) {
+            "The app has no weigh-ins to remove."
+        } else {
+            "Removes ${count(dialog.currentWeighIns, "weigh-in", "weigh-ins")} from the app " +
+                "and adds those in the file. Calories are not changed."
         },
-        dismissButton = {
-            if (new > 0) TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+        onMerge = onMerge,
+        onReplace = onReplace,
+        onDismiss = onDismiss,
+    ) {
+        dialog.file.warnings.forEach {
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+        Text("The file has ${describe(found)}.\n${range(found)}")
+        val bodyFat = found.weighIns.count { it.bodyFatTenths != null }
+        val notes = found.weighIns.count { it.note != null }
+        Text("With body fat: $bodyFat\nWith a note: $notes")
+        if (rejected.isNotEmpty()) {
+            val listed = rejected.take(LISTED_REJECTIONS)
+                .joinToString("") { "\nLine ${it.line}: ${it.reason}" }
+            val more = if (rejected.size > LISTED_REJECTIONS) "\n…" else ""
+            Text(
+                "Rows that cannot be imported: ${rejected.size}$listed$more",
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
 }
 
 @Composable
@@ -159,39 +164,54 @@ private fun RestoreDialog(
     onReplace: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    ChoiceDialog(
+        title = "Restore backup",
+        mergeEffect = if (dialog.additions.isEmpty) {
+            "The app already has all of these, so merging adds nothing."
+        } else {
+            "Keeps what is in the app and adds ${describe(dialog.additions)}. " +
+                "Entries you changed or deleted since the backup may come back."
+        },
+        replaceEffect = if (dialog.current.isEmpty) {
+            "The app has no entries to remove."
+        } else {
+            "Removes ${describe(dialog.current)} from the app, which then matches the backup."
+        },
+        onMerge = onMerge,
+        onReplace = onReplace,
+        onDismiss = onDismiss,
+    ) {
+        Text("The backup has ${describe(dialog.backup)}.\n${range(dialog.backup)}")
+    }
+}
+
+/** Asks whether to merge a file with the app's entries or replace them with it. */
+@Composable
+private fun ChoiceDialog(
+    title: String,
+    mergeEffect: String,
+    replaceEffect: String,
+    onMerge: () -> Unit,
+    onReplace: () -> Unit,
+    onDismiss: () -> Unit,
+    /** What the file holds. */
+    summary: @Composable ColumnScope.() -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restore backup") },
+        title = { Text(title) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("The backup has ${describe(dialog.backup)}.\n${range(dialog.backup)}")
-
+                summary()
                 Button(onClick = onMerge, modifier = Modifier.fillMaxWidth()) { Text("Merge") }
-                Text(
-                    if (dialog.additions.isEmpty) {
-                        "The app already has all of these, so merging adds nothing."
-                    } else {
-                        "Keeps what is in the app and adds ${describe(dialog.additions)}. " +
-                            "Entries you changed or deleted since the backup may come back."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-
+                Text(mergeEffect, style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onReplace, modifier = Modifier.fillMaxWidth()) {
                     Text("Replace")
                 }
-                Text(
-                    if (dialog.current.isEmpty) {
-                        "The app has no entries to remove."
-                    } else {
-                        "Removes ${describe(dialog.current)} from the app, " +
-                            "which then matches the backup."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Text(replaceEffect, style = MaterialTheme.typography.bodyMedium)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

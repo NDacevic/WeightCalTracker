@@ -220,6 +220,7 @@ The export is in `samples/Libra.csv` (ignored by git, since it is personal healt
 - Libra's trend values are not imported; the app calculates its own.
 - Check the `Version` and `Units` header lines and warn if they differ from the above.
 - Show a summary before importing (number of entries, date range, rejected rows).
+- Ask each time whether to **merge** (add what is missing) or **replace** the app's weigh-ins with the file's. Calories are never changed by this import. Either can be undone.
 - Importing the same file twice must not create duplicates: a weigh-in at a date and time the app already has is skipped.
 - There is no calorie data to import.
 
@@ -498,3 +499,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Calorie day view built; entries are added and edited one at a time, like weigh-ins |
 | 2026-11-30 | Calorie card shows the number of entries, which opens the list; tapping elsewhere on the card adds an entry |
 | 2026-11-30 | M1 complete. M2 built: Libra import, backup export, restore with a choice to merge or replace; Android automatic backup turned off |
+| 2026-11-30 | Libra import asks whether to merge or replace, like restoring a backup |

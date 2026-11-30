@@ -26,11 +26,13 @@ import java.time.ZoneId
 
 /** What is being asked or reported about a file. */
 sealed interface DataDialog {
-    /** Shows what a Libra file holds before importing it. */
+    /** Shows what a Libra file holds and asks whether to merge it or replace the weigh-ins. */
     data class Libra(
         val file: LibraFile,
         /** The weigh-ins that the app does not have yet. */
         val additions: LogData,
+        /** How many weigh-ins the app has, which replacing removes. */
+        val currentWeighIns: Int,
     ) : DataDialog
 
     /** Asks whether to merge a backup with the app's entries or replace them. */
@@ -71,8 +73,9 @@ class DataViewModel(
                 "No weigh-ins were found. Is this a Libra export?",
             )
         } else {
-            val additions = missingEntries(current(), LogData(weighIns = file.weighIns))
-            DataDialog.Libra(file, additions)
+            val current = current()
+            val additions = missingEntries(current, LogData(weighIns = file.weighIns))
+            DataDialog.Libra(file, additions, current.weighIns.size)
         }
     }
 
@@ -93,9 +96,20 @@ class DataViewModel(
         DataDialog.Notice("Backup saved", "It holds ${describe(data)}.")
     }
 
-    fun importLibra() {
+    fun mergeLibra() {
         val dialog = mutableState.value.dialog as? DataDialog.Libra ?: return
         add(LogData(weighIns = dialog.file.weighIns), "Imported")
+    }
+
+    /** Puts the file's weigh-ins in place of the app's. A Libra file has no calories. */
+    fun replaceWithLibra() {
+        val dialog = mutableState.value.dialog as? DataDialog.Libra ?: return
+        work("Nothing was imported") {
+            val imported = LogData(weighIns = dialog.file.weighIns)
+            val undo = repository.replaceWeighIns(imported.weighIns)
+            messageChannel.send(UndoMessage("Replaced with ${describe(imported)}", undo))
+            null
+        }
     }
 
     fun merge() {

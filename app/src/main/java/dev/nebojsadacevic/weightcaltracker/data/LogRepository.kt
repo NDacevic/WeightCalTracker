@@ -35,6 +35,9 @@ interface LogRepository {
 
     /** Removes every entry and puts [data] in their place. */
     suspend fun replaceAll(data: LogData): Undo
+
+    /** Like [replaceAll], but only for weigh-ins. */
+    suspend fun replaceWeighIns(weighIns: List<WeighIn>): Undo
 }
 
 class RoomLogRepository(database: AppDatabase) : LogRepository {
@@ -67,6 +70,11 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
             data.calorieEntries.map { it.copy(id = 0).toEntity() },
         )
         return { bulkDao.replaceAll(weights, calories) }
+    }
+
+    override suspend fun replaceWeighIns(weighIns: List<WeighIn>): Undo {
+        val before = bulkDao.replaceWeights(weighIns.map { it.copy(id = 0).toEntity() })
+        return { bulkDao.replaceWeights(before) }
     }
 
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {

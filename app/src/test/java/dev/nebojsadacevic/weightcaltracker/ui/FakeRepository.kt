@@ -38,6 +38,12 @@ class FakeRepository : LogRepository {
         }
     }
 
+    override suspend fun replaceWeighIns(weighIns: List<WeighIn>): Undo {
+        val before = this.weighIns.value
+        this.weighIns.value = weighIns.map { it.copy(id = nextId++) }
+        return { this.weighIns.value = before }
+    }
+
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
         val before = weighIns.value
         val saved = if (weighIn.id == 0L) weighIn.copy(id = nextId++) else weighIn

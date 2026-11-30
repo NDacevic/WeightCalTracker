@@ -125,6 +125,15 @@ interface BulkDao {
         calorieIds.chunked(500).forEach { deleteCalories(it) }
     }
 
+    /** Returns the weigh-ins that were there before. */
+    @Transaction
+    suspend fun replaceWeights(entities: List<WeightEntity>): List<WeightEntity> {
+        val before = weights()
+        clearWeights()
+        insertWeights(entities)
+        return before
+    }
+
     /** Returns what was there before. */
     @Transaction
     suspend fun replaceAll(
