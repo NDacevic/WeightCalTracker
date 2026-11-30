@@ -1,0 +1,62 @@
+name: weightcal-sandbox
+
+services:
+  # The only way out of the sandbox network. Lets through the hosts listed in
+  # proxy/allowed-domains.txt and nothing else.
+  proxy:
+    build: ./proxy
+    networks: [sandbox, outside]
+
+  # The only way in: http://localhost:8080 on this PC leads to the editor.
+  relay:
+    build: ./relay
+    ports:
+      - "127.0.0.1:8080:8080"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [sandbox, outside]
+    depends_on: [dev]
+
+  dev:
+    build:
+      context: .
+      additional_contexts:
+        wrapper: ../gradle/wrapper
+    command: start-editor
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      weightcal.sandbox: "true"
+    environment:
+      HTTP_PROXY: http://proxy:3128
+      HTTPS_PROXY: http://proxy:3128
+      http_proxy: http://proxy:3128
+      https_proxy: http://proxy:3128
+      NO_PROXY: localhost,127.0.0.1
+      no_proxy: localhost,127.0.0.1
+    volumes:
+      # The code lives in a Docker volume, not in a Windows folder.
+      - workspace:/workspaces/WeightCalTracker
+      # Committed history only, read-only. Untracked files such as
+      # keystore.properties and samples/ are not visible in the sandbox.
+      - ../.git:/host-repo.git:ro
+      - claude-config:/home/dev/.claude
+      - gradle-home:/home/dev/.gradle
+      - editor-config:/home/dev/.config/code-server
+      - editor-data:/home/dev/.local/share/code-server
+    networks: [sandbox]
+    depends_on: [proxy]
+
+networks:
+  # No route to the internet, the local network or this PC.
+  sandbox:
+    internal: true
+  outside: {}
+
+volumes:
+  workspace:
+  claude-config:
+  gradle-home:
+  editor-config:
+  editor-data:

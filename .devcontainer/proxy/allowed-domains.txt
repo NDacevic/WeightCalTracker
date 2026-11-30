@@ -1,0 +1,18 @@
+# Hosts the sandbox may reach. A leading dot includes subdomains.
+# After editing, see "What the sandbox can reach" in ../README.md.
+
+# Claude Code: requests, sign-in and updates
+api.anthropic.com
+claude.ai
+claude.com
+platform.claude.com
+downloads.claude.ai
+
+# Android and Java dependencies
+dl.google.com
+maven.google.com
+repo.maven.apache.org
+repo1.maven.org
+plugins.gradle.org
+plugins-artifacts.gradle.org
+services.gradle.org

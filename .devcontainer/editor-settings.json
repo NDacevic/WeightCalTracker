@@ -1,0 +1,15 @@
+{
+    "workbench.colorTheme": "Dark Modern",
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.hideOnboarding": true,
+    "claudeCode.allowDangerouslySkipPermissions": true,
+    "claudeCode.initialPermissionMode": "bypassPermissions",
+    "extensions.autoCheckUpdates": false,
+    "extensions.autoUpdate": "off",
+    "chat.disableAIFeatures": true,
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "workbench.startupEditor": "none",
+    "extensions.ignoreRecommendations": true,
+    "git.autofetch": false,
+    "telemetry.telemetryLevel": "off"
+}
