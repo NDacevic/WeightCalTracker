@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -42,18 +44,15 @@ class SettingsRepositoryTest {
 
     @Test
     fun rememberedAfterTheAppIsReopened() = runBlocking {
-        DataStoreSettingsRepository(store()).run {
+        val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        DataStoreSettingsRepository(PreferenceDataStoreFactory.create(scope = firstRun, produceFile = { file })).run {
             setSmoothing(30)
             setPrediction(5)
             setRecentWeight(60)
         }
-        // Another store on the same file stands in for the next run of the app.
-        scope.cancel()
-        val reopened = PreferenceDataStoreFactory.create(
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            produceFile = { file },
-        )
-        assertEquals(StatSettings(30, 5, 60), DataStoreSettingsRepository(reopened).settings.first())
+        // Closing the first store, and waiting for it, stands in for the app being closed.
+        firstRun.coroutineContext[Job]!!.cancelAndJoin()
+        assertEquals(StatSettings(30, 5, 60), DataStoreSettingsRepository(store()).settings.first())
     }
 
     @Test
