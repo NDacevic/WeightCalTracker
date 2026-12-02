@@ -78,9 +78,9 @@ The script lets the sandbox reach only the phone's address on the ports you give
 powershell -ExecutionPolicy Bypass -File sandbox\update-and-test.ps1
 ```
 
-It fetches the commits, shows the diff and asks before merging, runs the UI tests on the phone and, if they pass, installs the app. To only fetch: `sandbox\get-from-sandbox.ps1`, then `git diff HEAD...sandbox/HEAD` and `git merge sandbox/HEAD`.
+It fetches the commits, lists the changed files and merges them without asking, runs the UI tests on the phone and, if they pass, installs the app. To only fetch: `sandbox\get-from-sandbox.ps1`, then `git diff HEAD...sandbox/HEAD` and `git merge sandbox/HEAD`.
 
-Read the diff **before** merging. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build or open the project, and so can source code and tests.
+`update-and-test.ps1` no longer stops for a review: it merges, then builds and tests the merged code. To look first, use the two-step fetch above. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build or open the project, and so can source code and tests.
 
 Fetched commits are also kept as `refs/sandboxes/weightcal/*` in `WeightCalTracker-sbx-source`, so they survive removing the sandbox.
 

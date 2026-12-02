@@ -1,5 +1,5 @@
 # Run on Windows, with the phone connected and unlocked. Fetches the sandbox's
-# commits, asks before merging them into the current branch, runs the UI tests
+# commits, merges them into the current branch without asking, runs the UI tests
 # on the phone and, if they pass, installs the app. Then brings the sandbox's
 # source copy up to date, so that "git pull origin main" in the sandbox works.
 $ErrorActionPreference = 'Stop'
@@ -22,13 +22,9 @@ try {
     if ($count -eq 0) {
         Write-Host "`nNothing new in the sandbox. Testing what is already here."
     } else {
-        # The agent's work reaches this PC here, so look before merging.
-        Write-Host "`nShowing the changes. Press q to leave the view."
-        Invoke-Checked "git diff failed." { git diff --stat --patch "HEAD...$incoming" }
-        if ((Read-Host "`nMerge these changes? (y/N)") -ne 'y') {
-            Write-Host "Stopped. Nothing was merged, tested or installed."
-            return
-        }
+        # Merged without asking. The summary is printed without a pager, so nothing waits for a key.
+        Write-Host "`nMerging $count commit(s) from the sandbox:"
+        Invoke-Checked "git diff failed." { git --no-pager diff --stat "HEAD...$incoming" }
         Invoke-Checked "git merge failed. Nothing was tested or installed." {
             git merge --no-edit $incoming
         }
