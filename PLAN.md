@@ -481,7 +481,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] App icon shortcuts
   - [x] Try the entry flows on the phone and adjust them
   - [x] Calorie day view with several entries and meal notes (8.3)
-- [ ] **M2 – Import and backup:** Libra import, app export and restore: built, to be tried on the phone (start logging real data after this)
+- [x] **M2 – Import and backup:** Libra import, app export and restore (real data can be logged from here)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
 - [ ] **M4 – Goals:** set intention, compare progress
 - [ ] **M5 – Charts**
@@ -517,3 +517,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | M1 complete. M2 built: Libra import, backup export, restore with a choice to merge or replace; Android automatic backup turned off |
 | 2026-11-30 | Libra import asks whether to merge or replace, like restoring a backup |
 | 2026-11-30 | Idea added for later: a Calculators view with calorie calculators (8.4) |
+| 2026-11-30 | M2 complete: import, export and restore checked on the phone; signing key and password backed up |
