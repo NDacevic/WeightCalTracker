@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -33,6 +34,23 @@ object Formats {
 
     fun lastWeight(grams: Int, date: LocalDate, today: LocalDate): String =
         "Last: ${kg(grams)} kg, ${relativeDate(date, today)}"
+
+    /** A change in weight with its sign, such as "+0.4 kg". */
+    fun signedKg(grams: Int): String {
+        val text = kg(grams)
+        return when {
+            text.trimStart('-').all { it == '0' || it == '.' } -> "0.0 kg"
+            grams > 0 -> "+$text kg"
+            else -> "−${text.trimStart('-')} kg"
+        }
+    }
+
+    fun weighedDays(count: Int): String = if (count == 1) "1 weighed day" else "$count weighed days"
+
+    fun averageKcal(average: CalorieAverage): String {
+        val days = if (average.days == 1) "1 day" else "${average.days} days"
+        return "Avg. ${average.kcal} kcal ($days)"
+    }
 
     fun dayOfMonth(date: LocalDate): String = date.format(dayOfMonth)
 
