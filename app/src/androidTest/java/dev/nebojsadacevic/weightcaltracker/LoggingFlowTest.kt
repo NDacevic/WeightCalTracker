@@ -24,6 +24,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -309,5 +310,33 @@ class LoggingFlowTest {
             hasContentDescription("Rising") or hasContentDescription("Falling") or
                 hasContentDescription("Steady"),
         ).assertCountEquals(0)
+    }
+
+    @Test
+    fun historyShowsTheDayNumberBeforeAlignedWeekdays() {
+        runBlocking {
+            val repository = (app.activity.application as WeightCalApplication).repository
+            // Both are Thursdays: one with a one-digit day, one with two digits.
+            listOf("2026-03-05", "2026-03-12").forEach {
+                repository.saveWeighIn(WeighIn(measuredAt = LocalDate.parse(it).atTime(7, 0), grams = 90_000))
+            }
+        }
+        click(hasText("History"))
+        waitForText("Thu")
+
+        fun bounds(text: String) = app.onNode(hasText(text), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val oneDigit = bounds("5")
+        val twoDigits = bounds("12")
+        val weekdays = app.onAllNodes(hasText("Thu"), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.boundsInRoot }
+
+        // The number comes first, then the weekday, starting at the same place on every row
+        assertEquals(2, weekdays.size)
+        assertEquals(weekdays[0].left, weekdays[1].left, 0.5f)
+        assertTrue(oneDigit.right < weekdays[0].left)
+        // The numbers end at the same place, so the gap to the weekday is the same
+        assertEquals(oneDigit.right, twoDigits.right, 0.5f)
+        assertTrue(twoDigits.left < oneDigit.left)
     }
 }

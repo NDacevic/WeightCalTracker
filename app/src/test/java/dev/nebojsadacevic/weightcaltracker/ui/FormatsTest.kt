@@ -40,4 +40,13 @@ class FormatsTest {
         assertEquals("Steady (1 day)", Formats.trend(TrendChange(-49, 1)))
         assertEquals("+0.1 kg (1 day)", Formats.trend(TrendChange(50, 1)))
     }
+
+    @Test
+    fun dayNumberAndWeekdayAreSeparate() {
+        val date = java.time.LocalDate.parse("2026-12-01")
+        assertEquals("1", Formats.dayNumber(date))
+        assertEquals("Tue", Formats.weekday(date))
+        assertEquals("31", Formats.dayNumber(java.time.LocalDate.parse("2026-12-31")))
+        assertEquals("Thu", Formats.weekday(java.time.LocalDate.parse("2026-12-31")))
+    }
 }

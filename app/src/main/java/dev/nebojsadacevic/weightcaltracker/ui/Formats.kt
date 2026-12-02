@@ -14,7 +14,7 @@ import java.util.Locale
 object Formats {
     private val locale = Locale.UK
     private val longDate = DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)
-    private val dayOfMonth = DateTimeFormatter.ofPattern("EEE d", locale)
+    private val weekday = DateTimeFormatter.ofPattern("EEE", locale)
     private val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
     private val shortMonth = DateTimeFormatter.ofPattern("MMM", locale)
     private val clock = DateTimeFormatter.ofPattern("HH:mm", locale)
@@ -57,7 +57,11 @@ object Formats {
         return "Avg. ${average.kcal} kcal ($days)"
     }
 
-    fun dayOfMonth(date: LocalDate): String = date.format(dayOfMonth)
+    /** The day of the month without a leading zero. */
+    fun dayNumber(date: LocalDate): String = date.dayOfMonth.toString()
+
+    /** Short weekday, such as "Tue". */
+    fun weekday(date: LocalDate): String = date.format(weekday)
 
     fun month(date: LocalDate): String = date.format(month)
 

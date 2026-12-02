@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 private val DATE_WIDTH = 76.dp
+
+/** Wide enough for two digits. */
+private val DAY_NUMBER_WIDTH = 20.dp
 
 /**
  * Logged days, newest first, grouped by month.
@@ -161,13 +165,7 @@ private fun MonthHeader(month: YearMonth) {
 private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit) {
     Column(Modifier.padding(horizontal = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                Formats.dayOfMonth(day.date),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .width(DATE_WIDTH)
-                    .padding(start = 8.dp),
-            )
+            DayLabel(day.date)
             ValueCell(
                 value = day.averageGrams?.let { "${Formats.kg(it)} kg" },
                 placeholder = "+ weight",
@@ -200,6 +198,30 @@ private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit
                     .padding(start = DATE_WIDTH, end = 8.dp, bottom = 8.dp),
             )
         }
+    }
+}
+
+/**
+ * The day number, then the weekday. The numbers are right-aligned in a column of their
+ * own, so a one-digit day is as far from the weekday as a two-digit one, and the weekdays
+ * all start at the same place.
+ */
+@Composable
+private fun DayLabel(date: LocalDate) {
+    Row(
+        Modifier
+            .width(DATE_WIDTH)
+            .padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            Formats.dayNumber(date),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(DAY_NUMBER_WIDTH),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(Formats.weekday(date), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
