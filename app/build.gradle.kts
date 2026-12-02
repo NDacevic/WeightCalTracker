@@ -72,6 +72,13 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.all {
+            // DataStore's protobuf library uses sun.misc.Unsafe, which Java 25 warns about
+            // (the same switch as in gradle.properties, for the unit test process).
+            it.jvmArgs("--sun-misc-unsafe-memory-access=allow")
+        }
+    }
 }
 
 room3 {
