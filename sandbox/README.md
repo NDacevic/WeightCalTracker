@@ -46,6 +46,30 @@ In the sandbox (ask Claude, or use the editor's terminal):
 
 The phone is not reachable from the sandbox. Install the app and run UI tests from Windows. APKs built in the sandbox are signed with a debug key, so they cannot update the app signed with your personal key.
 
+## Debugging the phone from the sandbox
+
+The sandbox can use the phone over Wi-Fi debugging, so that Claude can run `adb`, install the test build and run the UI tests itself.
+
+**What this gives the sandbox:** control of the phone through adb. It can install and uninstall apps, **delete the real app's data** (uninstalling deletes your weight history), tap and type on the screen while it is unlocked, take screenshots, and read photos and downloads. `CLAUDE.md` tells Claude to use only the `.uitest` test app and never to uninstall the real one, but that is a request, not a barrier. Take a backup export from the app first, connect only while you work, and run `-Stop` afterwards.
+
+1. On the phone, turn on Settings > Developer options > Wireless debugging. The phone and this PC must be on the same Wi-Fi. If you use a VPN on this PC, allow local network access.
+2. Open "Pair device with pairing code" on the phone. It shows a pairing port and a six-digit code. Both change each time.
+3. Make sure the sandbox is running (`sandbox\start.ps1`, or `sbx run weightcal` open). Then run, and answer the questions:
+
+   ```powershell
+   powershell sandbox\phone.ps1
+   ```
+
+   It asks for the phone's IP address, the connection port (on the main Wireless debugging screen) and, the first time or after the phone forgot the pairing, the pairing port and code.
+4. Claude in the sandbox can now use `adb`, `./gradlew connectedUiTestAndroidTest` and so on.
+5. When you are done:
+
+   ```powershell
+   powershell sandbox\phone.ps1 -Stop
+   ```
+
+The script lets the sandbox reach only the phone's address on the ports you give. The connection port changes each time you switch Wireless debugging off and on, so run the script again then. If the sandbox stops, the connection ends with it.
+
 ## Move work between the sandbox and Windows
 
 **Sandbox to Windows.** Commit in the sandbox, then, with the phone connected and unlocked:
