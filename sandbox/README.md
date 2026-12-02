@@ -84,13 +84,9 @@ Read the diff **before** merging. This is where the agent's work reaches your PC
 
 Fetched commits are also kept as `refs/sandboxes/weightcal/*` in `WeightCalTracker-sbx-source`, so they survive removing the sandbox.
 
-**Windows to sandbox.** Commit on Windows, then in the sandbox:
+**Windows to sandbox.** Commit on Windows. `sandbox\start.ps1` then brings the sandbox's own copy of the project up to date each time you start it, so that it has your latest files and `CLAUDE.md`. It only fast-forwards: if the sandbox's copy has commits of its own, it warns and leaves it, and you fetch and merge them first.
 
-```bash
-git pull origin main
-```
-
-(`update-and-test.ps1` brings the source copy up to date. Otherwise run `git -C ..\WeightCalTracker-sbx-source pull` first.)
+The sandbox's copy does not update while it runs, and a running Claude session only reads `CLAUDE.md` when it starts. To update by hand, run `git -C ..\WeightCalTracker-sbx-source pull` on Windows, then `git pull --ff-only origin main` in the sandbox.
 
 ## What the sandbox can reach
 

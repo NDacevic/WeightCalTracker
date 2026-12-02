@@ -13,6 +13,8 @@ Assert-Sandbox
 # The sandbox mirrors the Windows path: C:\a\b becomes /c/a/b.
 $folder = '/' + $source.Substring(0, 1).ToLower() + $source.Substring(2).Replace('\', '/')
 
+Sync-Sandbox $folder
+
 function Test-Editor {
     Invoke-Sbx exec $name curl -s -o /dev/null -m 3 http://localhost:8080/healthz | Out-Null
     return $LASTEXITCODE -eq 0
