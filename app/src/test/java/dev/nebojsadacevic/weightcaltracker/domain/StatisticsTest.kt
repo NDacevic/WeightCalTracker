@@ -82,4 +82,38 @@ class StatisticsTest {
         assertNull(trendChange(listOf(weightDay("2026-12-01", 90_000))))
         assertNull(trendChange(listOf(kcalDay("2026-12-01", 100), weightDay("2026-12-02", 90_000))))
     }
+
+    @Test
+    fun daysAfterTodayAreNotAveraged() {
+        val days = listOf(kcalDay("2026-12-11", 5000), kcalDay("2026-12-09", 1000))
+        assertEquals(CalorieAverage(1000, 1), calorieAverage(days, today))
+    }
+
+    @Test
+    fun aGapBetweenLoggedDaysDoesNotShrinkTheWindow() {
+        // Two logged days a month apart still make a two-day average.
+        val days = listOf(kcalDay("2026-12-09", 1000), kcalDay("2026-11-01", 2000))
+        assertEquals(CalorieAverage(1500, 2), calorieAverage(days, today))
+    }
+
+    @Test
+    fun anOnlyZeroDayAveragesZeroNotNothing() {
+        assertEquals(CalorieAverage(0, 1), calorieAverage(listOf(kcalDay("2026-12-09", 0)), today))
+    }
+
+    @Test
+    fun flatWeightGivesNoChange() {
+        val days = listOf(weightDay("2026-12-02", 90_000), weightDay("2026-12-01", 90_000))
+        assertEquals(TrendChange(0, 1), trendChange(days))
+    }
+
+    @Test
+    fun trendChangeUsesTheLastSevenWeighedDaysEvenAfterAGap() {
+        // Fifteen days, one a week apart: the window counts values, not dates.
+        val days = (0 until 15).map {
+            weightDay(LocalDate.parse("2026-12-01").minusWeeks(it.toLong()).toString(), 90_000 + it * 100)
+        }
+        // newest first, each step back is 100 g heavier: now = avg of 0..6, earlier = avg of 7..13
+        assertEquals(TrendChange(-700, 7), trendChange(days))
+    }
 }

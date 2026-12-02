@@ -45,6 +45,8 @@ object Formats {
         }
     }
 
+    fun weighedDays(count: Int): String = if (count == 1) "1 weighed day" else "$count weighed days"
+
     fun averageKcal(average: CalorieAverage): String {
         val days = if (average.days == 1) "1 day" else "${average.days} days"
         return "Avg. ${average.kcal} kcal ($days)"

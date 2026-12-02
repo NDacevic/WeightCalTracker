@@ -3,6 +3,7 @@ package dev.nebojsadacevic.weightcaltracker
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -19,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -225,5 +228,69 @@ class LoggingFlowTest {
         waitForText("Jump to month")
         click(hasText(LocalDate.now().format(DateTimeFormatter.ofPattern("MMM", Locale.UK))))
         waitForText("Salty dinner")
+    }
+
+    private fun seedWeights(vararg gramsByDaysAgo: Pair<Int, Int>) = runBlocking {
+        val repository = (app.activity.application as WeightCalApplication).repository
+        gramsByDaysAgo.forEach { (daysAgo, grams) ->
+            repository.saveWeighIn(
+                WeighIn(measuredAt = LocalDate.now().minusDays(daysAgo.toLong()).atTime(7, 0), grams = grams),
+            )
+        }
+    }
+
+    private fun seedCalories(vararg kcalByDaysAgo: Pair<Int, Int>) = runBlocking {
+        val repository = (app.activity.application as WeightCalApplication).repository
+        kcalByDaysAgo.forEach { (daysAgo, kcal) ->
+            repository.saveCalorieEntry(
+                CalorieEntry(date = LocalDate.now().minusDays(daysAgo.toLong()), kcal = kcal, expression = "$kcal"),
+            )
+        }
+    }
+
+    @Test
+    fun calorieCardShowsTheAverageOfLoggedDays() {
+        // Nothing logged: no average yet
+        waitForText("Not logged today")
+        app.onAllNodes(hasText("Avg.", substring = true)).assertCountEquals(0)
+
+        // A fasting day (0) counts; the day in between has no entry and does not
+        seedCalories(1 to 1000, 2 to 0, 4 to 2000)
+        waitForText("Avg. 1000 kcal (3 days)")
+
+        // Today is left out of the average, however much is logged
+        click(hasTestTag("calories card"))
+        press("5000")
+        save()
+        waitForText("Saved 5000 kcal")
+        waitForText("Avg. 1000 kcal (3 days)")
+    }
+
+    @Test
+    fun weightCardShowsAFallingTrend() {
+        seedWeights(3 to 92_000, 2 to 91_000, 1 to 90_000)
+        waitForText("Trend \u22121.0 kg over 2 weighed days")
+        waitFor(hasContentDescription("Falling"))
+    }
+
+    @Test
+    fun weightCardShowsARisingTrend() {
+        seedWeights(2 to 90_000, 1 to 91_000)
+        waitForText("Trend +0.5 kg over 1 weighed day")
+        waitFor(hasContentDescription("Rising"))
+    }
+
+    @Test
+    fun weightCardShowsASteadyTrend() {
+        seedWeights(2 to 90_000, 1 to 90_000)
+        waitForText("Trend steady over 1 weighed day")
+        waitFor(hasContentDescription("Steady"))
+    }
+
+    @Test
+    fun weightCardShowsNoTrendWithOneWeighedDay() {
+        seedWeights(1 to 90_000)
+        waitForText("Last: 90.0 kg")
+        app.onAllNodes(hasText("Trend", substring = true)).assertCountEquals(0)
     }
 }

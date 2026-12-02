@@ -101,7 +101,7 @@ private fun WeightCard(
 private fun TrendRow(trend: TrendChange) {
     val steady = kotlin.math.abs(trend.grams) < STEADY_GRAMS
     val label = if (steady) "Trend steady" else "Trend ${Formats.signedKg(trend.grams)}"
-    val text = "$label over ${trend.values} weighed days"
+    val text = "$label over ${Formats.weighedDays(trend.values)}"
     Row(
         Modifier
             .padding(top = 4.dp)
