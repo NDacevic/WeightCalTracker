@@ -67,6 +67,7 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Home screen widget for quick entry
 - Health Connect integration (read weight from a smart scale)
 - Automatic scheduled backup
+- Calculators for calorie values (8.4)
 
 ## 4. Math input
 
@@ -257,12 +258,13 @@ The data only exists on the phone, so:
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
 | **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
 | **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
+| **Calculators** | Calorie calculators (8.4), later |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
 | **Goal** | Set intention and targets, detailed comparison |
 | **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
-Bottom navigation between the main screens; Settings reached from the top bar. Dark theme follows the system.
+Bottom navigation between the main screens, with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
 Built so far: Today, Weigh-ins, Calorie day, History and Settings (data only), without the trend, rate and goal values.
 
@@ -339,6 +341,19 @@ In History, tapping a calorie value works on that day:
 
 **Today and History**
 - Today shows the day's total and the number of entries; History shows only the total.
+
+### 8.4 Calculators (later)
+
+Not built yet. A third button in the bottom navigation, *Calculators*, between *Today* and *History*, opens a view with calculators for calorie values. More will be added to the list over time.
+
+| Calculator | What it works out |
+|---|---|
+| **Target average** | How much can be eaten today to reach a chosen average calorie value |
+| **Training and rest days** | A week's calories split into different values for training days and days off |
+| **Weekdays and weekends** | A week's calories split into different values for weekdays and weekends |
+
+- Number fields accept math (section 4), like everywhere else **(proposed)**.
+- To decide before building: which values each calculator takes, which can be filled in from the logged calories, and, for the target average, which days the average covers.
 
 ## 9. Technical design
 
@@ -466,11 +481,12 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] App icon shortcuts
   - [x] Try the entry flows on the phone and adjust them
   - [x] Calorie day view with several entries and meal notes (8.3)
-- [ ] **M2 – Import and backup:** Libra import, app export and restore: built, to be tried on the phone (start logging real data after this)
+- [x] **M2 – Import and backup:** Libra import, app export and restore (real data can be logged from here)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
 - [ ] **M4 – Goals:** set intention, compare progress
 - [ ] **M5 – Charts**
 - [ ] **M6 – Extras:** picked from 3.2
+- [ ] **Calculators** (8.4): when to build it is not decided
 
 ### Open questions
 | # | Question | Current default |
@@ -500,3 +516,5 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Calorie card shows the number of entries, which opens the list; tapping elsewhere on the card adds an entry |
 | 2026-11-30 | M1 complete. M2 built: Libra import, backup export, restore with a choice to merge or replace; Android automatic backup turned off |
 | 2026-11-30 | Libra import asks whether to merge or replace, like restoring a backup |
+| 2026-11-30 | Idea added for later: a Calculators view with calorie calculators (8.4) |
+| 2026-11-30 | M2 complete: import, export and restore checked on the phone; signing key and password backed up |
