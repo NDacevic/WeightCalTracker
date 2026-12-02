@@ -335,8 +335,9 @@ class LoggingFlowTest {
         assertEquals(2, weekdays.size)
         assertEquals(weekdays[0].left, weekdays[1].left, 0.5f)
         assertTrue(oneDigit.right < weekdays[0].left)
-        // The numbers end at the same place, so the gap to the weekday is the same
+        // The numbers end at the same place, so the gap to the weekday is the same.
+        // (Their boxes have a fixed width, so only the right edge can be compared.)
         assertEquals(oneDigit.right, twoDigits.right, 0.5f)
-        assertTrue(twoDigits.left < oneDigit.left)
+        assertEquals(oneDigit.width, twoDigits.width, 0.5f)
     }
 }
