@@ -58,6 +58,8 @@ It fetches the commits, merges them **without asking and without showing them**,
 
 There is no review step: the sandbox's work is built and run on your PC and installed on your phone as soon as you run the script. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build, and so can source code and tests. To look first, add `-FetchOnly`: it only fetches and lists what is new, including any files that can run code. You can then review with `git diff HEAD...sandbox/HEAD` and merge with `git merge sandbox/HEAD` yourself.
 
+**The log.** Every run rewrites `update-test-install.log` in `WeightCalTracker-sbx-source` (ignored by git) with the build output and, if the UI tests fail, the failing tests with their stack traces. The sandbox can read it at `/run/sandbox/source/update-test-install.log`, so after a failed run you can tell Claude to read it instead of pasting the output. `-FetchOnly` leaves it alone.
+
 Fetched commits are also kept as `refs/sandboxes/weightcal/*` in `WeightCalTracker-sbx-source`, so they survive removing the sandbox.
 
 **Windows to sandbox.** Commit on Windows. `sandbox\start.ps1` then brings the sandbox's own copy of the project up to date each time you start it, so that it has your latest files and `CLAUDE.md`. It only fast-forwards: if the sandbox's copy has commits of its own, it warns and leaves it, and you fetch and merge them first.

@@ -7,6 +7,10 @@
 # Then it brings the sandbox's source copy up to date, so that "git pull origin
 # main" in the sandbox works.
 #
+# Every run rewrites update-test-install.log in the clean source copy (the sandbox
+# can read it at /run/sandbox/source/update-test-install.log). It holds the build
+# output and, if the tests fail, the failing tests with their stack traces.
+#
 # With -FetchOnly it only fetches, and lists what is new and which files can run
 # code on this PC. Nothing is merged, tested or installed, so that you can look first.
 param([switch]$FetchOnly)
@@ -19,6 +23,52 @@ function Invoke-Checked([string]$failure, [scriptblock]$command) {
 }
 
 Assert-Sandbox
+
+# The log goes in the clean source copy, which the sandbox can read. It is ignored by git.
+$log = Join-Path $source 'update-test-install.log'
+# -FetchOnly leaves the log of the last real run alone.
+if (-not $FetchOnly) {
+    Set-Content -Path $log -Encoding UTF8 -Value "update-test-install.ps1, started $(Get-Date -Format 's')"
+}
+
+function Write-Log([string]$text) {
+    if (-not $FetchOnly) { Add-Content -Path $log -Encoding UTF8 -Value $text }
+}
+
+# Runs a command, showing its output and also writing it to the log. Check
+# $LASTEXITCODE afterwards, as with Invoke-Checked.
+function Invoke-Logged([scriptblock]$command) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $command 2>&1 | ForEach-Object {
+            $line = if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
+            Write-Host $line
+            Write-Log $line
+        }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# Gradle only says that tests failed. The names and stack traces are in its result files.
+function Write-TestFailures {
+    $folder = Join-Path $repo 'app\build\outputs\androidTest-results\connected'
+    $found = $false
+    foreach ($file in (Get-ChildItem $folder -Recurse -Filter '*.xml' -ErrorAction SilentlyContinue)) {
+        $xml = New-Object System.Xml.XmlDocument
+        $xml.Load($file.FullName)
+        foreach ($case in $xml.SelectNodes('//testcase[failure or error]')) {
+            $found = $true
+            Write-Log ""
+            Write-Log "FAILED TEST: $($case.classname).$($case.name)"
+            foreach ($problem in $case.SelectNodes('failure|error')) {
+                $problem.InnerText -split "`r?`n" | Select-Object -First 30 | ForEach-Object { Write-Log "    $_" }
+            }
+        }
+    }
+    if (-not $found) { Write-Log "`nNo failed test found in the result files in $folder." }
+}
 
 # --- 1. Fetch ---------------------------------------------------------------
 Write-Host "Fetching the sandbox's commits..."
@@ -83,17 +133,26 @@ try {
 
     # --- 3. Test --------------------------------------------------------------
     Write-Host "`nRunning the UI tests on the phone..."
-    Invoke-Checked "The UI tests failed. The app was not installed." {
-        .\gradlew.bat connectedUiTestAndroidTest
+    Write-Log "`n== Testing $(git rev-parse --short HEAD): $(git log -1 --format=%s) =="
+    Invoke-Logged { .\gradlew.bat connectedUiTestAndroidTest }
+    if ($LASTEXITCODE -ne 0) {
+        Write-TestFailures
+        throw "The UI tests failed. The app was not installed. The details are in $log"
     }
 
     # --- 4. Install -----------------------------------------------------------
     Write-Host "`nInstalling the app..."
-    Invoke-Checked "Installing failed. Do not uninstall the app: that deletes its data." {
-        .\gradlew.bat installDebug
+    Write-Log "`n== Installing =="
+    Invoke-Logged { .\gradlew.bat installDebug }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Installing failed. Do not uninstall the app: that deletes its data. The details are in $log"
     }
 
+    Write-Log "`nDone: tests passed and the app is installed."
     Write-Host "`nDone: tests passed and the app is installed." -ForegroundColor Green
+} catch {
+    Write-Log "`nSTOPPED: $($_.Exception.Message)"
+    throw
 } finally {
     Pop-Location
     if (-not $FetchOnly) {

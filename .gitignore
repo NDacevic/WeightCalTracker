@@ -21,3 +21,6 @@ keystore.properties
 
 # Kotlin compiler working files
 /.kotlin/
+
+# Written by sandbox/update-test-install.ps1 into the clean source copy
+/update-test-install.log
