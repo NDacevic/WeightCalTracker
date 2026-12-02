@@ -37,7 +37,7 @@ function Sync-Sandbox([string]$folder) {
         if ($LASTEXITCODE -ne 0) {
             $text = (($text -split "`n") | Where-Object { $_ -notmatch '^\s*$|^hint:' }) -join "`n"
             Write-Warning ("The sandbox's copy of the project was not updated, because it has changes of its own. " +
-                "Fetch them with sandbox\get-from-sandbox.ps1 and merge them, then start again.`n$text")
+                "Fetch and merge them with sandbox\update-test-install.ps1, then start again.`n$text")
             return
         }
         $head = (Invoke-Sbx exec $name git -C $folder log --oneline -1 | Out-String).Trim()

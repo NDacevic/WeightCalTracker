@@ -48,13 +48,13 @@ The phone is not reachable from the sandbox. Install the app and run UI tests fr
 
 ## Move work between the sandbox and Windows
 
-**Sandbox to Windows.** Commit in the sandbox, then, with the phone connected and unlocked:
+**Sandbox to Windows.** Commit in the sandbox, then, with the phone connected by USB and unlocked:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File sandbox\update-and-test.ps1
+powershell -ExecutionPolicy Bypass -File sandbox\update-test-install.ps1
 ```
 
-It fetches the commits, shows the diff and asks before merging, runs the UI tests on the phone and, if they pass, installs the app. To only fetch: `sandbox\get-from-sandbox.ps1`, then `git diff HEAD...sandbox/HEAD` and `git merge sandbox/HEAD`.
+It fetches the commits, shows the diff and asks before merging, runs the UI tests on the phone and, if they pass, installs the app. To only fetch and look, without merging, testing or installing, add `-FetchOnly`. You can then review with `git diff HEAD...sandbox/HEAD` and merge with `git merge sandbox/HEAD` yourself.
 
 Read the diff **before** merging. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build or open the project, and so can source code and tests.
 
