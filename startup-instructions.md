@@ -6,7 +6,7 @@
    ```
 2. Start the sandbox and its editor:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File sandbox\start.ps1
+   powershell sandbox\start.ps1
    ```
 3. Your browser opens <http://localhost:8080>. Enter the password that the script printed.
 4. Click the **Claude icon** on the left.
