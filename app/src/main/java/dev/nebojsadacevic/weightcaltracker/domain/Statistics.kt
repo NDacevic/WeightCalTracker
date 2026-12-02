@@ -36,22 +36,16 @@ data class TrendChange(val grams: Int, val values: Int) {
 
 private const val STEADY_GRAMS = 50
 
-/** Plain average of up to [window] weights, [weights] newest first, starting [skip] values back. */
-private fun trendAt(weights: List<Int>, skip: Int, window: Int): Double =
-    weights.drop(skip).take(window).average()
-
 /**
  * The change in trend weight over the last [window] logged days: the trend now
  * minus the trend as it was [window] values earlier. With less data it compares
  * with the oldest value there is. Null with fewer than two weighed days.
  *
- * [days] is newest first. The trend is a plain moving average; the weighting
- * towards recent values (PLAN 5.3) is added with the statistics settings.
+ * [days] is newest first. The trend uses the weighting towards recent values
+ * (PLAN 5.3) when [recentWeight] is above 0.
  */
-fun trendChange(days: List<DaySummary>, window: Int = DEFAULT_WINDOW): TrendChange? {
-    val weights = days.mapNotNull { it.averageGrams }
-    if (weights.size < 2) return null
-    val back = minOf(window, weights.size - 1)
-    val change = trendAt(weights, 0, window) - trendAt(weights, back, window)
-    return TrendChange(change.roundToInt(), back)
+fun trendChange(days: List<DaySummary>, window: Int = DEFAULT_WINDOW, recentWeight: Int = 0): TrendChange? {
+    val values = weightValues(days, LocalDate.MAX)
+    val settings = StatSettings(smoothing = window.coerceIn(StatSettings.WINDOW_RANGE), recentWeight = recentWeight)
+    return trendChangeOver(values, settings, back = settings.smoothing)
 }
