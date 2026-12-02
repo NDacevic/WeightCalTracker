@@ -1,23 +1,20 @@
 # Starting the sandbox after a reboot
 
-1. Start **Docker Desktop** and wait until it shows that the engine is running.
-2. Open a PowerShell terminal and go to the project folder:
+1. Open a PowerShell terminal and go to the project folder:
    ```powershell
    cd C:\Diverse\AndroidApps\WeightCalTracker
    ```
-3. Start the sandbox:
+2. Start the sandbox and its editor:
    ```powershell
-   docker compose -f .devcontainer\compose.yaml up -d
+   powershell -ExecutionPolicy Bypass -File sandbox\start.ps1
    ```
-4. Show the editor password, and copy it:
+3. Your browser opens <http://localhost:8080>. Enter the password that the script printed.
+4. Click the **Claude icon** on the left.
+5. When you are done, stop the sandbox:
    ```powershell
-   docker compose -f .devcontainer\compose.yaml exec dev grep password: /home/dev/.config/code-server/config.yaml
-   ```
-5. Open <http://localhost:8080> in your browser and enter the password.
-6. Click the **Claude icon** on the left. Check that the mode under the message box is **Bypass permissions** or **Auto**.
-7. When you are done, stop the sandbox:
-   ```powershell
-   docker compose -f .devcontainer\compose.yaml down
+   sbx stop weightcal
    ```
 
-To copy the sandbox's work back to Windows, and for everything else, see [.devcontainer/README.md](.devcontainer/README.md).
+Docker Desktop does not need to be running. To work in the terminal instead of the browser, use `sbx run weightcal`.
+
+To copy the sandbox's work back to Windows, and for everything else, see [sandbox/README.md](sandbox/README.md).

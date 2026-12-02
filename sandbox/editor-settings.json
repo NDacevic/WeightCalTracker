@@ -1,5 +1,6 @@
 {
     "workbench.colorTheme": "Dark Modern",
+    "workbench.iconTheme": "material-icon-theme",
     "claudeCode.preferredLocation": "panel",
     "claudeCode.hideOnboarding": true,
     "claudeCode.allowDangerouslySkipPermissions": true,

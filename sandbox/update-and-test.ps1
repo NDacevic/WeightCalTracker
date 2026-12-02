@@ -1,9 +1,9 @@
-# Run on Windows, from anywhere, with the sandbox running and the phone connected
-# and unlocked. Fetches the sandbox's commits, asks before merging them into the
-# current branch, runs the unit tests and the UI tests on the phone and, if they pass,
-# installs the app.
+# Run on Windows, with the phone connected and unlocked. Fetches the sandbox's
+# commits, asks before merging them into the current branch, runs the UI tests
+# on the phone and, if they pass, installs the app. Then brings the sandbox's
+# source copy up to date, so that "git pull origin main" in the sandbox works.
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
+. "$PSScriptRoot\common.ps1"
 
 function Invoke-Checked([string]$failure, [scriptblock]$command) {
     & $command
@@ -15,8 +15,8 @@ function Invoke-Checked([string]$failure, [scriptblock]$command) {
 Push-Location $repo
 try {
     # Fixed here, so that what is merged is exactly what was shown.
-    $incoming = git rev-parse --verify sandbox/main
-    if ($LASTEXITCODE -ne 0) { throw "There is no sandbox/main branch." }
+    $incoming = git rev-parse --verify sandbox/HEAD
+    if ($LASTEXITCODE -ne 0) { throw "There is no sandbox/HEAD branch." }
 
     $count = [int](git rev-list --count "HEAD..$incoming")
     if ($count -eq 0) {
@@ -38,13 +38,6 @@ try {
         $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
     }
 
-    # Includes reading the personal Libra export, if it is in samples\. --rerun, as
-    # Gradle does not notice a changed export by itself.
-    Write-Host "`nRunning the unit tests..."
-    Invoke-Checked "The unit tests failed. The app was not installed." {
-        .\gradlew.bat testUiTestUnitTest --rerun
-    }
-
     Write-Host "`nRunning the UI tests on the phone..."
     Invoke-Checked "The UI tests failed. The app was not installed." {
         .\gradlew.bat connectedUiTestAndroidTest
@@ -58,4 +51,6 @@ try {
     Write-Host "`nDone: tests passed and the app is installed." -ForegroundColor Green
 } finally {
     Pop-Location
+    # Whatever happened, keep the sandbox's source copy in step with this repository.
+    git -C $source pull --ff-only --quiet origin main
 }

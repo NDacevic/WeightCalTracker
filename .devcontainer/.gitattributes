@@ -1,3 +1,0 @@
-# These files are used inside Linux containers.
-* text eol=lf
-*.ps1 text eol=crlf
