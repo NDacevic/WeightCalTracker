@@ -54,9 +54,9 @@ The phone is not reachable from the sandbox. Install the app and run UI tests fr
 powershell -ExecutionPolicy Bypass -File sandbox\update-test-install.ps1
 ```
 
-It fetches the commits, shows the diff and asks before merging, runs the UI tests on the phone and, if they pass, installs the app. To only fetch and look, without merging, testing or installing, add `-FetchOnly`. You can then review with `git diff HEAD...sandbox/HEAD` and merge with `git merge sandbox/HEAD` yourself.
+It fetches the commits, merges them **without asking and without showing them**, runs the UI tests on the phone and, if they pass, installs the app. If the merge has conflicts it cancels the merge, changes nothing and says so.
 
-Read the diff **before** merging. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build or open the project, and so can source code and tests.
+There is no review step: the sandbox's work is built and run on your PC and installed on your phone as soon as you run the script. This is where the agent's work reaches your PC: build files, scripts and tool settings can run code when you build, and so can source code and tests. To look first, add `-FetchOnly`: it only fetches and lists what is new, including any files that can run code. You can then review with `git diff HEAD...sandbox/HEAD` and merge with `git merge sandbox/HEAD` yourself.
 
 Fetched commits are also kept as `refs/sandboxes/weightcal/*` in `WeightCalTracker-sbx-source`, so they survive removing the sandbox.
 
