@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -22,7 +26,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
+import dev.nebojsadacevic.weightcaltracker.domain.calorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.trendChange
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 
@@ -38,6 +46,10 @@ fun TodayScreen(
     val days = state.days ?: return
     val today = days.firstOrNull { it.date == state.today }
     val lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= state.today }
+    val trend = remember(days, state.today) {
+        trendChange(days.filter { it.date <= state.today })
+    }
+    val average = remember(days, state.today) { calorieAverage(days, state.today) }
 
     Column(
         modifier
@@ -47,8 +59,8 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
-        WeightCard(today, lastWeighed, state, onAddWeight, onShowWeighIns)
-        CaloriesCard(today, onAddCalories, onShowCalories)
+        WeightCard(today, lastWeighed, trend, state, onAddWeight, onShowWeighIns)
+        CaloriesCard(today, average, onAddCalories, onShowCalories)
     }
 }
 
@@ -56,6 +68,7 @@ fun TodayScreen(
 private fun WeightCard(
     today: DaySummary?,
     lastWeighed: DaySummary?,
+    trend: TrendChange?,
     state: LogUiState,
     onAdd: () -> Unit,
     onShowWeighIns: () -> Unit,
@@ -79,8 +92,45 @@ private fun WeightCard(
             }
             TapToLog()
         }
+        if (trend != null) TrendRow(trend)
     }
 }
+
+/** Which way the trend weight is heading, and by how much. */
+@Composable
+private fun TrendRow(trend: TrendChange) {
+    val steady = kotlin.math.abs(trend.grams) < STEADY_GRAMS
+    val label = if (steady) "Trend steady" else "Trend ${Formats.signedKg(trend.grams)}"
+    val text = "$label over ${trend.values} weighed days"
+    Row(
+        Modifier
+            .padding(top = 4.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_trend_up),
+            contentDescription = when {
+                steady -> "Steady"
+                trend.grams > 0 -> "Rising"
+                else -> "Falling"
+            },
+            // The arrow points up-right; turn it right for steady and down-right for falling.
+            modifier = Modifier.rotate(
+                when {
+                    steady -> 45f
+                    trend.grams > 0 -> 0f
+                    else -> 90f
+                },
+            ),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Detail(text)
+    }
+}
+
+/** A trend change smaller than this (0.05 kg, what shows as 0.0 or 0.1) counts as steady. */
+private const val STEADY_GRAMS = 50
 
 /** How many entries make up the day's value. Opens the list of them. */
 @Composable
@@ -95,7 +145,12 @@ private fun EntryCount(count: Int, one: String, many: String, onClick: () -> Uni
 }
 
 @Composable
-private fun CaloriesCard(today: DaySummary?, onAdd: () -> Unit, onShowDay: () -> Unit) {
+private fun CaloriesCard(
+    today: DaySummary?,
+    average: CalorieAverage?,
+    onAdd: () -> Unit,
+    onShowDay: () -> Unit,
+) {
     val total = today?.totalKcal
     EntryCard(
         title = "Calories",
@@ -109,6 +164,9 @@ private fun CaloriesCard(today: DaySummary?, onAdd: () -> Unit, onShowDay: () ->
         } else {
             NotLogged()
             TapToLog()
+        }
+        if (average != null) {
+            Detail(Formats.averageKcal(average), Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -175,9 +233,10 @@ private fun NotLogged() {
 }
 
 @Composable
-internal fun Detail(text: String) {
+internal fun Detail(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
+        modifier = modifier,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

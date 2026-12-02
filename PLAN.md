@@ -518,3 +518,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Libra import asks whether to merge or replace, like restoring a backup |
 | 2026-11-30 | Idea added for later: a Calculators view with calorie calculators (8.4) |
 | 2026-11-30 | M2 complete: import, export and restore checked on the phone; signing key and password backed up |
+| 2026-12-02 | Today shows the average calories of the last 7 logged days (today left out, a day logged as 0 counts) and the trend weight change with an arrow. Both use a fixed window of 7 until the M3 settings exist |
