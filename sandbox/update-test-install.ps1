@@ -131,6 +131,12 @@ try {
         $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
     }
 
+    # The connected tests run in a separate worker JVM (AGP's UTP, process isolation), which does
+    # not inherit org.gradle.jvmargs. Its protobuf library uses sun.misc.Unsafe, and Java 24+
+    # warns about that. JAVA_TOOL_OPTIONS reaches every JVM the build starts (needs Java 23+;
+    # the build already requires 25). Java prints a one-line "Picked up" note instead.
+    $env:JAVA_TOOL_OPTIONS = '--sun-misc-unsafe-memory-access=allow'
+
     # --- 3. Test --------------------------------------------------------------
     Write-Host "`nRunning the UI tests on the phone..."
     Write-Log "`n== Testing $(git rev-parse --short HEAD): $(git log -1 --format=%s) =="
