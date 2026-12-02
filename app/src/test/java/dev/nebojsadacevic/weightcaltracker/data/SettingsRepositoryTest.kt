@@ -1,0 +1,86 @@
+package dev.nebojsadacevic.weightcaltracker.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class SettingsRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var file: File
+
+    @Before
+    fun create() {
+        file = File(folder.root, "settings.preferences_pb")
+    }
+
+    @After
+    fun close() = scope.cancel()
+
+    private fun store() = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
+
+    @Test
+    fun startsWithTheDefaults() = runBlocking {
+        assertEquals(StatSettings(7, 14, 0), DataStoreSettingsRepository(store()).settings.first())
+    }
+
+    @Test
+    fun rememberedAfterTheAppIsReopened() = runBlocking {
+        DataStoreSettingsRepository(store()).run {
+            setSmoothing(30)
+            setPrediction(5)
+            setRecentWeight(60)
+        }
+        // Another store on the same file stands in for the next run of the app.
+        scope.cancel()
+        val reopened = PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            produceFile = { file },
+        )
+        assertEquals(StatSettings(30, 5, 60), DataStoreSettingsRepository(reopened).settings.first())
+    }
+
+    @Test
+    fun valuesOutOfRangeAreBroughtIntoRange() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        repository.setSmoothing(500)
+        repository.setPrediction(0)
+        repository.setRecentWeight(-3)
+        assertEquals(StatSettings(60, 1, 0), repository.settings.first())
+    }
+
+    @Test
+    fun aBadStoredValueIsClampedWhenRead() = runBlocking {
+        val store = store()
+        store.edit {
+            it[intPreferencesKey("smoothing")] = 99
+            it[intPreferencesKey("recent_weight")] = -1
+        }
+        assertEquals(StatSettings(60, 14, 0), DataStoreSettingsRepository(store).settings.first())
+    }
+
+    @Test
+    fun changingOneSettingKeepsTheOthers() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        repository.setSmoothing(10)
+        repository.setRecentWeight(40)
+        repository.setSmoothing(12)
+        assertEquals(StatSettings(12, 14, 40), repository.settings.first())
+    }
+}

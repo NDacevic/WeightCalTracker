@@ -1,0 +1,24 @@
+package dev.nebojsadacevic.weightcaltracker.ui
+
+import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Keeps the settings in memory. */
+class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsRepository {
+    private val current = MutableStateFlow(initial)
+    override val settings: Flow<StatSettings> = current
+
+    override suspend fun setSmoothing(value: Int) {
+        current.value = current.value.copy(smoothing = value)
+    }
+
+    override suspend fun setPrediction(value: Int) {
+        current.value = current.value.copy(prediction = value)
+    }
+
+    override suspend fun setRecentWeight(value: Int) {
+        current.value = current.value.copy(recentWeight = value)
+    }
+}
