@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,8 +28,16 @@ class FormatsTest {
     }
 
     @Test
-    fun weighedDaysAreCounted() {
-        assertEquals("1 weighed day", Formats.weighedDays(1))
-        assertEquals("7 weighed days", Formats.weighedDays(7))
+    fun trendShowsTheChangeAndItsWindow() {
+        assertEquals("+0.4 kg (7 days)", Formats.trend(TrendChange(400, 7)))
+        assertEquals("\u22120.4 kg (3 days)", Formats.trend(TrendChange(-400, 3)))
+        assertEquals("+0.4 kg (1 day)", Formats.trend(TrendChange(400, 1)))
+    }
+
+    @Test
+    fun aTinyTrendChangeIsSteady() {
+        assertEquals("Steady (7 days)", Formats.trend(TrendChange(0, 7)))
+        assertEquals("Steady (1 day)", Formats.trend(TrendChange(-49, 1)))
+        assertEquals("+0.1 kg (1 day)", Formats.trend(TrendChange(50, 1)))
     }
 }

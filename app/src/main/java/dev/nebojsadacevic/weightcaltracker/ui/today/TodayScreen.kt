@@ -80,6 +80,7 @@ private fun WeightCard(
         onClick = onAdd,
         onClickLabel = "Add weigh-in",
         modifier = Modifier.testTag("weight card"),
+        summary = trend?.let { { TrendSummary(it) } },
     ) {
         if (average != null) {
             BigValue("${Formats.kg(average)} kg")
@@ -92,45 +93,36 @@ private fun WeightCard(
             }
             TapToLog()
         }
-        if (trend != null) TrendRow(trend)
     }
 }
 
-/** Which way the trend weight is heading, and by how much. */
+/** Which way the trend weight is heading, and by how much. Sits on the card's title line. */
 @Composable
-private fun TrendRow(trend: TrendChange) {
-    val steady = kotlin.math.abs(trend.grams) < STEADY_GRAMS
-    val label = if (steady) "Trend steady" else "Trend ${Formats.signedKg(trend.grams)}"
-    val text = "$label over ${Formats.weighedDays(trend.values)}"
+private fun TrendSummary(trend: TrendChange) {
     Row(
-        Modifier
-            .padding(top = 4.dp)
-            .semantics(mergeDescendants = true) {},
+        Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painterResource(R.drawable.ic_trend_up),
             contentDescription = when {
-                steady -> "Steady"
+                trend.steady -> "Steady"
                 trend.grams > 0 -> "Rising"
                 else -> "Falling"
             },
             // The arrow points up-right; turn it right for steady and down-right for falling.
             modifier = Modifier.rotate(
                 when {
-                    steady -> 45f
+                    trend.steady -> 45f
                     trend.grams > 0 -> 0f
                     else -> 90f
                 },
             ),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Detail(text)
+        Detail(Formats.trend(trend))
     }
 }
-
-/** A trend change smaller than this (0.05 kg, what shows as 0.0 or 0.1) counts as steady. */
-private const val STEADY_GRAMS = 50
 
 /** How many entries make up the day's value. Opens the list of them. */
 @Composable
@@ -157,6 +149,7 @@ private fun CaloriesCard(
         onClick = onAdd,
         onClickLabel = "Add entry",
         modifier = Modifier.testTag("calories card"),
+        summary = average?.let { { Detail(Formats.averageKcal(it)) } },
     ) {
         if (total != null) {
             BigValue("$total kcal")
@@ -164,9 +157,6 @@ private fun CaloriesCard(
         } else {
             NotLogged()
             TapToLog()
-        }
-        if (average != null) {
-            Detail(Formats.averageKcal(average), Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -178,6 +168,8 @@ private fun EntryCard(
     onClick: () -> Unit,
     onClickLabel: String,
     modifier: Modifier = Modifier,
+    /** Shown at the end of the title line. */
+    summary: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ElevatedCard(
@@ -188,11 +180,18 @@ private fun EntryCard(
             .semantics { onClick(label = onClickLabel, action = null) },
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                summary?.invoke()
+            }
             content()
         }
     }
