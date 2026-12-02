@@ -29,7 +29,12 @@ fun calorieAverage(days: List<DaySummary>, today: LocalDate, window: Int = DEFAU
  * How the trend weight moved: [grams] is positive when the weight is going up.
  * [values] is how many logged days the comparison reaches back over.
  */
-data class TrendChange(val grams: Int, val values: Int)
+data class TrendChange(val grams: Int, val values: Int) {
+    /** A change under 0.05 kg shows as 0.0 or 0.1 kg, so it counts as steady. */
+    val steady: Boolean get() = kotlin.math.abs(grams) < STEADY_GRAMS
+}
+
+private const val STEADY_GRAMS = 50
 
 /** Plain average of up to [window] weights, [weights] newest first, starting [skip] values back. */
 private fun trendAt(weights: List<Int>, skip: Int, window: Int): Double =

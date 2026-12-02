@@ -9,6 +9,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -23,10 +24,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import kotlin.math.abs
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -230,6 +233,15 @@ class LoggingFlowTest {
         waitForText("Salty dinner")
     }
 
+    /** The summary sits on the same line as the card's title, not below it. */
+    private fun assertOnTitleLine(card: String, title: String, summary: String) {
+        fun centreY(text: String) = app.onNode(
+            hasText(text, substring = true) and hasAnyAncestor(hasTestTag(card)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().boundsInRoot.center.y
+        assertTrue(abs(centreY(title) - centreY(summary)) < 20f)
+    }
+
     private fun seedWeights(vararg gramsByDaysAgo: Pair<Int, Int>) = runBlocking {
         val repository = (app.activity.application as WeightCalApplication).repository
         gramsByDaysAgo.forEach { (daysAgo, grams) ->
@@ -257,6 +269,7 @@ class LoggingFlowTest {
         // A fasting day (0) counts; the day in between has no entry and does not
         seedCalories(1 to 1000, 2 to 0, 4 to 2000)
         waitForText("Avg. 1000 kcal (3 days)")
+        assertOnTitleLine("calories card", "Calories", "Avg. 1000 kcal (3 days)")
 
         // Today is left out of the average, however much is logged
         click(hasTestTag("calories card"))
@@ -269,21 +282,22 @@ class LoggingFlowTest {
     @Test
     fun weightCardShowsAFallingTrend() {
         seedWeights(3 to 92_000, 2 to 91_000, 1 to 90_000)
-        waitForText("Trend \u22121.0 kg over 2 weighed days")
+        waitForText("\u22121.0 kg (2 days)")
         waitFor(hasContentDescription("Falling"))
+        assertOnTitleLine("weight card", "Weight", "\u22121.0 kg (2 days)")
     }
 
     @Test
     fun weightCardShowsARisingTrend() {
         seedWeights(2 to 90_000, 1 to 91_000)
-        waitForText("Trend +0.5 kg over 1 weighed day")
+        waitForText("+0.5 kg (1 day)")
         waitFor(hasContentDescription("Rising"))
     }
 
     @Test
     fun weightCardShowsASteadyTrend() {
         seedWeights(2 to 90_000, 1 to 90_000)
-        waitForText("Trend steady over 1 weighed day")
+        waitForText("Steady (1 day)")
         waitFor(hasContentDescription("Steady"))
     }
 
@@ -291,6 +305,9 @@ class LoggingFlowTest {
     fun weightCardShowsNoTrendWithOneWeighedDay() {
         seedWeights(1 to 90_000)
         waitForText("Last: 90.0 kg")
-        app.onAllNodes(hasText("Trend", substring = true)).assertCountEquals(0)
+        app.onAllNodes(
+            hasContentDescription("Rising") or hasContentDescription("Falling") or
+                hasContentDescription("Steady"),
+        ).assertCountEquals(0)
     }
 }

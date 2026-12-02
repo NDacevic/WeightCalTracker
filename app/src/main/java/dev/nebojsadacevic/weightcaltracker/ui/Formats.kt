@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -45,7 +46,11 @@ object Formats {
         }
     }
 
-    fun weighedDays(count: Int): String = if (count == 1) "1 weighed day" else "$count weighed days"
+    /** The trend weight change with the number of weighed days it covers. */
+    fun trend(change: TrendChange): String {
+        val days = if (change.values == 1) "1 day" else "${change.values} days"
+        return if (change.steady) "Steady ($days)" else "${signedKg(change.grams)} ($days)"
+    }
 
     fun averageKcal(average: CalorieAverage): String {
         val days = if (average.days == 1) "1 day" else "${average.days} days"
