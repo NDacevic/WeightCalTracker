@@ -279,8 +279,20 @@ private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
         modifier = Modifier.testTag("goal card"),
         summary = { Detail(Formats.goalSummary(progress)) },
     ) {
-        BigValue(distance)
-        Detail(target)
+        // The target sits on the figure's baseline, smaller and in the quieter colour.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                distance,
+                style = MaterialTheme.typography.displayMedium,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                target,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
         Detail(Formats.goalStatus(progress), Modifier.padding(top = 8.dp))
     }
 }
