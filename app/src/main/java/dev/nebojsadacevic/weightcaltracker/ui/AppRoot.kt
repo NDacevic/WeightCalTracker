@@ -1,5 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.savedstate.read
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
+import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
@@ -63,6 +68,12 @@ private const val SETTINGS_ROUTE = "settings"
 private const val CALORIE_DAY_ROUTE = "calories/{date}"
 
 private fun calorieDayRoute(date: LocalDate) = "calories/${date.toEpochDay()}"
+
+/** How long a change of screen takes to fade. */
+private const val FADE_MILLIS = 180
+
+/** The editor as it was last shown, kept for its fade-out. Not observed: it only feeds the fade. */
+private class LastEditor(var state: EditorState? = null)
 
 /** The main screens, with the editor shown on top of them. */
 @Composable
@@ -95,7 +106,19 @@ fun AppRoot(
     Box(Modifier.fillMaxSize()) {
         // Kept underneath the editor so that scroll positions survive it.
         MainScreens(logViewModel, editorViewModel, dataViewModel, statsViewModel, snackbar)
-        editor?.let { EditorScreen(it, editorViewModel) }
+        // The editor fades like every other screen. It keeps showing what it showed
+        // last while it fades out, because its state is already gone by then.
+        val lastEditor = remember { LastEditor() }
+        editor?.let { lastEditor.state = it }
+        // Captured by the content below, so that it is redrawn with every keystroke.
+        val shown = editor ?: lastEditor.state
+        AnimatedVisibility(
+            visible = editor != null,
+            enter = fadeIn(tween(FADE_MILLIS)),
+            exit = fadeOut(tween(FADE_MILLIS)),
+        ) {
+            shown?.let { EditorScreen(it, editorViewModel) }
+        }
     }
 }
 
@@ -183,6 +206,14 @@ private fun MainScreens(
             navController = navigation,
             startDestination = Destination.TODAY.route,
             modifier = Modifier.padding(padding),
+            // Every change of screen, going forward or back, is the same fade. Without
+            // these, going back shrinks the screen as it fades (the library's default).
+            enterTransition = { fadeIn(tween(FADE_MILLIS)) },
+            exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+            popEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
+            popExitTransition = { fadeOut(tween(FADE_MILLIS)) },
+            predictivePopEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
+            predictivePopExitTransition = { fadeOut(tween(FADE_MILLIS)) },
         ) {
             composable(Destination.TODAY.route) {
                 TodayScreen(

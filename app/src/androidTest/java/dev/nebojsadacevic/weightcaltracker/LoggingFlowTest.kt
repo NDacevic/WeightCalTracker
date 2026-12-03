@@ -71,6 +71,11 @@ class LoggingFlowTest {
         }
     }
 
+    /** The editor fades out, so it is still there for a moment after it closes. */
+    private fun waitForNoText(text: String) = app.waitUntil(timeoutMillis = 10_000) {
+        app.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty()
+    }
+
     private fun waitForText(text: String) = waitFor(hasText(text, substring = true))
 
     private fun click(matcher: SemanticsMatcher) {
@@ -419,7 +424,7 @@ class LoggingFlowTest {
         click(hasTestTag("weight card"))
         waitForText("Today's weigh-ins")
         waitForText("Add weigh-in")
-        app.onAllNodes(hasText("New weigh-in")).assertCountEquals(0)
+        waitForNoText("New weigh-in")
         click(hasContentDescription("Back"))
 
         // Calories work the same way
@@ -431,7 +436,7 @@ class LoggingFlowTest {
         click(hasTestTag("calories card"))
         waitForText("Today's calories")
         waitForText("Add entry")
-        app.onAllNodes(hasText("New calorie entry")).assertCountEquals(0)
+        waitForNoText("New calorie entry")
     }
 
     @Test
