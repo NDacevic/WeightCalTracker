@@ -261,7 +261,7 @@ The data only exists on the phone, so:
 | **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
 | **Calculators** | Calorie calculators (8.4), later |
 | **History** | Days listed newest first; tap to edit |
-| **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
+| **Statistics** | Today: smoothing, prediction and weighting controls, averages, rate of change, projections. With M5 it becomes the chart view (8.5), and these move behind a Settings button and a Details button |
 | **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card with the goal and its status that opens this screen |
 | **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
@@ -356,6 +356,15 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 - Number fields accept math (section 4), like everywhere else **(proposed)**.
 - To decide before building: which values each calculator takes, which can be filled in from the logged calories, and, for the target average, which days the average covers.
 
+### 8.5 Chart view (M5) **(proposed)**
+The Statistics tab opens on charts instead of cards:
+- Weight chart: weigh-in dots, the trend line, the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
+- Daily calories chart below it, on the same time axis.
+- A range selector (for example 1M, 3M, 1Y, All), and the chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
+- A **Details** button opens what the Statistics screen shows today (trend basis, averages, change in trend weight, rate, projections).
+- A **Settings** button opens smoothing, prediction and weighting, so that the lines can be watched while they change.
+- The Goal screen gets no chart.
+
 ## 9. Technical design
 
 ### 9.1 Current project state
@@ -385,7 +394,7 @@ Only one phone is supported, and the OnePlus 13 launched with Android 15, so no 
 | Navigation | Navigation Compose | Standard |
 | Dependency injection | Manual | A DI framework is unnecessary at this size |
 | Expression evaluator | Own small parser | Little code, easy to test |
-| Charts | Compose Canvas or a library such as Vico | Decide at the charts milestone |
+| Charts | Compose Canvas, drawn by the app | Decided 2026-12-03: full freedom to customise (dashed projection, goal band, dots) and no new dependency. Vico was the alternative: it has scrolling and zooming built in, but customising it is more limited. Scrolling, zooming and axes are written by us (8.5) |
 
 ### 9.3 Package layout
 ```
@@ -493,7 +502,13 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Goals in the database (version 3)
   - [x] Goal screen and Today card
   - [x] Goals in the backup (format version 2)
-- [ ] **M5 – Charts**
+- [ ] **M5 – Charts** (Statistics becomes the chart view, 8.5)
+  - [x] Decide how the charts are drawn: Compose Canvas
+  - [ ] Chart data calculations (points, trend line, projection, goal line, calories per day)
+  - [ ] Chart gestures and axes on Canvas: drag to scroll, pinch to zoom, tick spacing that follows the zoom (days, weeks, months, years), touch readout
+  - [ ] Weight chart on Statistics with a range selector
+  - [ ] Daily calories chart sharing the time axis
+  - [ ] Details button (today's cards) and Settings button (smoothing, prediction, weighting; a sheet so the lines move while dragging)
 - [ ] **M6 – Extras:** picked from 3.2
 - [ ] **Calculators** (8.4): when to build it is not decided
 
@@ -503,6 +518,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 1 | Starting settings for smoothing, prediction and weighting? | 7, 14 and 0 % |
 | 2 | Which other Libra features matter to you? | None listed |
 | 3 | App language? | English |
+| 4 | How are the charts drawn? | Settled: Compose Canvas (see 9.2) |
 
 ## 11. Change log
 
@@ -533,3 +549,5 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-03 | M3 complete: Today's trend moves over as many weighed days as the smoothing setting, and uses the recent weighting. The calorie average on Today stays at 7 days |
 | 2026-12-03 | M4 under way: goals (lose, maintain, gain) are set on a new Goal tab, with progress against the plan, estimated dates and earlier goals; Today shows a goal card. Database version 3 |
 | 2026-12-03 | M4 complete: backups include goals (format version 2, version 1 still restores). Merging adds missing goals, replacing swaps them, and undo restores the old ones |
+| 2026-12-03 | M5 planned: Statistics becomes the chart view with Details and Settings buttons (8.5). How the charts are drawn is an open decision to settle before any chart work |
+| 2026-12-03 | Charts will be drawn with Compose Canvas, not a library, for freedom to customise. Scrolling and zooming are part of M5 |
