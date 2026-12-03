@@ -264,9 +264,9 @@ The data only exists on the phone, so:
 | **Goal** | Set intention and targets, detailed comparison |
 | **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
-Bottom navigation between the main screens, with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
+Bottom navigation between the main screens (Today, History, Statistics), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today, Weigh-ins, Calorie day, History and Settings (data only), without the trend, rate and goal values.
+Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (data only). Today still uses a fixed window of 7 for its trend (M3 step 4), and there are no goal values yet.
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -358,7 +358,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging (M1) and import and backup (M2) work; statistics and goals are not built yet.
+Logging (M1) and import and backup (M2) work; the Statistics screen (M3) is built, but Today does not use its settings yet; goals are not built yet.
 
 | Item | Value |
 |---|---|
@@ -483,6 +483,10 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Calorie day view with several entries and meal notes (8.3)
 - [x] **M2 – Import and backup:** Libra import, app export and restore (real data can be logged from here)
 - [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
+  - [x] Calculations (5.3 to 5.5)
+  - [x] Settings saved with DataStore
+  - [x] Statistics screen with the controls and results
+  - [ ] Today's trend uses the settings
 - [ ] **M4 – Goals:** set intention, compare progress
 - [ ] **M5 – Charts**
 - [ ] **M6 – Extras:** picked from 3.2
@@ -519,3 +523,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | Idea added for later: a Calculators view with calorie calculators (8.4) |
 | 2026-11-30 | M2 complete: import, export and restore checked on the phone; signing key and password backed up |
 | 2026-12-02 | Today shows the average calories of the last 7 logged days (today left out, a day logged as 0 counts) and the trend weight change with an arrow. Both use a fixed window of 7 until the M3 settings exist |
+| 2026-12-03 | Statistics screen: trend weight, smoothing and prediction (stepped or typed, 1 to 60), recent-weighting slider, averages, change in trend weight, weekly rate and projections. The settings are saved with DataStore |
