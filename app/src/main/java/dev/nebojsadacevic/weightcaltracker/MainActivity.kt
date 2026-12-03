@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.nebojsadacevic.weightcaltracker.ui.AppRoot
 import dev.nebojsadacevic.weightcaltracker.ui.LogViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.theme.WeightCalTrackerTheme
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private val editorViewModel: EditorViewModel by viewModels { factory }
     private val dataViewModel: DataViewModel by viewModels { factory }
     private val statsViewModel: StatsViewModel by viewModels { factory }
+    private val goalViewModel: GoalViewModel by viewModels { factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,7 +31,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShortcut(intent)
         setContent {
             WeightCalTrackerTheme {
-                AppRoot(logViewModel, editorViewModel, dataViewModel, statsViewModel)
+                AppRoot(logViewModel, editorViewModel, dataViewModel, statsViewModel, goalViewModel)
             }
         }
     }
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
             initializer { LogViewModel(repository()) }
             initializer { EditorViewModel(repository()) }
             initializer { DataViewModel(repository()) }
+            initializer { GoalViewModel((this[APPLICATION_KEY] as WeightCalApplication).goals) }
             initializer { StatsViewModel((this[APPLICATION_KEY] as WeightCalApplication).settings) }
         }
 

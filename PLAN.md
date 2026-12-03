@@ -261,12 +261,12 @@ The data only exists on the phone, so:
 | **Calculators** | Calorie calculators (8.4), later |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Smoothing, prediction and weighting controls, averages, rate of change, projections; charts later |
-| **Goal** | Set intention and targets, detailed comparison |
+| **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card with the goal and its status that opens this screen |
 | **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
-Bottom navigation between the main screens (Today, History, Statistics), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
+Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (data only), without the goal values.
+Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Settings (data only; goals are not in backups yet).
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -358,7 +358,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging (M1) and import and backup (M2) work; statistics (M3) work, and Today's trend follows the smoothing setting; goals are not built yet.
+Logging (M1) and import and backup (M2) work; statistics (M3) work, and Today's trend follows the smoothing setting; goals are set on the Goal screen, with progress on Today. Backups do not include goals yet.
 
 | Item | Value |
 |---|---|
@@ -488,6 +488,10 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Statistics screen with the controls and results
   - [x] Today's trend uses the settings
 - [ ] **M4 – Goals:** set intention, compare progress
+  - [x] Goal model and comparison (6.2)
+  - [x] Goals in the database (version 3)
+  - [x] Goal screen and Today card
+  - [ ] Goals in the backup (format version 2)
 - [ ] **M5 – Charts**
 - [ ] **M6 – Extras:** picked from 3.2
 - [ ] **Calculators** (8.4): when to build it is not decided
@@ -526,3 +530,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-03 | Statistics screen: trend weight, smoothing and prediction (stepped or typed, 1 to 60), recent-weighting slider, averages, change in trend weight, weekly rate and projections. The settings are saved with DataStore |
 | 2026-12-03 | On Today, a card adds the day's first weigh-in or calorie entry; once the day has one, the whole card opens the list |
 | 2026-12-03 | M3 complete: Today's trend moves over as many weighed days as the smoothing setting, and uses the recent weighting. The calorie average on Today stays at 7 days |
+| 2026-12-03 | M4 under way: goals (lose, maintain, gain) are set on a new Goal tab, with progress against the plan, estimated dates and earlier goals; Today shows a goal card. Database version 3 |

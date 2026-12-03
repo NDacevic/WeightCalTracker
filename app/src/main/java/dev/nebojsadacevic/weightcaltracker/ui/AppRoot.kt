@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -41,6 +42,8 @@ import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalScreen
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsScreen
@@ -57,6 +60,7 @@ private enum class Destination(val route: String, val title: String, val icon: I
     TODAY("today", "Today", R.drawable.ic_today),
     HISTORY("history", "History", R.drawable.ic_history),
     STATISTICS("statistics", "Statistics", R.drawable.ic_statistics),
+    GOAL("goal", "Goal", R.drawable.ic_goal),
 }
 
 /** Today's list of weigh-ins, reached from Today. */
@@ -82,6 +86,7 @@ fun AppRoot(
     editorViewModel: EditorViewModel,
     dataViewModel: DataViewModel,
     statsViewModel: StatsViewModel,
+    goalViewModel: GoalViewModel,
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -105,7 +110,7 @@ fun AppRoot(
 
     Box(Modifier.fillMaxSize()) {
         // Kept underneath the editor so that scroll positions survive it.
-        MainScreens(logViewModel, editorViewModel, dataViewModel, statsViewModel, snackbar)
+        MainScreens(logViewModel, editorViewModel, dataViewModel, statsViewModel, goalViewModel, snackbar)
         // The editor fades like every other screen. It keeps showing what it showed
         // last while it fades out, because its state is already gone by then.
         val lastEditor = remember { LastEditor() }
@@ -129,6 +134,7 @@ private fun MainScreens(
     editorViewModel: EditorViewModel,
     dataViewModel: DataViewModel,
     statsViewModel: StatsViewModel,
+    goalViewModel: GoalViewModel,
     snackbar: SnackbarHostState,
 ) {
     val state by logViewModel.state.collectAsStateWithLifecycle()
@@ -149,6 +155,7 @@ private fun MainScreens(
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
     val data by dataViewModel.state.collectAsStateWithLifecycle()
     val settings by statsViewModel.settings.collectAsStateWithLifecycle()
+    val goals by goalViewModel.goals.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -185,15 +192,7 @@ private fun MainScreens(
                 Destination.entries.forEach { destination ->
                     NavigationBarItem(
                         selected = destination == current,
-                        onClick = {
-                            navigation.navigate(destination.route) {
-                                popUpTo(navigation.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navigateToTab(navigation, destination) },
                         icon = { Icon(painterResource(destination.icon), null) },
                         label = { Text(destination.title) },
                     )
@@ -227,6 +226,8 @@ private fun MainScreens(
                         navigation.navigate(calorieDayRoute(state.today)) { launchSingleTop = true }
                     },
                     settings = settings,
+                    goals = goals,
+                    onShowGoal = { navigateToTab(navigation, Destination.GOAL) },
                 )
             }
             composable(SETTINGS_ROUTE) {
@@ -257,6 +258,15 @@ private fun MainScreens(
                     onRecentWeight = statsViewModel::setRecentWeight,
                 )
             }
+            composable(Destination.GOAL.route) {
+                GoalScreen(
+                    state = state,
+                    goals = goals,
+                    settings = settings,
+                    onSetGoal = { goalViewModel.setGoal(it, state.today) },
+                    onEndGoal = { goalViewModel.endGoal(state.today) },
+                )
+            }
             composable(Destination.HISTORY.route) {
                 HistoryScreen(
                     state = state,
@@ -271,6 +281,14 @@ private fun MainScreens(
                 )
             }
         }
+    }
+}
+
+private fun navigateToTab(navigation: NavHostController, destination: Destination) {
+    navigation.navigate(destination.route) {
+        popUpTo(navigation.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

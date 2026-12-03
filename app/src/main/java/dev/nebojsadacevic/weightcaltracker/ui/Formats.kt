@@ -1,6 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
+import dev.nebojsadacevic.weightcaltracker.domain.RateStatus
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -69,6 +72,20 @@ object Formats {
     fun averageKcal(average: CalorieAverage): String {
         val days = if (average.days == 1) "1 day" else "${average.days} days"
         return "Avg. ${average.kcal} kcal ($days)"
+    }
+
+    /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */
+    fun goal(goal: Goal): String = when (goal.type) {
+        GoalType.LOSE -> "Lose to ${kg(goal.targetGrams)} kg"
+        GoalType.GAIN -> "Gain to ${kg(goal.targetGrams)} kg"
+        GoalType.MAINTAIN -> "Maintain ${kg(goal.targetGrams)} kg ±${kg(goal.rangeGrams)} kg"
+    }
+
+    fun rateStatus(status: RateStatus): String = when (status) {
+        RateStatus.ON_TRACK -> "On track"
+        RateStatus.FASTER -> "Faster than planned"
+        RateStatus.SLOWER -> "Slower than planned"
+        RateStatus.WRONG_DIRECTION -> "Wrong direction"
     }
 
     /** The day of the month without a leading zero. */

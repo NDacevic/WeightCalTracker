@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.calorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
@@ -43,6 +46,9 @@ fun TodayScreen(
     onShowCalories: () -> Unit,
     /** The smoothing and weighting settings; null while they are being read. */
     settings: StatSettings?,
+    /** Every goal; null while they are being read. */
+    goals: List<Goal>?,
+    onShowGoal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
@@ -53,6 +59,10 @@ fun TodayScreen(
         settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
     val average = remember(days, state.today) { calorieAverage(days, state.today) }
+    val progress = remember(days, state.today, settings, goals) {
+        val goal = goals?.firstOrNull { it.active }
+        if (goal == null || settings == null) null else goalProgress(goal, days, state.today, settings)
+    }
 
     Column(
         modifier
@@ -64,6 +74,7 @@ fun TodayScreen(
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
         WeightCard(today, lastWeighed, trend, state, onAddWeight, onShowWeighIns)
         CaloriesCard(today, average, onAddCalories, onShowCalories)
+        if (progress != null) GoalCard(progress, onShowGoal)
     }
 }
 
@@ -255,4 +266,25 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** The active goal and how it is going; opens the Goal screen. */
+@Composable
+private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
+    val (goal, status) = when (progress) {
+        is GoalProgress.Directional ->
+            progress.goal to when {
+                progress.progress.reached -> "Target reached"
+                else -> progress.progress.status?.let(Formats::rateStatus) ?: "Needs more weigh-ins"
+            }
+        is GoalProgress.Maintain ->
+            progress.goal to if (progress.progress.inRange) "In range" else "Out of range"
+    }
+    ElevatedCard(onClick = onShow, modifier = Modifier.fillMaxWidth().testTag("goal card")) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Goal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(Formats.goal(goal), style = MaterialTheme.typography.titleLarge)
+            Detail(status)
+        }
+    }
 }

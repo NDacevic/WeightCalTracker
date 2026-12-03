@@ -58,6 +58,7 @@ class LoggingFlowTest {
             val repository = application.repository
             repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
             repository.allCalorieEntries().forEach { repository.deleteCalorieEntry(it.id) }
+            application.goals.replaceAll(emptyList())
             // The settings are remembered between runs, so every test starts from the defaults.
             application.settings.setSmoothing(7)
             application.settings.setPrediction(14)
@@ -452,5 +453,60 @@ class LoggingFlowTest {
 
         click(hasText("Today") and hasClickAction())
         waitForText("\u22120.3 kg (3 days)")
+    }
+
+    private fun openGoalTab() = click(hasText("Goal") and hasClickAction())
+
+    @Test
+    fun aGoalCanBeSetAndItsProgressShowsOnTheGoalScreenAndOnToday() {
+        seedTenDays()
+        openGoalTab()
+        waitForText("Set a goal")
+        app.onNodeWithTag("goal target").performTextInput("80")
+        click(hasTestTag("save goal"))
+        waitForText("Lose to 80.0 kg")
+        waitFor(hasTestTag("goal status"))
+        waitForText("Started at")
+        waitForText("Reached as planned")
+        screenshot("13-goal")
+        click(hasText("Today") and hasClickAction())
+        waitFor(hasTestTag("goal card"))
+        waitForText("Lose to 80.0 kg")
+    }
+
+    @Test
+    fun theGoalFormNamesTheFieldsThatAreWrong() {
+        openGoalTab()
+        waitForText("Set a goal")
+        click(hasTestTag("save goal"))
+        waitForText("Required")
+    }
+
+    @Test
+    fun changingTheGoalKeepsTheOldOneInTheHistory() {
+        seedTenDays()
+        openGoalTab()
+        waitForText("Set a goal")
+        app.onNodeWithTag("goal target").performTextInput("80")
+        click(hasTestTag("save goal"))
+        waitFor(hasTestTag("change goal"))
+        click(hasTestTag("change goal"))
+        waitForText("Change goal")
+        click(hasTestTag("type maintain"))
+        app.onNodeWithTag("goal target").performTextReplacement("90")
+        click(hasTestTag("save goal"))
+        waitForText("Maintain 90.0 kg", )
+        waitFor(hasTestTag("earlier goals"))
+        waitForText("Lose to 80.0 kg")
+    }
+
+    @Test
+    fun endingTheGoalBringsBackTheForm() {
+        openGoalTab()
+        waitForText("Set a goal")
+        app.onNodeWithTag("goal target").performTextInput("80")
+        click(hasTestTag("save goal"))
+        click(hasTestTag("end goal"))
+        waitForText("Set a goal")
     }
 }
