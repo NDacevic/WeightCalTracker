@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.RateStatus
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
@@ -20,6 +21,7 @@ object Formats {
     private val weekday = DateTimeFormatter.ofPattern("EEE", locale)
     private val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
     private val shortMonth = DateTimeFormatter.ofPattern("MMM", locale)
+    private val fullDate = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
     private val shortDate = DateTimeFormatter.ofPattern("d MMM", locale)
     private val clock = DateTimeFormatter.ofPattern("HH:mm", locale)
 
@@ -86,6 +88,55 @@ object Formats {
         RateStatus.FASTER -> "Faster than planned"
         RateStatus.SLOWER -> "Slower than planned"
         RateStatus.WRONG_DIRECTION -> "Wrong direction"
+    }
+
+    /** The title line of Today's goal card: the kind of goal and when it is reached. */
+    fun goalSummary(progress: GoalProgress): String = when (progress) {
+        is GoalProgress.Maintain -> "Maintain"
+        is GoalProgress.Directional -> {
+            val kind = if (progress.goal.type == GoalType.LOSE) "Lose" else "Gain"
+            val p = progress.progress
+            val date = p.dateAtCurrentRate
+            when {
+                p.reached -> "$kind · reached"
+                date != null -> "$kind · by ${date.format(fullDate)}"
+                else -> "$kind · no estimate"
+            }
+        }
+    }
+
+    /** The big figure of the goal card with the words under it, such as "8.6 kg" and "to 80.0 kg". */
+    fun goalDistance(progress: GoalProgress): Pair<String, String> = when (progress) {
+        is GoalProgress.Directional ->
+            "${kg(progress.progress.remainingGrams)} kg" to "to ${kg(progress.goal.targetGrams)} kg"
+        is GoalProgress.Maintain -> {
+            val off = progress.progress.offTargetGrams
+            val target = kg(progress.goal.targetGrams)
+            "${kg(kotlin.math.abs(off))} kg" to when {
+                kg(kotlin.math.abs(off)) == "0.0" -> "from $target kg"
+                off > 0 -> "above $target kg"
+                else -> "below $target kg"
+            }
+        }
+    }
+
+    /** How the goal is going and the current rate, such as "On track · −0.70 kg/week". */
+    fun goalStatus(progress: GoalProgress): String {
+        val (status, perWeek) = when (progress) {
+            is GoalProgress.Maintain ->
+                (if (progress.progress.inRange) "In range" else "Out of range") to
+                    progress.progress.gramsPerWeek
+            is GoalProgress.Directional -> {
+                val p = progress.progress
+                val text = when {
+                    p.reached -> "Target reached"
+                    else -> p.status?.let(::rateStatus) ?: "Needs more weigh-ins"
+                }
+                // The rate is kept as progress towards the target; show it as the weight moves.
+                text to p.actualGramsPerWeek?.let { if (progress.goal.type == GoalType.LOSE) -it else it }
+            }
+        }
+        return if (perWeek == null) status else "$status · ${weeklyRate(perWeek)}"
     }
 
     /** The day of the month without a leading zero. */

@@ -471,7 +471,7 @@ class LoggingFlowTest {
         screenshot("13-goal")
         click(hasText("Today") and hasClickAction())
         waitFor(hasTestTag("goal card"))
-        waitForText("Lose to 80.0 kg")
+        waitForText("Lose · ")
     }
 
     @Test

@@ -268,23 +268,19 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The active goal and how it is going; opens the Goal screen. */
+/** The active goal: how far to go, when it is reached, and how it is going. Opens the Goal screen. */
 @Composable
 private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
-    val (goal, status) = when (progress) {
-        is GoalProgress.Directional ->
-            progress.goal to when {
-                progress.progress.reached -> "Target reached"
-                else -> progress.progress.status?.let(Formats::rateStatus) ?: "Needs more weigh-ins"
-            }
-        is GoalProgress.Maintain ->
-            progress.goal to if (progress.progress.inRange) "In range" else "Out of range"
-    }
-    ElevatedCard(onClick = onShow, modifier = Modifier.fillMaxWidth().testTag("goal card")) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Goal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Text(Formats.goal(goal), style = MaterialTheme.typography.titleLarge)
-            Detail(status)
-        }
+    val (distance, target) = Formats.goalDistance(progress)
+    EntryCard(
+        title = "Goal",
+        onClick = onShow,
+        onClickLabel = "Show goal",
+        modifier = Modifier.testTag("goal card"),
+        summary = { Detail(Formats.goalSummary(progress)) },
+    ) {
+        BigValue(distance)
+        Detail(target)
+        Detail(Formats.goalStatus(progress), Modifier.padding(top = 8.dp))
     }
 }

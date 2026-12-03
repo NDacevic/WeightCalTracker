@@ -262,7 +262,7 @@ The data only exists on the phone, so:
 | **Calculators** | Calorie calculators (8.4), later |
 | **History** | Days listed newest first; tap to edit |
 | **Statistics** | Today: smoothing, prediction and weighting controls, averages, rate of change, projections. With M5 it becomes the chart view (8.5), and these move behind a Settings button and a Details button |
-| **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card with the goal and its status that opens this screen |
+| **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card (title line: kind and estimated date; large figure: kg to go; then the target and "status · rate") that opens this screen |
 | **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
 
 Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.

@@ -60,6 +60,8 @@ data class MaintainProgress(
     val inRange: Boolean,
     /** In four weeks the weight will be further from the target and outside the range. */
     val headingOut: Boolean,
+    /** The weekly rate of the trend weight, positive when going up. Null with too few values. */
+    val gramsPerWeek: Double? = null,
 )
 
 sealed interface GoalProgress {
@@ -99,7 +101,7 @@ private fun maintainProgress(goal: Goal, trend: Int, rate: WeeklyRate?): Maintai
     val inRange = abs(off) <= goal.rangeGrams
     val later = rate?.let { it.projectedGrams(HEADING_OUT_DAYS) - goal.targetGrams }
     val headingOut = later != null && abs(later) > goal.rangeGrams && abs(later) > abs(off)
-    return MaintainProgress(trend, off, inRange, headingOut)
+    return MaintainProgress(trend, off, inRange, headingOut, rate?.gramsPerWeek)
 }
 
 private fun directionalProgress(

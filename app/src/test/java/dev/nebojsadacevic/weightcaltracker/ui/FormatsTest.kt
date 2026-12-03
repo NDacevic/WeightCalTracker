@@ -64,4 +64,67 @@ class FormatsTest {
         assertEquals("1 Dec", Formats.shortDate(java.time.LocalDate.parse("2026-12-01")))
         assertEquals("28 Nov", Formats.shortDate(java.time.LocalDate.parse("2026-11-28")))
     }
+
+    private val start = java.time.LocalDate.parse("2026-11-01")
+    private val settings = dev.nebojsadacevic.weightcaltracker.domain.StatSettings(smoothing = 1, prediction = 14)
+
+    private fun daily(startGrams: Int, gramsPerDay: Int, count: Int) = (0 until count).map { i ->
+        val date = start.plusDays(i.toLong())
+        dev.nebojsadacevic.weightcaltracker.domain.DaySummary(
+            date,
+            listOf(dev.nebojsadacevic.weightcaltracker.domain.WeighIn(i + 1L, date.atTime(7, 0), startGrams + gramsPerDay * i)),
+            emptyList(),
+        )
+    }.reversed()
+
+    private fun progress(
+        type: dev.nebojsadacevic.weightcaltracker.domain.GoalType,
+        target: Int,
+        days: List<dev.nebojsadacevic.weightcaltracker.domain.DaySummary>,
+        range: Int = 1_000,
+    ) = dev.nebojsadacevic.weightcaltracker.domain.goalProgress(
+        dev.nebojsadacevic.weightcaltracker.domain.Goal(
+            type = type, startDate = start, targetGrams = target, weeklyRateGrams = 500, rangeGrams = range,
+        ),
+        days, start.plusDays(14), settings,
+    )!!
+
+    @Test
+    fun goalCardForALoseGoal() {
+        val p = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 80_000, daily(90_000, -100, 15))
+        assertEquals("Lose · by 9 Feb 2027", Formats.goalSummary(p))
+        assertEquals("8.6 kg" to "to 80.0 kg", Formats.goalDistance(p))
+        assertEquals("Faster than planned · \u22120.70 kg/week", Formats.goalStatus(p))
+    }
+
+    @Test
+    fun goalCardWithoutAnEstimateOrWhenReached() {
+        val wrong = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 80_000, daily(90_000, 50, 15))
+        assertEquals("Lose · no estimate", Formats.goalSummary(wrong))
+        assertEquals("Wrong direction · +0.35 kg/week", Formats.goalStatus(wrong))
+        val reached = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 89_000, daily(90_000, -100, 15))
+        assertEquals("Lose · reached", Formats.goalSummary(reached))
+        assertEquals("0.0 kg" to "to 89.0 kg", Formats.goalDistance(reached))
+        assertEquals("Target reached · \u22120.70 kg/week", Formats.goalStatus(reached))
+    }
+
+    @Test
+    fun goalCardForAGainGoalShowsTheRateAsItMoves() {
+        val p = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.GAIN, 95_000, daily(90_000, 100, 15))
+        assertEquals("3.6 kg" to "to 95.0 kg", Formats.goalDistance(p))
+        assertEquals("Faster than planned · +0.70 kg/week", Formats.goalStatus(p))
+    }
+
+    @Test
+    fun goalCardForMaintain() {
+        val above = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(90_500, 0, 15))
+        assertEquals("Maintain", Formats.goalSummary(above))
+        assertEquals("0.5 kg" to "above 90.0 kg", Formats.goalDistance(above))
+        assertEquals("In range · 0.00 kg/week", Formats.goalStatus(above))
+        val below = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(88_000, 0, 15))
+        assertEquals("2.0 kg" to "below 90.0 kg", Formats.goalDistance(below))
+        assertEquals("Out of range · 0.00 kg/week", Formats.goalStatus(below))
+        val exact = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(90_000, 0, 15))
+        assertEquals("0.0 kg" to "from 90.0 kg", Formats.goalDistance(exact))
+    }
 }
