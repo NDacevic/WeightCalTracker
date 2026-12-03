@@ -22,3 +22,16 @@ object CaloriesBecomeEntries : Migration(1, 2) {
         connection.execSQL("DROP TABLE `calorie_day`")
     }
 }
+
+/** Version 3: goals (PLAN 6). */
+object AddGoals : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, " +
+                "`start_date` INTEGER NOT NULL, `end_date` INTEGER, " +
+                "`target_grams` INTEGER NOT NULL, `weekly_rate_grams` INTEGER NOT NULL, " +
+                "`range_grams` INTEGER NOT NULL)"
+        )
+    }
+}

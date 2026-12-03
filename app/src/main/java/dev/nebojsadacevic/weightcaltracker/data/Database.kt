@@ -42,6 +42,52 @@ data class CalorieEntity(
     val note: String?,
 )
 
+@Entity(tableName = "goal")
+data class GoalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The name of a [dev.nebojsadacevic.weightcaltracker.domain.GoalType]. */
+    val type: String,
+    /** Epoch day. */
+    @ColumnInfo(name = "start_date") val startDate: Long,
+    /** Epoch day; null while the goal is active. */
+    @ColumnInfo(name = "end_date") val endDate: Long?,
+    @ColumnInfo(name = "target_grams") val targetGrams: Int,
+    @ColumnInfo(name = "weekly_rate_grams") val weeklyRateGrams: Int,
+    @ColumnInfo(name = "range_grams") val rangeGrams: Int,
+)
+
+@Dao
+interface GoalDao {
+    @Query("SELECT * FROM goal ORDER BY start_date, id")
+    fun observeAll(): Flow<List<GoalEntity>>
+
+    @Query("SELECT * FROM goal ORDER BY start_date, id")
+    suspend fun all(): List<GoalEntity>
+
+    @Insert
+    suspend fun insert(entity: GoalEntity): Long
+
+    @Query("UPDATE goal SET end_date = :endDate WHERE end_date IS NULL")
+    suspend fun endActive(endDate: Long)
+
+    @Query("DELETE FROM goal")
+    suspend fun clear()
+
+    /** Ends the active goal, if there is one, and makes [entity] the active goal. */
+    @Transaction
+    suspend fun replaceActive(entity: GoalEntity, today: Long): Long {
+        endActive(today)
+        return insert(entity)
+    }
+
+    /** Puts [entities] in place of every goal. */
+    @Transaction
+    suspend fun replaceAll(entities: List<GoalEntity>) {
+        clear()
+        entities.forEach { insert(it.copy(id = 0)) }
+    }
+}
+
 @Dao
 interface WeightDao {
     @Query("SELECT * FROM weight_entry ORDER BY measured_at")
@@ -149,7 +195,7 @@ interface BulkDao {
     }
 }
 
-@Database(entities = [WeightEntity::class, CalorieEntity::class], version = 2)
+@Database(entities = [WeightEntity::class, CalorieEntity::class, GoalEntity::class], version = 3)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
@@ -157,11 +203,13 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun bulkDao(): BulkDao
 
+    abstract fun goalDao(): GoalDao
+
     companion object {
         fun open(context: Context, name: String = "weightcaltracker.db"): AppDatabase =
             Room.databaseBuilder<AppDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(CaloriesBecomeEntries)
+                .addMigrations(CaloriesBecomeEntries, AddGoals)
                 .build()
     }
 }

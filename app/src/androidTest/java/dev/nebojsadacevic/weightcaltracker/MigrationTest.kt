@@ -4,7 +4,10 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.data.AppDatabase
+import dev.nebojsadacevic.weightcaltracker.data.RoomGoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.RoomLogRepository
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -62,6 +65,42 @@ class MigrationTest {
                     repository.allCalorieEntries(),
                 )
                 assertEquals(listOf(95_400), repository.allWeighIns().map { it.grams })
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun goalsAreAddedWithoutTouchingTheEntries() {
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        val connection = AndroidSQLiteDriver().open(file.path)
+        // Version 2, as in app/schemas/.../2.json
+        listOf(
+            "CREATE TABLE `weight_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`measured_at` INTEGER NOT NULL, `date` INTEGER NOT NULL, " +
+                "`weight_grams` INTEGER NOT NULL, `expression` TEXT, " +
+                "`body_fat_tenths` INTEGER, `note` TEXT)",
+            "CREATE INDEX `index_weight_entry_date` ON `weight_entry` (`date`)",
+            "CREATE TABLE `calorie_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`date` INTEGER NOT NULL, `kcal` INTEGER NOT NULL, " +
+                "`expression` TEXT NOT NULL, `note` TEXT)",
+            "CREATE INDEX `index_calorie_entry_date` ON `calorie_entry` (`date`)",
+            "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+            "INSERT INTO weight_entry (measured_at, date, weight_grams) VALUES (0, 0, 95400)",
+            "PRAGMA user_version = 2",
+        ).forEach(connection::execSQL)
+        connection.close()
+
+        val database = AppDatabase.open(context, name)
+        try {
+            runBlocking {
+                assertEquals(listOf(95_400), RoomLogRepository(database).allWeighIns().map { it.grams })
+                val goals = RoomGoalRepository(database)
+                assertEquals(emptyList<Goal>(), goals.allGoals())
+                goals.setGoal(Goal(type = GoalType.LOSE, startDate = LocalDate.parse("2026-12-01"), targetGrams = 80_000, weeklyRateGrams = 500), LocalDate.parse("2026-12-01"))
+                assertEquals(1, goals.allGoals().size)
             }
         } finally {
             database.close()
