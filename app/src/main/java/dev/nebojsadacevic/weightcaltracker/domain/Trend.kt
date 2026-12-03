@@ -111,6 +111,14 @@ data class WeeklyRate(
     fun projectedGrams(days: Int): Double = trendGrams + gramsPerWeek * days / 7.0
 }
 
+/** Where the weight is heading in [weeks] weeks, as a straight line from the latest value. */
+data class Projection(val weeks: Int, val date: LocalDate, val grams: Int)
+
+/** The projections at 2, 4 and 12 weeks (PLAN 5.5). */
+fun WeeklyRate.projections(): List<Projection> = PROJECTION_WEEKS.map { weeks ->
+    Projection(weeks, to.plusWeeks(weeks.toLong()), projectedGrams(weeks * 7).roundToInt())
+}
+
 /** Null with fewer than two values. */
 fun weeklyRate(values: List<WeightValue>, settings: StatSettings): WeeklyRate? {
     if (values.size < 2) return null

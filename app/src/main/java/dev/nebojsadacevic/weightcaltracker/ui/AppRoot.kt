@@ -38,6 +38,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsScreen
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.CalorieDayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayScreen
@@ -49,6 +51,7 @@ import java.time.LocalDate
 private enum class Destination(val route: String, val title: String, val icon: Int) {
     TODAY("today", "Today", R.drawable.ic_today),
     HISTORY("history", "History", R.drawable.ic_history),
+    STATISTICS("statistics", "Statistics", R.drawable.ic_statistics),
 }
 
 /** Today's list of weigh-ins, reached from Today. */
@@ -67,6 +70,7 @@ fun AppRoot(
     logViewModel: LogViewModel,
     editorViewModel: EditorViewModel,
     dataViewModel: DataViewModel,
+    statsViewModel: StatsViewModel,
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -90,7 +94,7 @@ fun AppRoot(
 
     Box(Modifier.fillMaxSize()) {
         // Kept underneath the editor so that scroll positions survive it.
-        MainScreens(logViewModel, editorViewModel, dataViewModel, snackbar)
+        MainScreens(logViewModel, editorViewModel, dataViewModel, statsViewModel, snackbar)
         editor?.let { EditorScreen(it, editorViewModel) }
     }
 }
@@ -101,6 +105,7 @@ private fun MainScreens(
     logViewModel: LogViewModel,
     editorViewModel: EditorViewModel,
     dataViewModel: DataViewModel,
+    statsViewModel: StatsViewModel,
     snackbar: SnackbarHostState,
 ) {
     val state by logViewModel.state.collectAsStateWithLifecycle()
@@ -120,6 +125,7 @@ private fun MainScreens(
     }
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
     val data by dataViewModel.state.collectAsStateWithLifecycle()
+    val settings by statsViewModel.settings.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -208,6 +214,15 @@ private fun MainScreens(
                     date = date,
                     onAdd = { editorViewModel.addCalories(date) },
                     onEdit = editorViewModel::editCalories,
+                )
+            }
+            composable(Destination.STATISTICS.route) {
+                StatisticsScreen(
+                    state = state,
+                    settings = settings,
+                    onSmoothing = statsViewModel::setSmoothing,
+                    onPrediction = statsViewModel::setPrediction,
+                    onRecentWeight = statsViewModel::setRecentWeight,
                 )
             }
             composable(Destination.HISTORY.route) {

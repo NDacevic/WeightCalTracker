@@ -103,23 +103,7 @@ private fun TrendSummary(trend: TrendChange) {
         Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(R.drawable.ic_trend_up),
-            contentDescription = when {
-                trend.steady -> "Steady"
-                trend.grams > 0 -> "Rising"
-                else -> "Falling"
-            },
-            // The arrow points up-right; turn it right for steady and down-right for falling.
-            modifier = Modifier.rotate(
-                when {
-                    trend.steady -> 45f
-                    trend.grams > 0 -> 0f
-                    else -> 90f
-                },
-            ),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        TrendArrow(trend)
         Detail(Formats.trend(trend))
     }
 }
@@ -159,6 +143,28 @@ private fun CaloriesCard(
             TapToLog()
         }
     }
+}
+
+/** An arrow for the way the trend weight is heading: up, down, or right when steady. */
+@Composable
+internal fun TrendArrow(trend: TrendChange) {
+    Icon(
+        painterResource(R.drawable.ic_trend_up),
+        contentDescription = when {
+            trend.steady -> "Steady"
+            trend.grams > 0 -> "Rising"
+            else -> "Falling"
+        },
+        // The arrow points up-right; turn it right for steady and down-right for falling.
+        modifier = Modifier.rotate(
+            when {
+                trend.steady -> 45f
+                trend.grams > 0 -> 0f
+                else -> 90f
+            },
+        ),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** A card that can be tapped anywhere. */

@@ -49,4 +49,19 @@ class FormatsTest {
         assertEquals("31", Formats.dayNumber(java.time.LocalDate.parse("2026-12-31")))
         assertEquals("Thu", Formats.weekday(java.time.LocalDate.parse("2026-12-31")))
     }
+
+    @Test
+    fun weeklyRateHasTwoDecimalsAndASign() {
+        assertEquals("\u22120.35 kg/week", Formats.weeklyRate(-350.0))
+        assertEquals("+0.70 kg/week", Formats.weeklyRate(700.0))
+        assertEquals("0.00 kg/week", Formats.weeklyRate(0.0))
+        assertEquals("0.00 kg/week", Formats.weeklyRate(-2.0))
+        assertEquals("\u22120.01 kg/week", Formats.weeklyRate(-6.0))
+    }
+
+    @Test
+    fun shortDateIsDayAndMonth() {
+        assertEquals("1 Dec", Formats.shortDate(java.time.LocalDate.parse("2026-12-01")))
+        assertEquals("28 Nov", Formats.shortDate(java.time.LocalDate.parse("2026-11-28")))
+    }
 }

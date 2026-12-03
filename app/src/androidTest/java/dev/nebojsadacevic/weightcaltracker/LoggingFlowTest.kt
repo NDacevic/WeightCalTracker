@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,7 +20,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
@@ -55,6 +58,10 @@ class LoggingFlowTest {
             val repository = application.repository
             repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
             repository.allCalorieEntries().forEach { repository.deleteCalorieEntry(it.id) }
+            // The settings are remembered between runs, so every test starts from the defaults.
+            application.settings.setSmoothing(7)
+            application.settings.setPrediction(14)
+            application.settings.setRecentWeight(0)
         }
     }
 
@@ -339,5 +346,63 @@ class LoggingFlowTest {
         // (Their boxes have a fixed width, so only the right edge can be compared.)
         assertEquals(oneDigit.right, twoDigits.right, 0.5f)
         assertEquals(oneDigit.width, twoDigits.width, 0.5f)
+    }
+
+    /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
+    private fun seedTenDays() = seedWeights(*Array(10) { (it + 1) to 90_000 + it * 100 })
+
+    @Test
+    fun statisticsScreenShowsTheTrendAverageAndRate() {
+        seedTenDays()
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("Trend weight")
+        // Seven days of 90.0 to 90.6 kg
+        waitForText("90.3 kg")
+        waitForText("Average of 7 weighed days")
+        waitForText("Averages")
+        waitForText("Change in trend weight")
+        waitForText("kg/week")
+        waitForText("In 2 weeks")
+        waitForText("In 12 weeks")
+        screenshot("12-statistics")
+    }
+
+    @Test
+    fun statisticsScreenWithoutWeighInsSaysSo() {
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("No weigh-ins yet")
+        waitForText("Needs at least 2 weighed days")
+    }
+
+    @Test
+    fun steppingSmoothingChangesTheTrendAndIsRemembered() {
+        seedTenDays()
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("Average of 7 weighed days")
+        click(hasTestTag("smoothing plus"))
+        waitForText("Average of 8 weighed days")
+        // Typing works as well as the buttons
+        app.onNodeWithTag("smoothing value").performTextReplacement("3")
+        waitForText("Average of 3 weighed days")
+        // A value out of range is refused and says so
+        app.onNodeWithTag("smoothing value").performTextReplacement("0")
+        waitForText("1 to 60")
+        app.onNodeWithTag("smoothing value").performTextReplacement("3")
+
+        // Remembered when the screen is left and opened again
+        click(hasText("Today") and hasClickAction())
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("Average of 3 weighed days")
+    }
+
+    @Test
+    fun theWeightingSliderChangesTheTrend() {
+        seedTenDays()
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("90.3 kg")
+        app.onNodeWithTag("weighting slider").performSemanticsAction(SemanticsActions.SetProgress) { it(100f) }
+        waitForText("100 %")
+        // Newer values are lighter, so weighting them more lowers the trend
+        waitForText("90.1 kg")
     }
 }

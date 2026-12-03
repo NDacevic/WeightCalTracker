@@ -17,6 +17,7 @@ object Formats {
     private val weekday = DateTimeFormatter.ofPattern("EEE", locale)
     private val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
     private val shortMonth = DateTimeFormatter.ofPattern("MMM", locale)
+    private val shortDate = DateTimeFormatter.ofPattern("d MMM", locale)
     private val clock = DateTimeFormatter.ofPattern("HH:mm", locale)
 
     /** Weight in kg with one decimal, without the unit. */
@@ -51,6 +52,19 @@ object Formats {
         val days = if (change.values == 1) "1 day" else "${change.values} days"
         return if (change.steady) "Steady ($days)" else "${signedKg(change.grams)} ($days)"
     }
+
+    /** A weekly rate with two decimals, such as "−0.35 kg/week". */
+    fun weeklyRate(gramsPerWeek: Double): String {
+        val kg = BigDecimal(gramsPerWeek).movePointLeft(3).setScale(2, RoundingMode.HALF_UP)
+        return when {
+            kg.signum() == 0 -> "0.00 kg/week"
+            kg.signum() > 0 -> "+$kg kg/week"
+            else -> "\u2212${kg.abs()} kg/week"
+        }
+    }
+
+    /** A day and month, such as "28 Nov". */
+    fun shortDate(date: LocalDate): String = date.format(shortDate)
 
     fun averageKcal(average: CalorieAverage): String {
         val days = if (average.days == 1) "1 day" else "${average.days} days"
