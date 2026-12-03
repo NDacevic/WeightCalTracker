@@ -433,4 +433,19 @@ class LoggingFlowTest {
         waitForText("Add entry")
         app.onAllNodes(hasText("New calorie entry")).assertCountEquals(0)
     }
+
+    @Test
+    fun todaysTrendFollowsTheSmoothingSetting() {
+        seedTenDays()
+        // Newest values are the lightest, so the trend is falling
+        waitForText("\u22120.5 kg (7 days)")
+
+        click(hasText("Statistics") and hasClickAction())
+        waitForText("Trend weight")
+        app.onNodeWithTag("smoothing value").performTextReplacement("3")
+        waitForText("Average of 3 weighed days")
+
+        click(hasText("Today") and hasClickAction())
+        waitForText("\u22120.3 kg (3 days)")
+    }
 }

@@ -35,17 +35,3 @@ data class TrendChange(val grams: Int, val values: Int) {
 }
 
 private const val STEADY_GRAMS = 50
-
-/**
- * The change in trend weight over the last [window] logged days: the trend now
- * minus the trend as it was [window] values earlier. With less data it compares
- * with the oldest value there is. Null with fewer than two weighed days.
- *
- * [days] is newest first. The trend uses the weighting towards recent values
- * (PLAN 5.3) when [recentWeight] is above 0.
- */
-fun trendChange(days: List<DaySummary>, window: Int = DEFAULT_WINDOW, recentWeight: Int = 0): TrendChange? {
-    val values = weightValues(days, LocalDate.MAX)
-    val settings = StatSettings(smoothing = window.coerceIn(StatSettings.WINDOW_RANGE), recentWeight = recentWeight)
-    return trendChangeOver(values, settings, back = settings.smoothing)
-}

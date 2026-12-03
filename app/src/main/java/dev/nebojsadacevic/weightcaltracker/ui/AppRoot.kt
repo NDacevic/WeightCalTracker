@@ -195,6 +195,7 @@ private fun MainScreens(
                     onShowCalories = {
                         navigation.navigate(calorieDayRoute(state.today)) { launchSingleTop = true }
                     },
+                    settings = settings,
                 )
             }
             composable(SETTINGS_ROUTE) {

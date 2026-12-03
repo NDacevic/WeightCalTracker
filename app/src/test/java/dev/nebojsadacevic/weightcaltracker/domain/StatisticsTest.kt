@@ -8,6 +8,12 @@ import java.time.LocalDate
 class StatisticsTest {
     private val today = LocalDate.parse("2026-12-10")
 
+    /** The change in trend weight over [window] weighed days, as Today shows it. */
+    private fun trendChange(days: List<DaySummary>, window: Int = DEFAULT_WINDOW, recentWeight: Int = 0): TrendChange? {
+        val settings = StatSettings(smoothing = window, recentWeight = recentWeight)
+        return trendChangeOver(weightValues(days, LocalDate.MAX), settings, back = settings.smoothing)
+    }
+
     private fun kcalDay(date: String, vararg kcal: Int) = DaySummary(
         LocalDate.parse(date),
         emptyList(),

@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.calorieAverage
-import dev.nebojsadacevic.weightcaltracker.domain.trendChange
+import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
+import dev.nebojsadacevic.weightcaltracker.domain.weightValues
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 
@@ -39,13 +41,16 @@ fun TodayScreen(
     onShowWeighIns: () -> Unit,
     onAddCalories: () -> Unit,
     onShowCalories: () -> Unit,
+    /** The smoothing and weighting settings; null while they are being read. */
+    settings: StatSettings?,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
     val today = days.firstOrNull { it.date == state.today }
     val lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= state.today }
-    val trend = remember(days, state.today) {
-        trendChange(days.filter { it.date <= state.today })
+    // The trend moves over as many weighed days as the smoothing setting (PLAN 5.4).
+    val trend = remember(days, state.today, settings) {
+        settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
     val average = remember(days, state.today) { calorieAverage(days, state.today) }
 

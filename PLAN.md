@@ -266,7 +266,7 @@ The data only exists on the phone, so:
 
 Bottom navigation between the main screens (Today, History, Statistics), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (data only). Today still uses a fixed window of 7 for its trend (M3 step 4), and there are no goal values yet.
+Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (data only), without the goal values.
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -358,7 +358,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging (M1) and import and backup (M2) work; the Statistics screen (M3) is built, but Today does not use its settings yet; goals are not built yet.
+Logging (M1) and import and backup (M2) work; statistics (M3) work, and Today's trend follows the smoothing setting; goals are not built yet.
 
 | Item | Value |
 |---|---|
@@ -482,11 +482,11 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Try the entry flows on the phone and adjust them
   - [x] Calorie day view with several entries and meal notes (8.3)
 - [x] **M2 – Import and backup:** Libra import, app export and restore (real data can be logged from here)
-- [ ] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
+- [x] **M3 – Statistics:** trend, averages, rate of change, projections, smoothing, prediction and weighting settings
   - [x] Calculations (5.3 to 5.5)
   - [x] Settings saved with DataStore
   - [x] Statistics screen with the controls and results
-  - [ ] Today's trend uses the settings
+  - [x] Today's trend uses the settings
 - [ ] **M4 – Goals:** set intention, compare progress
 - [ ] **M5 – Charts**
 - [ ] **M6 – Extras:** picked from 3.2
@@ -525,3 +525,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-02 | Today shows the average calories of the last 7 logged days (today left out, a day logged as 0 counts) and the trend weight change with an arrow. Both use a fixed window of 7 until the M3 settings exist |
 | 2026-12-03 | Statistics screen: trend weight, smoothing and prediction (stepped or typed, 1 to 60), recent-weighting slider, averages, change in trend weight, weekly rate and projections. The settings are saved with DataStore |
 | 2026-12-03 | On Today, a card adds the day's first weigh-in or calorie entry; once the day has one, the whole card opens the list |
+| 2026-12-03 | M3 complete: Today's trend moves over as many weighed days as the smoothing setting, and uses the recent weighting. The calorie average on Today stays at 7 days |
