@@ -271,14 +271,14 @@ Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (d
 ### 8.2 UX priorities **(proposed)**
 
 **Fast entry**
-- Logging a weight from the home screen takes: tap the weight card, type, save.
+- Logging a weight from the home screen takes: tap the weight card, type, save. This holds for the first weigh-in of the day; once the day has one, the card opens the list instead (below).
 - The keypad opens immediately, with no extra tap on a text field.
 - Date and time default to now. Another day can be picked from the same editor screen.
 - A new weigh-in starts with an empty weight field; the last weight is shown below it for reference.
 - Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
 - Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
-- The weight card stays small: it shows the day's average and the number of weigh-ins. Tapping that number opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing. Tapping elsewhere on the card adds a weigh-in.
-- The calorie card works like the weight card: it shows the day's total and the number of entries. Tapping that number opens the day's list, and tapping elsewhere on the card adds an entry (8.3).
+- The weight card stays small: it shows the day's average and the number of weigh-ins. While the day has no weigh-in, tapping anywhere on the card opens a new one. Once it has one, tapping anywhere on the card opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing.
+- The calorie card works like the weight card: it shows the day's total and the number of entries. While the day has none, tapping anywhere on the card adds an entry; after that it opens the day's list (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
 **Occasional values stay out of the way**
@@ -304,7 +304,7 @@ Built so far: Today, Weigh-ins, Calorie day, History, Statistics and Settings (d
 
 ### 8.3 Calorie day view
 
-On Today, tapping the calorie card starts a new entry, and tapping the number of entries on it opens the list.
+On Today, tapping the calorie card starts a new entry while the day has none, and opens the list once it has one.
 In History, tapping a calorie value works on that day:
 
 - A day without entries opens a new entry directly, so logging a single number stays quick.
@@ -524,3 +524,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-11-30 | M2 complete: import, export and restore checked on the phone; signing key and password backed up |
 | 2026-12-02 | Today shows the average calories of the last 7 logged days (today left out, a day logged as 0 counts) and the trend weight change with an arrow. Both use a fixed window of 7 until the M3 settings exist |
 | 2026-12-03 | Statistics screen: trend weight, smoothing and prediction (stepped or typed, 1 to 60), recent-weighting slider, averages, change in trend weight, weekly rate and projections. The settings are saved with DataStore |
+| 2026-12-03 | On Today, a card adds the day's first weigh-in or calorie entry; once the day has one, the whole card opens the list |

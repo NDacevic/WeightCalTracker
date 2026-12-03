@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -77,14 +75,15 @@ private fun WeightCard(
     val average = today?.averageGrams
     EntryCard(
         title = "Weight",
-        onClick = onAdd,
-        onClickLabel = "Add weigh-in",
+        // The first weigh-in of the day is added at once; after that the card opens the list.
+        onClick = if (average != null) onShowWeighIns else onAdd,
+        onClickLabel = if (average != null) "Show weigh-ins" else "Add weigh-in",
         modifier = Modifier.testTag("weight card"),
         summary = trend?.let { { TrendSummary(it) } },
     ) {
         if (average != null) {
             BigValue("${Formats.kg(average)} kg")
-            EntryCount(weighIns.size, "weigh-in", "weigh-ins", onShowWeighIns)
+            EntryCount(weighIns.size, "weigh-in", "weigh-ins")
         } else {
             NotLogged()
             val previous = lastWeighed?.averageGrams
@@ -108,15 +107,20 @@ private fun TrendSummary(trend: TrendChange) {
     }
 }
 
-/** How many entries make up the day's value. Opens the list of them. */
+/** How many entries make up the day's value. The chevron shows that the card opens them. */
 @Composable
-private fun EntryCount(count: Int, one: String, many: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(vertical = 8.dp)) {
+private fun EntryCount(count: Int, one: String, many: String) {
+    Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (count == 1) "1 $one" else "$count $many",
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
         )
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -130,14 +134,15 @@ private fun CaloriesCard(
     val total = today?.totalKcal
     EntryCard(
         title = "Calories",
-        onClick = onAdd,
-        onClickLabel = "Add entry",
+        // The first entry of the day is added at once; after that the card opens the list.
+        onClick = if (total != null) onShowDay else onAdd,
+        onClickLabel = if (total != null) "Show entries" else "Add entry",
         modifier = Modifier.testTag("calories card"),
         summary = average?.let { { Detail(Formats.averageKcal(it)) } },
     ) {
         if (total != null) {
             BigValue("$total kcal")
-            EntryCount(today.calories.size, "entry", "entries", onShowDay)
+            EntryCount(today.calories.size, "entry", "entries")
         } else {
             NotLogged()
             TapToLog()

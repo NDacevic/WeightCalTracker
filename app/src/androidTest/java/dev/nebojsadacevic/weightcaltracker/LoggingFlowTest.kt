@@ -405,4 +405,32 @@ class LoggingFlowTest {
         // Newer values are lighter, so weighting them more lowers the trend
         waitForText("90.1 kg")
     }
+
+    @Test
+    fun cardsAddTheFirstEntryAndThenOpenTheList() {
+        waitForText("Not logged today")
+
+        // Weight: an empty day goes straight to a new weigh-in, then the card opens the list
+        click(hasTestTag("weight card"))
+        waitForText("New weigh-in")
+        press("90")
+        save()
+        waitForText("1 weigh-in")
+        click(hasTestTag("weight card"))
+        waitForText("Today's weigh-ins")
+        waitForText("Add weigh-in")
+        app.onAllNodes(hasText("New weigh-in")).assertCountEquals(0)
+        click(hasContentDescription("Back"))
+
+        // Calories work the same way
+        click(hasTestTag("calories card"))
+        waitForText("New calorie entry")
+        press("500")
+        save()
+        waitForText("1 entry")
+        click(hasTestTag("calories card"))
+        waitForText("Today's calories")
+        waitForText("Add entry")
+        app.onAllNodes(hasText("New calorie entry")).assertCountEquals(0)
+    }
 }
