@@ -53,4 +53,27 @@ class MergeTest {
 
         assertEquals(listOf(300, 500), missingEntries(app, file).calorieEntries.map { it.kcal })
     }
+
+    private fun goal(target: Int, end: String? = null, id: Long = 0) = Goal(
+        id, GoalType.LOSE, day, end?.let(LocalDate::parse), target, 500,
+    )
+
+    @Test
+    fun goalsAlreadyPresentAreNotAddedAgain() {
+        val existing = listOf(goal(80_000, id = 7))
+        assertTrue(missingGoals(existing, listOf(goal(80_000, id = 1))).isEmpty())
+        assertEquals(listOf(goal(75_000, end = "2026-12-05")), missingGoals(existing, listOf(goal(75_000, end = "2026-12-05", id = 3))))
+    }
+
+    @Test
+    fun anActiveBackupGoalIsSkippedWhenTheAppHasOne() {
+        val existing = listOf(goal(80_000))
+        assertTrue(missingGoals(existing, listOf(goal(70_000))).isEmpty())
+        assertEquals(listOf(goal(70_000)), missingGoals(emptyList(), listOf(goal(70_000))))
+    }
+
+    @Test
+    fun onlyOneActiveGoalIsAddedFromABackup() {
+        assertEquals(listOf(goal(70_000)), missingGoals(emptyList(), listOf(goal(70_000), goal(60_000))))
+    }
 }

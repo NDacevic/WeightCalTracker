@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         val factory = viewModelFactory {
             initializer { LogViewModel(repository()) }
             initializer { EditorViewModel(repository()) }
-            initializer { DataViewModel(repository()) }
+            initializer { DataViewModel(repository(), (this[APPLICATION_KEY] as WeightCalApplication).goals) }
             initializer { GoalViewModel((this[APPLICATION_KEY] as WeightCalApplication).goals) }
             initializer { StatsViewModel((this[APPLICATION_KEY] as WeightCalApplication).settings) }
         }

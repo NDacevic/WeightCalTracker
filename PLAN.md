@@ -230,15 +230,16 @@ One ZIP file, exported and restored from Settings:
 
 | File | Contents |
 |---|---|
-| `format.csv` | Marks the file as a backup and gives the format version (1) |
+| `format.csv` | Marks the file as a backup and gives the format version (2) |
 | `weigh_ins.csv` | date and time, weight in grams, expression, body fat in tenths, note |
 | `calorie_entries.csv` | date, kcal, expression, meal note |
+| `goals.csv` | type, start and end date, target, planned rate, range (version 2) |
 
-- Goals are added with M4, with a higher format version that still reads version 1.
+- Goals came with M4 as format version 2, which still reads version 1 (a version 1 backup has no goals).
 - A damaged or unknown file restores nothing.
 - Restoring asks each time whether to **merge** or **replace**:
   - *Merge* adds the entries the app does not have. A weigh-in counts as present if there is one at the same date and time; a calorie entry has to be identical, so one edited since the backup is added again.
-  - *Replace* removes everything in the app first.
+  - *Replace* removes everything in the app first, goals included.
 - Imports and restores can be undone from the message that follows.
 
 ### 7.3 Keeping data safe
@@ -266,7 +267,7 @@ The data only exists on the phone, so:
 
 Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
-Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Settings (data only; goals are not in backups yet).
+Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Settings (data only).
 
 ### 8.2 UX priorities **(proposed)**
 
@@ -358,7 +359,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 ## 9. Technical design
 
 ### 9.1 Current project state
-Logging (M1) and import and backup (M2) work; statistics (M3) work, and Today's trend follows the smoothing setting; goals are set on the Goal screen, with progress on Today. Backups do not include goals yet.
+Logging (M1) and import and backup (M2) work; statistics (M3) work, and Today's trend follows the smoothing setting; goals are set on the Goal screen, with progress on Today.
 
 | Item | Value |
 |---|---|
@@ -487,11 +488,11 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Settings saved with DataStore
   - [x] Statistics screen with the controls and results
   - [x] Today's trend uses the settings
-- [ ] **M4 – Goals:** set intention, compare progress
+- [x] **M4 – Goals:** set intention, compare progress
   - [x] Goal model and comparison (6.2)
   - [x] Goals in the database (version 3)
   - [x] Goal screen and Today card
-  - [ ] Goals in the backup (format version 2)
+  - [x] Goals in the backup (format version 2)
 - [ ] **M5 – Charts**
 - [ ] **M6 – Extras:** picked from 3.2
 - [ ] **Calculators** (8.4): when to build it is not decided
@@ -531,3 +532,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-03 | On Today, a card adds the day's first weigh-in or calorie entry; once the day has one, the whole card opens the list |
 | 2026-12-03 | M3 complete: Today's trend moves over as many weighed days as the smoothing setting, and uses the recent weighting. The calorie average on Today stays at 7 days |
 | 2026-12-03 | M4 under way: goals (lose, maintain, gain) are set on a new Goal tab, with progress against the plan, estimated dates and earlier goals; Today shows a goal card. Database version 3 |
+| 2026-12-03 | M4 complete: backups include goals (format version 2, version 1 still restores). Merging adds missing goals, replacing swaps them, and undo restores the old ones |

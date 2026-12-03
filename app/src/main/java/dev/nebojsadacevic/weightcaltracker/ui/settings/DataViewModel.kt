@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.data.BackupException
+import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.LibraFile
 import dev.nebojsadacevic.weightcaltracker.data.LibraImport
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
@@ -54,6 +55,7 @@ data class DataState(
 /** Import, export and restore. Every change to the entries can be undone. */
 class DataViewModel(
     private val repository: LogRepository,
+    private val goalRepository: GoalRepository,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val background: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -120,7 +122,13 @@ class DataViewModel(
     fun replace() {
         val dialog = mutableState.value.dialog as? DataDialog.Restore ?: return
         work("The backup was not restored") {
-            val undo = repository.replaceAll(dialog.backup)
+            val goalsBefore = goalRepository.allGoals()
+            val entriesUndo = repository.replaceAll(dialog.backup)
+            goalRepository.replaceAll(dialog.backup.goals)
+            val undo: suspend () -> Unit = {
+                entriesUndo()
+                goalRepository.replaceAll(goalsBefore)
+            }
             messageChannel.send(UndoMessage("Restored ${describe(dialog.backup)}", undo))
             null
         }
@@ -136,14 +144,20 @@ class DataViewModel(
         // Compared again, in case the entries changed while the question was open.
         val additions = missingEntries(current(), data)
         if (!additions.isEmpty) {
-            val undo = repository.add(additions)
+            val goalsBefore = goalRepository.allGoals()
+            val entriesUndo = repository.add(additions)
+            if (additions.goals.isNotEmpty()) goalRepository.replaceAll(goalsBefore + additions.goals)
+            val undo: suspend () -> Unit = {
+                entriesUndo()
+                goalRepository.replaceAll(goalsBefore)
+            }
             messageChannel.send(UndoMessage("$verb ${describe(additions)}", undo))
         }
         null
     }
 
     private suspend fun current() =
-        LogData(repository.allWeighIns(), repository.allCalorieEntries())
+        LogData(repository.allWeighIns(), repository.allCalorieEntries(), goalRepository.allGoals())
 
     /** Runs one task at a time, showing the dialog it returns or why it failed. */
     private fun work(failure: String, task: suspend () -> DataDialog?) {
@@ -164,14 +178,17 @@ class DataViewModel(
     }
 }
 
-/** For example "3 weigh-ins and 1 calorie entry". */
+/** For example "3 weigh-ins and 1 calorie entry", or "3 weigh-ins, 1 calorie entry and 2 goals". */
 fun describe(data: LogData): String {
-    val weighIns = count(data.weighIns.size, "weigh-in", "weigh-ins")
-    val calories = count(data.calorieEntries.size, "calorie entry", "calorie entries")
-    return when {
-        data.calorieEntries.isEmpty() -> weighIns
-        data.weighIns.isEmpty() -> calories
-        else -> "$weighIns and $calories"
+    val parts = buildList {
+        if (data.weighIns.isNotEmpty()) add(count(data.weighIns.size, "weigh-in", "weigh-ins"))
+        if (data.calorieEntries.isNotEmpty()) add(count(data.calorieEntries.size, "calorie entry", "calorie entries"))
+        if (data.goals.isNotEmpty()) add(count(data.goals.size, "goal", "goals"))
+    }
+    return when (parts.size) {
+        0 -> count(0, "weigh-in", "weigh-ins")
+        1 -> parts[0]
+        else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
     }
 }
 

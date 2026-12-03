@@ -2,11 +2,15 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.settings.describe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +31,7 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataViewModelTest {
     private val repository = FakeRepository()
+    private val goals = FakeGoalRepository()
     private val dispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: DataViewModel
 
@@ -37,7 +42,7 @@ class DataViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = DataViewModel(repository, { ZoneOffset.UTC }, dispatcher)
+        viewModel = DataViewModel(repository, goals, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
@@ -156,4 +161,38 @@ class DataViewModelTest {
             listOf(WeighIn(measuredAt = LocalDateTime.parse("2026-11-29T07:00"), grams = grams))
         )
     )
+
+    private fun backupWithGoal(target: Int): ByteArray = dev.nebojsadacevic.weightcaltracker.data.Backup.write(
+        LogData(
+            weighIns = listOf(WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = 95_000)),
+            goals = listOf(Goal(type = GoalType.LOSE, startDate = java.time.LocalDate.parse("2026-11-30"), targetGrams = target, weeklyRateGrams = 500)),
+        ),
+    )
+
+    @Test
+    fun replacingRestoresGoalsAndUndoBringsTheOldOnesBack() = runTest {
+        goals.setGoal(Goal(type = GoalType.GAIN, startDate = java.time.LocalDate.parse("2026-10-01"), targetGrams = 99_000, weeklyRateGrams = 300), java.time.LocalDate.parse("2026-10-01"))
+        viewModel.openBackup { backupWithGoal(80_000) }
+        val message = async { viewModel.messages.first() }
+        viewModel.replace()
+        assertEquals(listOf(80_000), goals.allGoals().map { it.targetGrams })
+        message.await().undo()
+        assertEquals(listOf(99_000), goals.allGoals().map { it.targetGrams })
+    }
+
+    @Test
+    fun mergingAddsTheBackupGoalToAnAppWithoutOne() = runTest {
+        viewModel.openBackup { backupWithGoal(80_000) }
+        viewModel.merge()
+        assertEquals(listOf(80_000), goals.allGoals().map { it.targetGrams })
+    }
+
+    @Test
+    fun describeNamesGoals() {
+        assertEquals("1 weigh-in, 2 calorie entries and 1 goal", describe(LogData(
+            listOf(WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = 1)),
+            listOf(CalorieEntry(date = java.time.LocalDate.parse("2026-11-30"), kcal = 1, expression = "1"), CalorieEntry(date = java.time.LocalDate.parse("2026-11-30"), kcal = 2, expression = "2")),
+            listOf(Goal(type = GoalType.LOSE, startDate = java.time.LocalDate.parse("2026-11-30"), targetGrams = 1, weeklyRateGrams = 1)),
+        )))
+    }
 }

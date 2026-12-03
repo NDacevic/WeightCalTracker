@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import java.io.ByteArrayInputStream
@@ -21,14 +23,19 @@ class BackupException(message: String) : Exception(message)
  * Anything added to the format later needs a higher [VERSION].
  */
 object Backup {
-    private const val VERSION = 1
+    /** Version 1 has no goals; it can still be read. */
+    private const val VERSION = 2
     private const val FORMAT_FILE = "format.csv"
     private const val WEIGHT_FILE = "weigh_ins.csv"
     private const val CALORIE_FILE = "calorie_entries.csv"
+    private const val GOAL_FILE = "goals.csv"
     private const val APP = "WeightCalTracker backup"
     private val WEIGHT_COLUMNS =
         listOf("measured_at", "weight_grams", "expression", "body_fat_tenths", "note")
     private val CALORIE_COLUMNS = listOf("date", "kcal", "expression", "note")
+    private val GOAL_COLUMNS = listOf(
+        "type", "start_date", "end_date", "target_grams", "weekly_rate_grams", "range_grams",
+    )
 
     /** Far more than a lifetime of entries needs. */
     private const val MAX_FILE_BYTES = 20_000_000
@@ -47,6 +54,16 @@ object Backup {
         val calories = data.calorieEntries.sortedWith(compareBy({ it.date }, { it.id })).map {
             listOf(it.date.toString(), it.kcal.toString(), it.expression, it.note.orEmpty())
         }
+        val goals = data.goals.sortedWith(compareBy({ it.startDate }, { it.id })).map {
+            listOf(
+                it.type.name,
+                it.startDate.toString(),
+                it.endDate?.toString().orEmpty(),
+                it.targetGrams.toString(),
+                it.weeklyRateGrams.toString(),
+                it.rangeGrams.toString(),
+            )
+        }
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             fun add(name: String, rows: List<List<String>>) {
@@ -57,6 +74,7 @@ object Backup {
             add(FORMAT_FILE, listOf(listOf(APP, VERSION.toString())))
             add(WEIGHT_FILE, listOf(WEIGHT_COLUMNS) + weighIns)
             add(CALORIE_FILE, listOf(CALORIE_COLUMNS) + calories)
+            add(GOAL_FILE, listOf(GOAL_COLUMNS) + goals)
         }
         return bytes.toByteArray()
     }
@@ -64,7 +82,7 @@ object Backup {
     /** @throws BackupException if this is not a complete backup that this version understands. */
     fun read(bytes: ByteArray): LogData {
         val files = unzip(bytes)
-        checkFormat(files[FORMAT_FILE])
+        val version = checkFormat(files[FORMAT_FILE])
         val weighIns = rows(files, WEIGHT_FILE, WEIGHT_COLUMNS) { row ->
             WeighIn(
                 measuredAt = LocalDateTime.parse(row[0]),
@@ -82,7 +100,22 @@ object Backup {
                 note = row[3].ifEmpty { null },
             )
         }
-        return LogData(weighIns, calories)
+        // Backups from before goals existed (version 1) have none.
+        val goals = if (version < 2) {
+            emptyList()
+        } else {
+            rows(files, GOAL_FILE, GOAL_COLUMNS) { row ->
+                Goal(
+                    type = GoalType.valueOf(row[0]),
+                    startDate = LocalDate.parse(row[1]),
+                    endDate = row[2].ifEmpty { null }?.let(LocalDate::parse),
+                    targetGrams = row[3].toInt(),
+                    weeklyRateGrams = row[4].toInt(),
+                    rangeGrams = row[5].toInt(),
+                )
+            }
+        }
+        return LogData(weighIns, calories, goals)
     }
 
     private fun unzip(bytes: ByteArray): Map<String, String> = try {
@@ -102,15 +135,16 @@ object Backup {
         throw BackupException("The file is damaged: ${e.message}")
     }
 
-    private fun checkFormat(text: String?) {
+    private fun checkFormat(text: String?): Int {
         val row = text?.let { runCatching { Csv.read(it) }.getOrNull() }?.firstOrNull()
         if (row == null || row.firstOrNull() != APP) {
             throw BackupException("This is not a WeightCalTracker backup.")
         }
         val version = row.getOrNull(1)?.toIntOrNull()
-        if (version != VERSION) {
+        if (version == null || version !in 1..VERSION) {
             throw BackupException("This backup was made by a different version of the app.")
         }
+        return version
     }
 
     private fun <T> rows(

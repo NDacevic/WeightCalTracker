@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import org.junit.Assert.assertEquals
@@ -50,6 +52,35 @@ class BackupTest {
     }
 
     @Test
+    fun goalsSurviveABackup() {
+        val data = LogData(
+            goals = listOf(
+                Goal(type = GoalType.LOSE, startDate = day, endDate = day.plusDays(20), targetGrams = 80_000, weeklyRateGrams = 500),
+                Goal(type = GoalType.MAINTAIN, startDate = day.plusDays(20), targetGrams = 85_000, rangeGrams = 1_500),
+            ),
+        )
+        assertEquals(data, Backup.read(Backup.write(data)))
+    }
+
+    @Test
+    fun aBackupFromBeforeGoalsStillReads() {
+        val format = "format.csv" to "WeightCalTracker backup,1\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n2026-11-30T07:00,95000,,,\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        val read = Backup.read(zip(format, weights, calories))
+        assertEquals(listOf(95_000), read.weighIns.map { it.grams })
+        assertEquals(emptyList<Goal>(), read.goals)
+    }
+
+    @Test
+    fun aVersionTwoBackupNeedsItsGoalsFile() {
+        val format = "format.csv" to "WeightCalTracker backup,2\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        assertThrows(BackupException::class.java) { Backup.read(zip(format, weights, calories)) }
+    }
+
+    @Test
     fun anEmptyBackupIsValid() {
         assertEquals(LogData(), Backup.read(Backup.write(LogData())))
     }
@@ -73,7 +104,7 @@ class BackupTest {
         listOf(
             "not a zip".toByteArray(),
             zip("other.txt" to "hello"),
-            zip("format.csv" to "WeightCalTracker backup,2\r\n", weights, calories),
+            zip("format.csv" to "WeightCalTracker backup,3\r\n", weights, calories),
             zip(format, weights),
             zip(format, weights, badRow),
         ).forEach { bytes ->

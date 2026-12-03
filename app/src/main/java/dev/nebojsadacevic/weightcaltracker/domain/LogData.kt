@@ -6,8 +6,9 @@ import java.time.LocalDate
 data class LogData(
     val weighIns: List<WeighIn> = emptyList(),
     val calorieEntries: List<CalorieEntry> = emptyList(),
+    val goals: List<Goal> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = weighIns.isEmpty() && calorieEntries.isEmpty()
+    val isEmpty: Boolean get() = weighIns.isEmpty() && calorieEntries.isEmpty() && goals.isEmpty()
 
     private val dates: List<LocalDate>
         get() = weighIns.map { it.measuredAt.toLocalDate() } + calorieEntries.map { it.date }
@@ -33,7 +34,31 @@ fun missingEntries(existing: LogData, incoming: LogData): LogData {
     val calories = unmatched(existing.calorieEntries, incoming.calorieEntries) {
         it.copy(id = 0)
     }.remainingIncoming
-    return LogData(weighIns.map { it.copy(id = 0) }, calories.map { it.copy(id = 0) })
+    return LogData(
+        weighIns.map { it.copy(id = 0) },
+        calories.map { it.copy(id = 0) },
+        missingGoals(existing.goals, incoming.goals),
+    )
+}
+
+/**
+ * The goals of [incoming] that [existing] does not have, ready to be added. A goal
+ * counts as present if all its values are the same. An active goal is only added
+ * when the app has no active goal, since there can be only one.
+ */
+fun missingGoals(existing: List<Goal>, incoming: List<Goal>): List<Goal> {
+    val present = existing.map { it.copy(id = 0) }.toMutableList()
+    var hasActive = existing.any { it.active }
+    val added = mutableListOf<Goal>()
+    for (goal in incoming) {
+        if (present.remove(goal.copy(id = 0))) continue
+        if (goal.active) {
+            if (hasActive) continue
+            hasActive = true
+        }
+        added += goal.copy(id = 0)
+    }
+    return added
 }
 
 private class Unmatched<T>(val remainingExisting: List<T>, val remainingIncoming: List<T>)
