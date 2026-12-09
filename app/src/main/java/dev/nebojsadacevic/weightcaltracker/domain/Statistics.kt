@@ -26,6 +26,47 @@ fun calorieAverage(days: List<DaySummary>, today: LocalDate, window: Int = DEFAU
 }
 
 /**
+ * The average over the last [window] logged days with today as the newest, or null
+ * while today has no calories. Today's total counts as it stands, so the number
+ * moves with every entry.
+ */
+fun calorieAverageWithToday(days: List<DaySummary>, today: LocalDate, window: Int = DEFAULT_WINDOW): CalorieAverage? {
+    val todayKcal = days.firstOrNull { it.date == today }?.totalKcal ?: return null
+    val totals = listOf(todayKcal) + earlierTotals(days, today, window - 1)
+    return CalorieAverage(totals.average().roundToInt(), totals.size)
+}
+
+/**
+ * What to eat today for the average over the last [window] logged days, with today
+ * as the newest, to land on the daily target.
+ *
+ * [neededKcal] is the target times the days in the average, less the earlier days.
+ * It is not limited upwards. Below zero it is [alreadyOver]: even eating nothing
+ * leaves the average above the target, and [neededKcal] is then 0.
+ */
+data class CalorieNeed(
+    val targetKcal: Int,
+    val neededKcal: Int,
+    /** Calories logged today so far. */
+    val eatenKcal: Int,
+    val alreadyOver: Boolean,
+) {
+    /** What is left of [neededKcal] after what is logged; zero once it is reached. */
+    val leftKcal: Int get() = (neededKcal - eatenKcal).coerceAtLeast(0)
+}
+
+fun calorieNeed(days: List<DaySummary>, today: LocalDate, targetKcal: Int, window: Int = DEFAULT_WINDOW): CalorieNeed {
+    val earlier = earlierTotals(days, today, window - 1)
+    val needed = targetKcal * (earlier.size + 1) - earlier.sum()
+    val eaten = days.firstOrNull { it.date == today }?.totalKcal ?: 0
+    return CalorieNeed(targetKcal, needed.coerceAtLeast(0), eaten, alreadyOver = needed < 0)
+}
+
+/** The totals of the newest [count] logged days before [today]. [days] is newest first. */
+private fun earlierTotals(days: List<DaySummary>, today: LocalDate, count: Int): List<Int> =
+    days.filter { it.date < today }.mapNotNull { it.totalKcal }.take(count)
+
+/**
  * How the trend weight moved: [grams] is positive when the weight is going up.
  * [values] is how many logged days the comparison reaches back over.
  */

@@ -43,6 +43,71 @@ class StatisticsTest {
     }
 
     @Test
+    fun averageWithTodayCountsTodayAsTheNewestDay() {
+        val days = listOf(kcalDay("2026-12-10", 1000), kcalDay("2026-12-09", 2000), kcalDay("2026-12-08", 3000))
+        assertEquals(CalorieAverage(2000, 3), calorieAverageWithToday(days, today))
+    }
+
+    @Test
+    fun averageWithTodayKeepsTheWindowAtSevenDays() {
+        val earlier = (1..8).map { kcalDay("2026-12-%02d".format(10 - it), 2000) }
+        val days = listOf(kcalDay("2026-12-10", 700)) + earlier
+        // Today plus the six days before it.
+        assertEquals(CalorieAverage(1814, 7), calorieAverageWithToday(days, today))
+    }
+
+    @Test
+    fun averageWithTodayNeedsCaloriesToday() {
+        assertNull(calorieAverageWithToday(listOf(kcalDay("2026-12-09", 2000)), today))
+    }
+
+    @Test
+    fun needIsTheTargetTotalLessTheEarlierDays() {
+        val days = listOf(kcalDay("2026-12-09", 1800), kcalDay("2026-12-08", 2000))
+        // Three days at 2000 is 6000, and 3800 is already eaten.
+        assertEquals(CalorieNeed(2000, 2200, 0, alreadyOver = false), calorieNeed(days, today, 2000))
+    }
+
+    @Test
+    fun needUsesAtMostSixEarlierDays() {
+        val earlier = (1..8).map { kcalDay("2026-12-%02d".format(10 - it), 1000) }
+        // Seven days at 2000 is 14000, less six days at 1000.
+        assertEquals(8000, calorieNeed(earlier, today, 2000).neededKcal)
+    }
+
+    @Test
+    fun needWithoutEarlierDaysIsTheTarget() {
+        assertEquals(2000, calorieNeed(emptyList(), today, 2000).neededKcal)
+    }
+
+    @Test
+    fun needLeftShrinksAsTodayIsLogged() {
+        val days = listOf(kcalDay("2026-12-10", 500, 400), kcalDay("2026-12-09", 1800))
+        val need = calorieNeed(days, today, 2000)
+        assertEquals(2200, need.neededKcal)
+        assertEquals(900, need.eatenKcal)
+        assertEquals(1300, need.leftKcal)
+    }
+
+    @Test
+    fun needLeftIsZeroOnceReached() {
+        val days = listOf(kcalDay("2026-12-10", 2500), kcalDay("2026-12-09", 1800))
+        assertEquals(0, calorieNeed(days, today, 2000).leftKcal)
+    }
+
+    @Test
+    fun needIsZeroAndFlaggedWhenEarlierDaysAreAlreadyOverTheTarget() {
+        val days = listOf(kcalDay("2026-12-09", 5000))
+        assertEquals(CalorieNeed(2000, 0, 0, alreadyOver = true), calorieNeed(days, today, 2000))
+    }
+
+    @Test
+    fun needAllowsExtremeAmounts() {
+        val days = (1..6).map { kcalDay("2026-12-%02d".format(10 - it), 500) }
+        assertEquals(11000, calorieNeed(days, today, 2000).neededKcal)
+    }
+
+    @Test
     fun todayIsLeftOut() {
         val days = listOf(kcalDay("2026-12-10", 300), kcalDay("2026-12-09", 2000))
         assertEquals(CalorieAverage(2000, 1), calorieAverage(days, today))

@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
@@ -74,6 +75,20 @@ object Formats {
     fun averageKcal(average: CalorieAverage): String {
         val days = if (average.days == 1) "1 day" else "${average.days} days"
         return "Avg. ${average.kcal} kcal ($days)"
+    }
+
+    /** The average with today in it, such as "Avg. incl. today 1850 kcal (7 days)". */
+    fun averageKcalWithToday(average: CalorieAverage): String {
+        val days = if (average.days == 1) "1 day" else "${average.days} days"
+        return "Avg. incl. today ${average.kcal} kcal ($days)"
+    }
+
+    /** What to eat today to reach the target average, and what is left of it. */
+    fun calorieNeed(need: CalorieNeed): String = when {
+        need.alreadyOver -> "Over the ${need.targetKcal} kcal average even with nothing more today"
+        need.eatenKcal == 0 -> "To average ${need.targetKcal}: eat ${need.neededKcal} kcal today"
+        need.leftKcal == 0 -> "To average ${need.targetKcal}: ${need.neededKcal} kcal reached"
+        else -> "To average ${need.targetKcal}: eat ${need.neededKcal} kcal today (${need.leftKcal} left)"
     }
 
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */

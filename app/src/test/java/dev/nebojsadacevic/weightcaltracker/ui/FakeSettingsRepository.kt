@@ -10,6 +10,13 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
     private val current = MutableStateFlow(initial)
     override val settings: Flow<StatSettings> = current
 
+    private val target = MutableStateFlow<Int?>(null)
+    override val calorieTarget: Flow<Int?> = target
+
+    override suspend fun setCalorieTarget(value: Int?) {
+        target.value = value
+    }
+
     override suspend fun setSmoothing(value: Int) {
         current.value = current.value.copy(smoothing = value)
     }

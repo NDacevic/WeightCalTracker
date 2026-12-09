@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,6 +26,32 @@ class FormatsTest {
         assertEquals("Avg. 1850 kcal (7 days)", Formats.averageKcal(CalorieAverage(1850, 7)))
         assertEquals("Avg. 0 kcal (3 days)", Formats.averageKcal(CalorieAverage(0, 3)))
         assertEquals("Avg. 900 kcal (1 day)", Formats.averageKcal(CalorieAverage(900, 1)))
+    }
+
+    @Test
+    fun averageWithTodayIsLabelled() {
+        assertEquals("Avg. incl. today 1850 kcal (7 days)", Formats.averageKcalWithToday(CalorieAverage(1850, 7)))
+        assertEquals("Avg. incl. today 900 kcal (1 day)", Formats.averageKcalWithToday(CalorieAverage(900, 1)))
+    }
+
+    @Test
+    fun calorieNeedSaysWhatToEatAndWhatIsLeft() {
+        assertEquals(
+            "To average 2000: eat 2600 kcal today",
+            Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)),
+        )
+        assertEquals(
+            "To average 2000: eat 2600 kcal today (1400 left)",
+            Formats.calorieNeed(CalorieNeed(2000, 2600, 1200, false)),
+        )
+        assertEquals(
+            "To average 2000: 2600 kcal reached",
+            Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)),
+        )
+        assertEquals(
+            "Over the 2000 kcal average even with nothing more today",
+            Formats.calorieNeed(CalorieNeed(2000, 0, 0, true)),
+        )
     }
 
     @Test

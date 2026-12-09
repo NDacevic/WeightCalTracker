@@ -82,4 +82,21 @@ class SettingsRepositoryTest {
         repository.setSmoothing(12)
         assertEquals(StatSettings(12, 14, 40), repository.settings.first())
     }
+
+    @Test
+    fun calorieTargetStartsEmptyAndIsRememberedUntilCleared() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        assertEquals(null, repository.calorieTarget.first())
+        repository.setCalorieTarget(2000)
+        assertEquals(2000, repository.calorieTarget.first())
+        repository.setCalorieTarget(null)
+        assertEquals(null, repository.calorieTarget.first())
+    }
+
+    @Test
+    fun calorieTargetOutOfRangeIsBroughtIntoRange() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        repository.setCalorieTarget(99_999)
+        assertEquals(20_000, repository.calorieTarget.first())
+    }
 }

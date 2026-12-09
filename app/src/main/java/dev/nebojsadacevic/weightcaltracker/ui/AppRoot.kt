@@ -156,6 +156,7 @@ private fun MainScreens(
     val data by dataViewModel.state.collectAsStateWithLifecycle()
     val settings by statsViewModel.settings.collectAsStateWithLifecycle()
     val goals by goalViewModel.goals.collectAsStateWithLifecycle()
+    val calorieTarget by statsViewModel.calorieTarget.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -228,10 +229,11 @@ private fun MainScreens(
                     settings = settings,
                     goals = goals,
                     onShowGoal = { navigateToTab(navigation, Destination.GOAL) },
+                    calorieTarget = calorieTarget,
                 )
             }
             composable(SETTINGS_ROUTE) {
-                SettingsScreen(data, dataViewModel)
+                SettingsScreen(data, dataViewModel, calorieTarget, statsViewModel::setCalorieTarget)
             }
             composable(WEIGH_INS_ROUTE) {
                 WeighInsScreen(

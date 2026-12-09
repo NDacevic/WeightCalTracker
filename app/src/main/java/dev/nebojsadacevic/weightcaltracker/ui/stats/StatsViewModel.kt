@@ -15,6 +15,14 @@ class StatsViewModel(private val repository: SettingsRepository) : ViewModel() {
     val settings: StateFlow<StatSettings?> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The daily calorie target; null while none is set (or not yet read). */
+    val calorieTarget: StateFlow<Int?> = repository.calorieTarget
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setCalorieTarget(value: Int?) {
+        viewModelScope.launch { repository.setCalorieTarget(value) }
+    }
+
     fun setSmoothing(value: Int) {
         viewModelScope.launch { repository.setSmoothing(value) }
     }

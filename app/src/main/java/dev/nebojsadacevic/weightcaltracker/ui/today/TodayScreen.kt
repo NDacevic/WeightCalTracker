@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
+import dev.nebojsadacevic.weightcaltracker.domain.calorieAverageWithToday
+import dev.nebojsadacevic.weightcaltracker.domain.calorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
@@ -50,6 +53,8 @@ fun TodayScreen(
     /** Every goal; null while they are being read. */
     goals: List<Goal>?,
     onShowGoal: () -> Unit,
+    /** The daily calorie target from Settings; null when none is set. */
+    calorieTarget: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
@@ -60,6 +65,10 @@ fun TodayScreen(
         settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
     val average = remember(days, state.today) { calorieAverage(days, state.today) }
+    val averageWithToday = remember(days, state.today) { calorieAverageWithToday(days, state.today) }
+    val need = remember(days, state.today, calorieTarget) {
+        calorieTarget?.let { calorieNeed(days, state.today, it) }
+    }
     val progress = remember(days, state.today, settings, goals) {
         val goal = goals?.firstOrNull { it.active }
         if (goal == null || settings == null) null else goalProgress(goal, days, state.today, settings)
@@ -74,7 +83,7 @@ fun TodayScreen(
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
         WeightCard(today, lastWeighed, trend, state, onAddWeight, onShowWeighIns)
-        CaloriesCard(today, average, onAddCalories, onShowCalories)
+        CaloriesCard(today, average, averageWithToday, need, onAddCalories, onShowCalories)
         if (progress != null) GoalCard(progress, onShowGoal)
     }
 }
@@ -145,6 +154,8 @@ private fun EntryCount(count: Int, one: String, many: String) {
 private fun CaloriesCard(
     today: DaySummary?,
     average: CalorieAverage?,
+    averageWithToday: CalorieAverage?,
+    need: CalorieNeed?,
     onAdd: () -> Unit,
     onShowDay: () -> Unit,
 ) {
@@ -163,6 +174,10 @@ private fun CaloriesCard(
         } else {
             NotLogged()
             TapToLog()
+        }
+        averageWithToday?.let { Detail(Formats.averageKcalWithToday(it), Modifier.padding(top = 8.dp)) }
+        need?.let {
+            Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need").padding(top = 4.dp))
         }
     }
 }
