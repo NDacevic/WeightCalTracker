@@ -85,10 +85,10 @@ object Formats {
 
     /** What to eat today to reach the target average, and what is left of it. */
     fun calorieNeed(need: CalorieNeed): String = when {
-        need.alreadyOver -> "Over the ${need.targetKcal} average even at 0 today"
-        need.eatenKcal == 0 -> "Eat ${need.neededKcal} kcal today"
-        need.leftKcal == 0 -> "${need.neededKcal} kcal reached"
-        else -> "Eat ${need.neededKcal} kcal today (${need.leftKcal} left)"
+        need.alreadyOver -> "Over target"
+        need.eatenKcal == 0 -> "Eat ${need.neededKcal}"
+        need.leftKcal == 0 -> "${need.neededKcal} reached"
+        else -> "Eat ${need.neededKcal} \u00b7 ${need.leftKcal} left"
     }
 
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */

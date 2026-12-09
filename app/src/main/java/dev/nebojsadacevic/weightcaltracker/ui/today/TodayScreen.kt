@@ -168,15 +168,30 @@ private fun CaloriesCard(
         modifier = Modifier.testTag("calories card"),
         summary = Formats.averageKcal(average, averageWithToday)?.let { { Detail(it) } },
     ) {
+        // What to eat is on the same line as the entry count, or as "Tap to log".
+        val toEat: @Composable () -> Unit = {
+            need?.let { Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need")) }
+        }
         if (total != null) {
             BigValue("$total kcal")
-            EntryCount(today.calories.size, "entry", "entries")
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                EntryCount(today.calories.size, "entry", "entries")
+                toEat()
+            }
         } else {
             NotLogged()
-            TapToLog()
-        }
-        need?.let {
-            Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need").padding(top = 8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TapToLog()
+                toEat()
+            }
         }
     }
 }

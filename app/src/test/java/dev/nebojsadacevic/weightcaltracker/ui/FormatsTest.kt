@@ -33,16 +33,10 @@ class FormatsTest {
 
     @Test
     fun calorieNeedSaysWhatToEatAndWhatIsLeft() {
-        assertEquals("Eat 2600 kcal today", Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)))
-        assertEquals(
-            "Eat 2600 kcal today (1400 left)",
-            Formats.calorieNeed(CalorieNeed(2000, 2600, 1200, false)),
-        )
-        assertEquals("2600 kcal reached", Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)))
-        assertEquals(
-            "Over the 2000 average even at 0 today",
-            Formats.calorieNeed(CalorieNeed(2000, 0, 0, true)),
-        )
+        assertEquals("Eat 2600", Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)))
+        assertEquals("Eat 2600 \u00b7 1400 left", Formats.calorieNeed(CalorieNeed(2000, 2600, 1200, false)))
+        assertEquals("2600 reached", Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)))
+        assertEquals("Over target", Formats.calorieNeed(CalorieNeed(2000, 0, 0, true)))
     }
 
     @Test
