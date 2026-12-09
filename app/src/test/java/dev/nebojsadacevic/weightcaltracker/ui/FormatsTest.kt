@@ -22,34 +22,25 @@ class FormatsTest {
     }
 
     @Test
-    fun calorieAverageIsShort() {
-        assertEquals("Avg. 1850 kcal (7 days)", Formats.averageKcal(CalorieAverage(1850, 7)))
-        assertEquals("Avg. 0 kcal (3 days)", Formats.averageKcal(CalorieAverage(0, 3)))
-        assertEquals("Avg. 900 kcal (1 day)", Formats.averageKcal(CalorieAverage(900, 1)))
-    }
-
-    @Test
-    fun averageWithTodayIsLabelled() {
-        assertEquals("Avg. incl. today 1850 kcal (7 days)", Formats.averageKcalWithToday(CalorieAverage(1850, 7)))
-        assertEquals("Avg. incl. today 900 kcal (1 day)", Formats.averageKcalWithToday(CalorieAverage(900, 1)))
+    fun calorieAveragesShowBeforeAndWithToday() {
+        val earlier = CalorieAverage(1850, 7)
+        val withToday = CalorieAverage(1900, 7)
+        assertEquals("Avg 1850 \u2192 1900", Formats.averageKcal(earlier, withToday))
+        assertEquals("Avg 1850", Formats.averageKcal(earlier, null))
+        assertEquals("Avg 1900 incl. today", Formats.averageKcal(null, withToday))
+        assertEquals(null, Formats.averageKcal(null, null))
     }
 
     @Test
     fun calorieNeedSaysWhatToEatAndWhatIsLeft() {
+        assertEquals("Eat 2600 kcal today", Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)))
         assertEquals(
-            "To average 2000: eat 2600 kcal today",
-            Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)),
-        )
-        assertEquals(
-            "To average 2000: eat 2600 kcal today (1400 left)",
+            "Eat 2600 kcal today (1400 left)",
             Formats.calorieNeed(CalorieNeed(2000, 2600, 1200, false)),
         )
+        assertEquals("2600 kcal reached", Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)))
         assertEquals(
-            "To average 2000: 2600 kcal reached",
-            Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)),
-        )
-        assertEquals(
-            "Over the 2000 kcal average even with nothing more today",
+            "Over the 2000 average even at 0 today",
             Formats.calorieNeed(CalorieNeed(2000, 0, 0, true)),
         )
     }

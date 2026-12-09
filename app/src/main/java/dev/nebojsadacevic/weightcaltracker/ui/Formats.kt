@@ -72,23 +72,23 @@ object Formats {
     /** A day and month, such as "28 Nov". */
     fun shortDate(date: LocalDate): String = date.format(shortDate)
 
-    fun averageKcal(average: CalorieAverage): String {
-        val days = if (average.days == 1) "1 day" else "${average.days} days"
-        return "Avg. ${average.kcal} kcal ($days)"
-    }
-
-    /** The average with today in it, such as "Avg. incl. today 1850 kcal (7 days)". */
-    fun averageKcalWithToday(average: CalorieAverage): String {
-        val days = if (average.days == 1) "1 day" else "${average.days} days"
-        return "Avg. incl. today ${average.kcal} kcal ($days)"
+    /**
+     * The calorie averages for the title line: "Avg 1850 \u2192 1900", the average of the
+     * earlier days and then with today. Only one of them is shown when the other is missing.
+     */
+    fun averageKcal(average: CalorieAverage?, withToday: CalorieAverage?): String? = when {
+        average != null && withToday != null -> "Avg ${average.kcal} \u2192 ${withToday.kcal}"
+        average != null -> "Avg ${average.kcal}"
+        withToday != null -> "Avg ${withToday.kcal} incl. today"
+        else -> null
     }
 
     /** What to eat today to reach the target average, and what is left of it. */
     fun calorieNeed(need: CalorieNeed): String = when {
-        need.alreadyOver -> "Over the ${need.targetKcal} kcal average even with nothing more today"
-        need.eatenKcal == 0 -> "To average ${need.targetKcal}: eat ${need.neededKcal} kcal today"
-        need.leftKcal == 0 -> "To average ${need.targetKcal}: ${need.neededKcal} kcal reached"
-        else -> "To average ${need.targetKcal}: eat ${need.neededKcal} kcal today (${need.leftKcal} left)"
+        need.alreadyOver -> "Over the ${need.targetKcal} average even at 0 today"
+        need.eatenKcal == 0 -> "Eat ${need.neededKcal} kcal today"
+        need.leftKcal == 0 -> "${need.neededKcal} kcal reached"
+        else -> "Eat ${need.neededKcal} kcal today (${need.leftKcal} left)"
     }
 
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */

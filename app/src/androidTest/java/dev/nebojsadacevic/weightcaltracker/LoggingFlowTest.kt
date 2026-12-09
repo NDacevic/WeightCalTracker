@@ -278,19 +278,19 @@ class LoggingFlowTest {
     fun calorieCardShowsTheAverageOfLoggedDays() {
         // Nothing logged: no average yet
         waitForText("Not logged today")
-        app.onAllNodes(hasText("Avg.", substring = true)).assertCountEquals(0)
+        app.onAllNodes(hasText("Avg", substring = true)).assertCountEquals(0)
 
         // A fasting day (0) counts; the day in between has no entry and does not
         seedCalories(1 to 1000, 2 to 0, 4 to 2000)
-        waitForText("Avg. 1000 kcal (3 days)")
-        assertOnTitleLine("calories card", "Calories", "Avg. 1000 kcal (3 days)")
+        waitForText("Avg 1000")
+        assertOnTitleLine("calories card", "Calories", "Avg 1000")
 
-        // Today is left out of the average, however much is logged
+        // The first figure leaves today out, however much is logged; the second has it in
         click(hasTestTag("calories card"))
         press("5000")
         save()
         waitForText("Saved 5000 kcal")
-        waitForText("Avg. 1000 kcal (3 days)")
+        waitForText("Avg 1000 \u2192 2000")
     }
 
     @Test

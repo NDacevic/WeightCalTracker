@@ -166,7 +166,7 @@ private fun CaloriesCard(
         onClick = if (total != null) onShowDay else onAdd,
         onClickLabel = if (total != null) "Show entries" else "Add entry",
         modifier = Modifier.testTag("calories card"),
-        summary = average?.let { { Detail(Formats.averageKcal(it)) } },
+        summary = Formats.averageKcal(average, averageWithToday)?.let { { Detail(it) } },
     ) {
         if (total != null) {
             BigValue("$total kcal")
@@ -175,9 +175,8 @@ private fun CaloriesCard(
             NotLogged()
             TapToLog()
         }
-        averageWithToday?.let { Detail(Formats.averageKcalWithToday(it), Modifier.padding(top = 8.dp)) }
         need?.let {
-            Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need").padding(top = 4.dp))
+            Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need").padding(top = 8.dp))
         }
     }
 }
