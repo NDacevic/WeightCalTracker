@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 /** How many values the calorie average and the trend weight use until the settings exist (PLAN 5.2). */
@@ -26,19 +28,35 @@ fun calorieAverage(days: List<DaySummary>, today: LocalDate, window: Int = DEFAU
 }
 
 /**
- * The average over the last [window] logged days with today as the newest, or null
- * while today has no calories. Today's total counts as it stands, so the number
- * moves with every entry.
+ * The first day of the interval the Calories card averages over: the Monday of last
+ * week. With today it spans 8 days on a Monday up to 14 on a Sunday.
  */
-fun calorieAverageWithToday(days: List<DaySummary>, today: LocalDate, window: Int = DEFAULT_WINDOW): CalorieAverage? {
-    val todayKcal = days.firstOrNull { it.date == today }?.totalKcal ?: return null
-    val totals = listOf(todayKcal) + earlierTotals(days, today, window - 1)
+fun recentStart(today: LocalDate): LocalDate =
+    today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1)
+
+/**
+ * The average of the days with calories from [recentStart] up to yesterday, which is
+ * 7 to 13 days. Days without an entry are skipped. Null if there are none.
+ */
+fun recentAverage(days: List<DaySummary>, today: LocalDate): CalorieAverage? {
+    val totals = recentTotals(days, today)
+    if (totals.isEmpty()) return null
     return CalorieAverage(totals.average().roundToInt(), totals.size)
 }
 
 /**
- * What to eat today for the average over the last [window] logged days, with today
- * as the newest, to land on the daily target.
+ * The same interval with today added, which is 8 to 14 days, or null while today has no
+ * calories. Today's total counts as it stands, so the number moves with every entry.
+ */
+fun recentAverageWithToday(days: List<DaySummary>, today: LocalDate): CalorieAverage? {
+    val todayKcal = days.firstOrNull { it.date == today }?.totalKcal ?: return null
+    val totals = listOf(todayKcal) + recentTotals(days, today)
+    return CalorieAverage(totals.average().roundToInt(), totals.size)
+}
+
+/**
+ * What to eat today for the average of the interval, with today in it, to land on the
+ * daily target.
  *
  * [neededKcal] is the target times the days in the average, less the earlier days.
  * It is not limited upwards. Below zero it is [alreadyOver]: even eating nothing
@@ -55,16 +73,18 @@ data class CalorieNeed(
     val leftKcal: Int get() = (neededKcal - eatenKcal).coerceAtLeast(0)
 }
 
-fun calorieNeed(days: List<DaySummary>, today: LocalDate, targetKcal: Int, window: Int = DEFAULT_WINDOW): CalorieNeed {
-    val earlier = earlierTotals(days, today, window - 1)
+fun calorieNeed(days: List<DaySummary>, today: LocalDate, targetKcal: Int): CalorieNeed {
+    val earlier = recentTotals(days, today)
     val needed = targetKcal * (earlier.size + 1) - earlier.sum()
     val eaten = days.firstOrNull { it.date == today }?.totalKcal ?: 0
     return CalorieNeed(targetKcal, needed.coerceAtLeast(0), eaten, alreadyOver = needed < 0)
 }
 
-/** The totals of the newest [count] logged days before [today]. [days] is newest first. */
-private fun earlierTotals(days: List<DaySummary>, today: LocalDate, count: Int): List<Int> =
-    days.filter { it.date < today }.mapNotNull { it.totalKcal }.take(count)
+/** The totals of the days with calories from [recentStart] up to, not including, [today]. */
+private fun recentTotals(days: List<DaySummary>, today: LocalDate): List<Int> {
+    val start = recentStart(today)
+    return days.filter { it.date >= start && it.date < today }.mapNotNull { it.totalKcal }
+}
 
 /**
  * How the trend weight moved: [grams] is positive when the weight is going up.

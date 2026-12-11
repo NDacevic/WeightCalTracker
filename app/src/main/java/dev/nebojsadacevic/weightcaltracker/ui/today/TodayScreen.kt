@@ -27,7 +27,8 @@ import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
-import dev.nebojsadacevic.weightcaltracker.domain.calorieAverageWithToday
+import dev.nebojsadacevic.weightcaltracker.domain.recentAverage
+import dev.nebojsadacevic.weightcaltracker.domain.recentAverageWithToday
 import dev.nebojsadacevic.weightcaltracker.domain.calorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
@@ -35,7 +36,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
-import dev.nebojsadacevic.weightcaltracker.domain.calorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
 import dev.nebojsadacevic.weightcaltracker.domain.weightValues
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
@@ -64,8 +64,8 @@ fun TodayScreen(
     val trend = remember(days, state.today, settings) {
         settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
-    val average = remember(days, state.today) { calorieAverage(days, state.today) }
-    val averageWithToday = remember(days, state.today) { calorieAverageWithToday(days, state.today) }
+    val average = remember(days, state.today) { recentAverage(days, state.today) }
+    val averageWithToday = remember(days, state.today) { recentAverageWithToday(days, state.today) }
     val need = remember(days, state.today, calorieTarget) {
         calorieTarget?.let { calorieNeed(days, state.today, it) }
     }
