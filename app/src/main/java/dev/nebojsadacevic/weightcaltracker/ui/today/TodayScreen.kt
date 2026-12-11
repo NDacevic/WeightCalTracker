@@ -214,29 +214,17 @@ private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Uni
         onClickLabel = stringResource(R.string.show_goal),
         modifier = Modifier.testTag("goal card"),
     ) {
+        // The target weight sits on the title line, as the other cards' summaries do.
+        CardHeader(R.drawable.ic_flag, stringResource(R.string.goal), Ocean.Sky) {
+            Text(target.resolve(), style = OceanType.LabelMedium, color = Ocean.Mist)
+        }
+        // How far to go is as big as the weight on the Weight card.
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                CardTitle(R.drawable.ic_flag, stringResource(R.string.goal), Ocean.Sky)
-                // The target sits on the figure's baseline, smaller and in the quieter colour.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        distance.resolve(),
-                        style = OceanType.MetricMedium,
-                        color = Ocean.Ice,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    Text(
-                        target.resolve(),
-                        style = OceanType.LabelMedium,
-                        color = Ocean.Mist,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                }
-            }
+            Box(Modifier.weight(1f)) { HeroValue(distance.resolve(), Ocean.Mist) }
             PaceBadge(progress, today)
         }
         Footer(Ocean.Border) {
