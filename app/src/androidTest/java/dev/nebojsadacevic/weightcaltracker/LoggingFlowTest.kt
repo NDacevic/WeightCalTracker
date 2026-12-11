@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker
 
 import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -92,6 +94,35 @@ class LoggingFlowTest {
 
     private fun save() = app.onNodeWithTag("key Save").performClick()
 
+    /**
+     * Types a note with the system keyboard. While the keyboard opens, the keypad gives way to
+     * a single Save key that slides up above it, and a tap during the slide can miss. So this
+     * waits until the keypad is gone and the Save key has stopped moving.
+     */
+    private fun typeNote(text: String) {
+        waitFor(hasSetTextAction())
+        app.onNode(hasSetTextAction()).performTextInput(text)
+        app.waitUntil(timeoutMillis = 10_000) {
+            app.onAllNodes(hasTestTag("key 0")).fetchSemanticsNodes().isEmpty()
+        }
+        waitUntilStill(hasTestTag("key Save"))
+    }
+
+    /** Waits until the node has kept the same place for a moment. */
+    private fun waitUntilStill(matcher: SemanticsMatcher) {
+        var last: Rect? = null
+        var since = 0L
+        app.waitUntil(timeoutMillis = 10_000) {
+            val bounds = app.onNode(matcher).fetchSemanticsNode().boundsInRoot
+            val now = SystemClock.uptimeMillis()
+            if (bounds != last) {
+                last = bounds
+                since = now
+            }
+            now - since >= 300
+        }
+    }
+
     /** Saves a picture of this app's screen if the test runner collects output files. */
     private fun screenshot(name: String) {
         val folder = InstrumentationRegistry.getArguments()
@@ -179,8 +210,7 @@ class LoggingFlowTest {
     fun calorieEntriesWithMealNotes() {
         click(hasTestTag("calories card"))
         press("500")
-        waitFor(hasSetTextAction())
-        app.onNode(hasSetTextAction()).performTextInput("Porridge")
+        typeNote("Porridge")
         screenshot("10-calorie-note")
         save()
         waitForText("Saved 500 kcal")
@@ -219,8 +249,7 @@ class LoggingFlowTest {
         app.onNodeWithText("Add note").assertIsDisplayed()
         app.onNodeWithText("Remove body fat").assertIsDisplayed()
         click(hasText("Add note"))
-        waitFor(hasSetTextAction())
-        app.onNode(hasSetTextAction()).performTextInput("Salty dinner")
+        typeNote("Salty dinner")
         screenshot("8-weight-with-extras")
         save()
 
