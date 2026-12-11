@@ -135,23 +135,31 @@ object Formats {
         }
     }
 
+    /** How the goal is going, such as "On track", "Target reached" or "In range". */
+    fun goalStatusText(progress: GoalProgress): String = when (progress) {
+        is GoalProgress.Maintain -> if (progress.progress.inRange) "In range" else "Out of range"
+        is GoalProgress.Directional -> {
+            val p = progress.progress
+            if (p.reached) "Target reached" else p.status?.let(::rateStatus) ?: "Needs more weigh-ins"
+        }
+    }
+
+    /**
+     * The weekly rate of the trend weight as shown with a goal: positive when the weight goes
+     * up. Null with too few weigh-ins.
+     */
+    fun displayedRate(progress: GoalProgress): Double? = when (progress) {
+        is GoalProgress.Maintain -> progress.progress.gramsPerWeek
+        // The rate is kept as progress towards the target; show it as the weight moves.
+        is GoalProgress.Directional -> progress.progress.actualGramsPerWeek
+            ?.let { if (progress.goal.type == GoalType.LOSE) -it else it }
+    }
+
     /** How the goal is going and the current rate, such as "On track · −0.70 kg/week". */
     fun goalStatus(progress: GoalProgress): String {
-        val (status, perWeek) = when (progress) {
-            is GoalProgress.Maintain ->
-                (if (progress.progress.inRange) "In range" else "Out of range") to
-                    progress.progress.gramsPerWeek
-            is GoalProgress.Directional -> {
-                val p = progress.progress
-                val text = when {
-                    p.reached -> "Target reached"
-                    else -> p.status?.let(::rateStatus) ?: "Needs more weigh-ins"
-                }
-                // The rate is kept as progress towards the target; show it as the weight moves.
-                text to p.actualGramsPerWeek?.let { if (progress.goal.type == GoalType.LOSE) -it else it }
-            }
-        }
-        return if (perWeek == null) status else "$status · ${weeklyRate(perWeek)}"
+        val status = goalStatusText(progress)
+        val perWeek = displayedRate(progress) ?: return status
+        return "$status · ${weeklyRate(perWeek)}"
     }
 
     /** The day of the month without a leading zero. */
@@ -167,7 +175,4 @@ object Formats {
     fun time(time: LocalTime): String = time.format(clock)
 
     fun time(dateTime: LocalDateTime): String = dateTime.format(clock)
-
-    /** True if the typed text is a calculation rather than a single number. */
-    fun isCalculation(text: String): Boolean = text.any { it in "+−×÷*/-(" }
 }

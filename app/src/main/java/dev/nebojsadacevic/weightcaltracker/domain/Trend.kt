@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.domain
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -82,16 +83,37 @@ fun weightAverage(values: List<WeightValue>, count: Int): WeightAverage? {
 }
 
 /**
- * How much the trend weight changed compared with [back] values ago. With fewer values
- * it goes back as far as it can. Null with fewer than two values.
+ * How the trend weight moved: [grams] is positive when the weight is going up.
+ * [values] is how many logged days the comparison reaches back over.
  */
-fun trendChangeOver(values: List<WeightValue>, settings: StatSettings, back: Int): TrendChange? {
+data class TrendChange(val grams: Int, val values: Int) {
+    /** A change under 0.05 kg shows as 0.0 or 0.1 kg, so it counts as steady. */
+    val steady: Boolean get() = abs(grams) < STEADY_GRAMS
+}
+
+private const val STEADY_GRAMS = 50
+
+/** The trend weight now, and how much it moved since [steps] values ago. */
+private class TrendDelta(val now: Double, val change: Double, val steps: Int)
+
+/**
+ * The trend weight now against [back] values ago. With fewer values it goes back as far
+ * as it can. Null with fewer than two values.
+ */
+private fun trendDelta(values: List<WeightValue>, settings: StatSettings, back: Int): TrendDelta? {
     if (values.size < 2) return null
     val steps = minOf(back, values.size - 1)
     val now = trendWeight(values, settings) ?: return null
     val earlier = trendWeight(values, settings, skip = steps) ?: return null
-    return TrendChange((now - earlier).roundToInt(), steps)
+    return TrendDelta(now, now - earlier, steps)
 }
+
+/**
+ * How much the trend weight changed compared with [back] values ago. With fewer values
+ * it goes back as far as it can. Null with fewer than two values.
+ */
+fun trendChangeOver(values: List<WeightValue>, settings: StatSettings, back: Int): TrendChange? =
+    trendDelta(values, settings, back)?.let { TrendChange(it.change.roundToInt(), it.steps) }
 
 /**
  * The rate of change (PLAN 5.5): the trend weight now against the trend `prediction`
@@ -121,15 +143,12 @@ fun WeeklyRate.projections(): List<Projection> = PROJECTION_WEEKS.map { weeks ->
 
 /** Null with fewer than two values. */
 fun weeklyRate(values: List<WeightValue>, settings: StatSettings): WeeklyRate? {
-    if (values.size < 2) return null
-    val steps = minOf(settings.prediction, values.size - 1)
-    val now = trendWeight(values, settings) ?: return null
-    val earlier = trendWeight(values, settings, skip = steps) ?: return null
+    val delta = trendDelta(values, settings, settings.prediction) ?: return null
     val to = values.first().date
-    val from = values[steps].date
+    val from = values[delta.steps].date
     // Distinct days, so at least one. The dates only turn the change into a weekly rate.
     val days = ChronoUnit.DAYS.between(from, to).coerceAtLeast(1)
-    return WeeklyRate((now - earlier) / days * 7.0, now, steps, from, to)
+    return WeeklyRate(delta.change / days * 7.0, delta.now, delta.steps, from, to)
 }
 
 /** The projection horizons shown, in weeks (PLAN 5.5). */

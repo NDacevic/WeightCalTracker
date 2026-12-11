@@ -25,16 +25,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
-import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
-import dev.nebojsadacevic.weightcaltracker.domain.recentAverage
-import dev.nebojsadacevic.weightcaltracker.domain.recentAverageWithToday
-import dev.nebojsadacevic.weightcaltracker.domain.calorieNeed
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
+import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
 import dev.nebojsadacevic.weightcaltracker.domain.weightValues
@@ -60,21 +58,14 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
-    val today = days.firstOrNull { it.date == state.today }
+    val today = days.on(state.today)
     val lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= state.today }
     // The trend moves over as many weighed days as the smoothing setting (PLAN 5.4).
     val trend = remember(days, state.today, settings) {
         settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
-    val average = remember(days, state.today, calorieWeeks) {
-        calorieWeeks?.let { recentAverage(days, state.today, it) }
-    }
-    val averageWithToday = remember(days, state.today, calorieWeeks) {
-        calorieWeeks?.let { recentAverageWithToday(days, state.today, it) }
-    }
-    val need = remember(days, state.today, calorieTarget, calorieWeeks) {
-        if (calorieTarget == null || calorieWeeks == null) null
-        else calorieNeed(days, state.today, calorieTarget, calorieWeeks)
+    val calories = remember(days, state.today, calorieTarget, calorieWeeks) {
+        calorieWeeks?.let { calorieSummary(days, state.today, it, calorieTarget) }
     }
     val progress = remember(days, state.today, settings, goals) {
         val goal = goals?.firstOrNull { it.active }
@@ -90,7 +81,7 @@ fun TodayScreen(
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
         WeightCard(today, lastWeighed, trend, state, onAddWeight, onShowWeighIns)
-        CaloriesCard(today, average, averageWithToday, need, onAddCalories, onShowCalories)
+        CaloriesCard(today, calories, onAddCalories, onShowCalories)
         if (progress != null) GoalCard(progress, onShowGoal)
     }
 }
@@ -160,20 +151,20 @@ private fun EntryCount(count: Int, one: String, many: String) {
 @Composable
 private fun CaloriesCard(
     today: DaySummary?,
-    average: CalorieAverage?,
-    averageWithToday: CalorieAverage?,
-    need: CalorieNeed?,
+    /** Null while the weeks setting is being read. */
+    calories: CalorieSummary?,
     onAdd: () -> Unit,
     onShowDay: () -> Unit,
 ) {
     val total = today?.totalKcal
+    val need = calories?.need
     EntryCard(
         title = "Calories",
         // The first entry of the day is added at once; after that the card opens the list.
         onClick = if (total != null) onShowDay else onAdd,
         onClickLabel = if (total != null) "Show entries" else "Add entry",
         modifier = Modifier.testTag("calories card"),
-        summary = Formats.averageKcal(average, averageWithToday)?.let { { Detail(it) } },
+        summary = Formats.averageKcal(calories?.average, calories?.withToday)?.let { { Detail(it) } },
     ) {
         // What to eat is on the same line as the entry count, or as "Tap to log".
         val toEat: @Composable () -> Unit = {

@@ -1,7 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 
@@ -56,5 +58,15 @@ class ExpressionTest {
         assertEquals("1070", preview("450+620×"))
         assertNull(preview("("))
         assertNull(preview(""))
+    }
+
+    @Test
+    fun aCalculationHasAnOperatorOrParenthesisInEitherForm() {
+        listOf("450+620", "2×3", "2*3", "6÷2", "6/2", "5−1", "5-1", "−5", "(5)").forEach {
+            assertTrue(it, Expression.isCalculation(it))
+        }
+        listOf("95.4", "95,4", "", " 1070 ").forEach {
+            assertFalse(it, Expression.isCalculation(it))
+        }
     }
 }

@@ -12,6 +12,12 @@ import java.math.MathContext
 object Expression {
     const val MAX_LENGTH = 100
 
+    /** The operators as the keypad types and shows them. */
+    const val OPERATORS = "+−×÷"
+
+    /** The same operators in the same order, as the parser reads them. */
+    private const val PARSED_OPERATORS = "+-*/"
+
     /** Returns the value of a complete expression, or null if it is unfinished or invalid. */
     fun evaluate(text: String): BigDecimal? {
         if (text.length > MAX_LENGTH * 2) return null
@@ -28,21 +34,25 @@ object Expression {
 
     /** Value of the finished part of an expression that is still being typed. */
     fun preview(text: String): BigDecimal? {
-        var finished = normalise(text).trimEnd { it in "+-*/(." }
+        var finished = normalise(text).trimEnd { it in PARSED_OPERATORS || it == '(' || it == '.' }
         val open = finished.count { it == '(' } - finished.count { it == ')' }
         if (open > 0) finished += ")".repeat(open)
         return evaluate(finished)
     }
 
+    /** True if [text] is a calculation rather than a single number. A leading minus counts. */
+    fun isCalculation(text: String): Boolean =
+        normalise(text).any { it in PARSED_OPERATORS || it == '(' }
+
+    /** The text as the parser reads it: ASCII operators, `.` as the decimal separator, no spaces. */
     private fun normalise(text: String): String = buildString {
         for (c in text) {
             if (c.isWhitespace()) continue
+            val operator = OPERATORS.indexOf(c)
             append(
-                when (c) {
-                    '×' -> '*'
-                    '÷' -> '/'
-                    '−' -> '-'
-                    ',' -> '.'
+                when {
+                    operator >= 0 -> PARSED_OPERATORS[operator]
+                    c == ',' -> '.'
                     else -> c
                 }
             )

@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 
@@ -21,7 +22,7 @@ fun WeighInsScreen(
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
-    val weighIns = days.firstOrNull { it.date == state.today }?.weighIns.orEmpty()
+    val weighIns = days.on(state.today)?.weighIns.orEmpty()
 
     EntryList("Add weigh-in", onAdd, modifier) {
         if (weighIns.isEmpty()) {

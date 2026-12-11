@@ -30,9 +30,9 @@ class StatsSummaryTest {
         assertNull(summary.rate)
         assertTrue(summary.projections.isEmpty())
         assertEquals(0, summary.weighedDays)
-        assertTrue(summary.weightAverages.all { it.second == null })
-        assertTrue(summary.calorieAverages.all { it.second == null })
-        assertTrue(summary.changes.all { it.second == null })
+        assertTrue(summary.averages.all { it.weight == null })
+        assertTrue(summary.averages.all { it.calories == null })
+        assertTrue(summary.changes.all { it.change == null })
     }
 
     @Test
@@ -51,10 +51,10 @@ class StatsSummaryTest {
     fun averagesAreOverTheThreeWindows() {
         val weights = List(40) { 90_000 + it * 10 }
         val summary = statsSummary(days(weights), today, StatSettings())
-        assertEquals(listOf(7, 14, 30), summary.weightAverages.map { it.first })
-        assertEquals(90_030, summary.weightAverages[0].second!!.grams)
-        assertEquals(14, summary.weightAverages[1].second!!.values)
-        assertEquals(30, summary.weightAverages[2].second!!.values)
+        assertEquals(listOf(7, 14, 30), summary.averages.map { it.window })
+        assertEquals(90_030, summary.averages[0].weight!!.grams)
+        assertEquals(14, summary.averages[1].weight!!.values)
+        assertEquals(30, summary.averages[2].weight!!.values)
     }
 
     @Test
@@ -62,22 +62,22 @@ class StatsSummaryTest {
         val weights = List(20) { 90_000 + it * 50 }
         val plain = statsSummary(days(weights), today, StatSettings(recentWeight = 0))
         val weighted = statsSummary(days(weights), today, StatSettings(recentWeight = 100))
-        assertEquals(plain.weightAverages, weighted.weightAverages)
+        assertEquals(plain.averages.map { it.weight }, weighted.averages.map { it.weight })
         assertTrue(plain.trendGrams != weighted.trendGrams)
     }
 
     @Test
     fun calorieAveragesSkipDaysWithoutAnEntryAndCountZero() {
         val summary = statsSummary(days(emptyList(), mapOf(1 to 2000, 2 to 0, 4 to 1000)), today, StatSettings())
-        assertEquals(CalorieAverage(1000, 3), summary.calorieAverages[0].second)
+        assertEquals(CalorieAverage(1000, 3), summary.averages[0].calories)
     }
 
     @Test
     fun changeIsShownForSevenAndThirtyValues() {
         val summary = statsSummary(days(List(40) { 95_000 - it * 100 }), today, StatSettings())
-        assertEquals(listOf(7, 30), summary.changes.map { it.first })
-        assertEquals(7, summary.changes[0].second!!.values)
-        assertEquals(30, summary.changes[1].second!!.values)
+        assertEquals(listOf(7, 30), summary.changes.map { it.window })
+        assertEquals(7, summary.changes[0].change!!.values)
+        assertEquals(30, summary.changes[1].change!!.values)
     }
 
     @Test

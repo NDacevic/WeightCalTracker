@@ -89,7 +89,7 @@ object LibraImport {
     /** Kilograms to grams, keeping any further decimals the file has. */
     private fun parseWeight(text: String): Int? {
         val kg = text.trim().toBigDecimalOrNull() ?: return null
-        if (kg < 1.toBigDecimal() || kg > 500.toBigDecimal()) return null
+        if (kg !in NumberField.WEIGHT) return null
         return kg.movePointRight(3).toInt()
     }
 }

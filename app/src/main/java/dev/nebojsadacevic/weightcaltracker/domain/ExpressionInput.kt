@@ -14,16 +14,16 @@ data class ExpressionInput(
         // An operator continues a selected value (95.3 → 95.3+), anything else replaces it.
         val base = when {
             !selected -> this
-            key in OPERATORS -> ExpressionInput(text)
+            key in Expression.OPERATORS -> ExpressionInput(text)
             else -> ExpressionInput()
         }
         var before = base.text.substring(0, base.cursor)
         val after = base.text.substring(base.cursor)
-        if (key in OPERATORS) {
+        if (key in Expression.OPERATORS) {
             // Nothing to operate on yet.
             if (before.isEmpty()) return base
             // A second operator replaces the first.
-            if (before.last() in OPERATORS) before = before.dropLast(1)
+            if (before.last() in Expression.OPERATORS) before = before.dropLast(1)
             if (before.isEmpty()) return base
         }
         if (before.length + after.length >= Expression.MAX_LENGTH) return base
@@ -38,8 +38,4 @@ data class ExpressionInput(
 
     fun moveCursor(position: Int): ExpressionInput =
         ExpressionInput(text, position.coerceIn(0, text.length))
-
-    companion object {
-        const val OPERATORS = "+−×÷"
-    }
 }

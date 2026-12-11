@@ -12,7 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
-import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.domain.Expression
+import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 import java.time.LocalDate
 
@@ -26,7 +27,7 @@ fun CalorieDayScreen(
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
-    val day = days.firstOrNull { it.date == date }
+    val day = days.on(date)
     val total = day?.totalKcal
 
     EntryList("Add entry", onAdd, modifier) {
@@ -49,7 +50,7 @@ fun CalorieDayScreen(
         items(day?.calories.orEmpty(), key = { it.id }) { entry ->
             EntryRow(onClick = { onEdit(entry) }, horizontalPadding = 16.dp) {
                 Text("${entry.kcal} kcal", style = MaterialTheme.typography.bodyLarge)
-                if (Formats.isCalculation(entry.expression)) Detail(entry.expression)
+                if (Expression.isCalculation(entry.expression)) Detail(entry.expression)
                 entry.note?.let { Detail(it) }
             }
             HorizontalDivider()
