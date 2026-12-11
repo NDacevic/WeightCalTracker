@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker
 
 import android.app.Application
+import android.content.res.Configuration
 import dev.nebojsadacevic.weightcaltracker.data.AppDatabase
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
@@ -8,12 +9,14 @@ import dev.nebojsadacevic.weightcaltracker.data.RoomGoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.RoomLogRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
 import dev.nebojsadacevic.weightcaltracker.data.settingsRepository
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.util.Locale
 
 class WeightCalApplication : Application() {
     /** Work that belongs to the app rather than to one screen, such as finishing an undo. */
@@ -27,4 +30,20 @@ class WeightCalApplication : Application() {
     val today = Today()
     val logStore: LogStore by lazy { LogStore(repository, scope) }
     val undoMessages = UndoMessages(scope)
+
+    override fun onCreate() {
+        super.onCreate()
+        useDateLocale()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The language may have changed.
+        useDateLocale()
+    }
+
+    /** Dates are written in the language of the app's text. */
+    private fun useDateLocale() {
+        Formats.useDateLocale(Locale.forLanguageTag(getString(R.string.date_locale)))
+    }
 }

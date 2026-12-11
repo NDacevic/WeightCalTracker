@@ -2,4 +2,302 @@
     <string name="app_name">WeightCalTracker</string>
     <string name="shortcut_add_weight">Add weight</string>
     <string name="shortcut_add_calories">Add calories</string>
+
+    <!-- The language dates are written in. A translation sets its own, so that month and
+         weekday names match the words around them. -->
+    <string name="date_locale" translatable="false">en-GB</string>
+
+    <!-- Shared -->
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="kg_value">%1$s kg</string>
+    <string name="kcal_value">%1$d kcal</string>
+    <string name="kg_per_week">%1$s kg/week</string>
+    <string name="percent_value">%1$d %%</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_percent" formatted="false">%</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="weight">Weight</string>
+    <string name="calories">Calories</string>
+    <string name="goal">Goal</string>
+    <string name="settings">Settings</string>
+    <string name="add">Add</string>
+    <string name="update">Update</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="ok">OK</string>
+    <string name="undo">Undo</string>
+    <string name="back">Back</string>
+    <string name="edit">Edit</string>
+    <string name="steady">Steady</string>
+    <string name="rising">Rising</string>
+    <string name="falling">Falling</string>
+    <string name="no_value">–</string>
+    <string name="value_with_count">%1$s (%2$d)</string>
+    <string name="list_two">%1$s and %2$s</string>
+    <string name="list_three">%1$s, %2$s and %3$s</string>
+    <string name="date_range">From %1$s to %2$s</string>
+
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="weighed_days">
+        <item quantity="one">%d weighed day</item>
+        <item quantity="other">%d weighed days</item>
+    </plurals>
+    <plurals name="logged_days">
+        <item quantity="one">%d logged day</item>
+        <item quantity="other">%d logged days</item>
+    </plurals>
+    <plurals name="weigh_ins">
+        <item quantity="one">%d weigh-in</item>
+        <item quantity="other">%d weigh-ins</item>
+    </plurals>
+    <plurals name="entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <plurals name="calorie_entries">
+        <item quantity="one">%d calorie entry</item>
+        <item quantity="other">%d calorie entries</item>
+    </plurals>
+    <plurals name="goals">
+        <item quantity="one">%d goal</item>
+        <item quantity="other">%d goals</item>
+    </plurals>
+
+    <!-- Navigation -->
+    <string name="history">History</string>
+    <string name="statistics">Statistics</string>
+    <string name="todays_weigh_ins">Today\'s weigh-ins</string>
+    <string name="todays_calories">Today\'s calories</string>
+    <string name="jump_to_month">Jump to month</string>
+
+    <!-- Trend and rates -->
+    <string name="last_weight">Last: %1$s kg, %2$s</string>
+    <string name="trend_steady">Steady (%1$s)</string>
+    <string name="trend_change">%1$s (%2$s)</string>
+
+    <!-- Calories -->
+    <string name="average_kcal_both">Avg %1$d → %2$d</string>
+    <string name="average_kcal">Avg %1$d</string>
+    <string name="average_kcal_with_today">Avg %1$d incl. today</string>
+    <string name="need_over_target">Over target</string>
+    <string name="need_eat">Eat %1$d</string>
+    <string name="need_reached">%1$d reached</string>
+    <string name="need_eat_left">Eat %1$d · %2$d left</string>
+
+    <!-- Goals -->
+    <string name="goal_lose_to">Lose to %1$s kg</string>
+    <string name="goal_gain_to">Gain to %1$s kg</string>
+    <string name="goal_maintain_at">Maintain %1$s kg ±%2$s kg</string>
+    <string name="goal_type_lose">Lose</string>
+    <string name="goal_type_maintain">Maintain</string>
+    <string name="goal_type_gain">Gain</string>
+    <string name="rate_on_track">On track</string>
+    <string name="rate_faster">Faster than planned</string>
+    <string name="rate_slower">Slower than planned</string>
+    <string name="rate_wrong_direction">Wrong direction</string>
+    <string name="goal_summary_reached">%1$s · reached</string>
+    <string name="goal_summary_by">%1$s · by %2$s</string>
+    <string name="goal_summary_no_estimate">%1$s · no estimate</string>
+    <string name="goal_distance_to">to %1$s kg</string>
+    <string name="goal_distance_from">from %1$s kg</string>
+    <string name="goal_distance_above">above %1$s kg</string>
+    <string name="goal_distance_below">below %1$s kg</string>
+    <string name="goal_in_range">In range</string>
+    <string name="goal_out_of_range">Out of range</string>
+    <string name="goal_target_reached">Target reached</string>
+    <string name="goal_needs_weigh_ins">Needs more weigh-ins</string>
+    <string name="with_rate">%1$s · %2$s</string>
+
+    <!-- Problems with typed values -->
+    <string name="problem_required">Required</string>
+    <string name="problem_incomplete">Not a complete calculation</string>
+    <string name="problem_negative">Cannot be negative</string>
+    <string name="problem_out_of_range">Must be between %1$d and %2$d %3$s</string>
+    <string name="problem_below_one_tenth_kg">Must be at least 0.1 kg</string>
+    <string name="problem_above_kg">At most %1$d kg</string>
+
+    <!-- Today -->
+    <string name="show_weigh_ins">Show weigh-ins</string>
+    <string name="add_weigh_in">Add weigh-in</string>
+    <string name="show_entries">Show entries</string>
+    <string name="add_entry">Add entry</string>
+    <string name="show_goal">Show goal</string>
+    <string name="tap_to_log">Tap to log</string>
+    <string name="not_logged_today">Not logged today</string>
+
+    <!-- Weigh-ins and calorie day -->
+    <string name="no_weigh_ins_today">No weigh-ins today</string>
+    <string name="weigh_in_row">%1$s   %2$s kg</string>
+    <string name="weigh_in_row_with_fat">%1$s   %2$s kg   %3$s %% fat</string>
+    <string name="body_fat_percent">%1$s %% fat</string>
+    <string name="no_calories_on_day">No calories logged on this day</string>
+    <string name="total">Total</string>
+
+    <!-- History -->
+    <string name="nothing_logged_yet">Nothing logged yet</string>
+    <string name="add_another">Add another</string>
+    <string name="add_weight_placeholder">+ weight</string>
+    <string name="add_kcal_placeholder">+ kcal</string>
+
+    <!-- Keypad -->
+    <string name="delete_hold_to_clear">Delete, hold to clear</string>
+    <string name="result_value">= %1$s %2$s</string>
+
+    <!-- Editor -->
+    <string name="close_without_saving">Close without saving</string>
+    <string name="new_weigh_in">New weigh-in</string>
+    <string name="edit_weigh_in">Edit weigh-in</string>
+    <string name="new_calorie_entry">New calorie entry</string>
+    <string name="edit_calorie_entry">Edit calorie entry</string>
+    <string name="unusual_weight">Unusual weight</string>
+    <string name="unusual_weight_text">This differs a lot from %1$s kg on %2$s. Save it anyway?</string>
+    <string name="correct_it">Correct it</string>
+    <string name="body_fat">Body fat</string>
+    <string name="changing_saved_kg">Changing the saved %1$s kg</string>
+    <string name="changing_saved_kcal">Changing the saved %1$d kcal</string>
+    <string name="already_logged">Already logged that day: %1$d kcal</string>
+    <string name="note">Note</string>
+    <string name="meal_optional">Meal (optional)</string>
+    <string name="add_body_fat">Add body fat</string>
+    <string name="remove_body_fat">Remove body fat</string>
+    <string name="add_note">Add note</string>
+    <string name="delete_weigh_in">Delete weigh-in</string>
+    <string name="delete_entry">Delete entry</string>
+    <string name="weight_deleted">Weight deleted</string>
+    <string name="calorie_entry_deleted">Calorie entry deleted</string>
+    <string name="saved_kg">Saved %1$s kg</string>
+    <string name="saved_kcal">Saved %1$d kcal</string>
+
+    <!-- Statistics -->
+    <string name="trend_weight">Trend weight</string>
+    <string name="no_weigh_ins_yet">No weigh-ins yet</string>
+    <string name="trend_basis">Average of %1$s, %2$s to %3$s</string>
+    <plurals name="smoothing_more_than_logged">
+        <item quantity="one">Smoothing is set to %1$d, but only %2$d is logged.</item>
+        <item quantity="other">Smoothing is set to %1$d, but only %2$d are logged.</item>
+    </plurals>
+    <string name="smoothing">Smoothing</string>
+    <string name="smoothing_hint">Weigh-in days in the trend weight</string>
+    <string name="prediction">Prediction</string>
+    <string name="prediction_hint">Weigh-in days back for the rate</string>
+    <string name="recent_weighting">Recent weighting</string>
+    <string name="recent_weighting_hint">How much newer weigh-ins count in the trend weight</string>
+    <string name="weeks">Weeks</string>
+    <string name="weeks_hint">Weeks before this one in the calorie average</string>
+    <string name="decrease">Decrease %1$s</string>
+    <string name="increase">Increase %1$s</string>
+    <string name="range_hint">%1$d to %2$d</string>
+    <string name="daily_calorie_target">Daily calorie target</string>
+    <string name="calorie_target_hint">What you intend to eat per day. Leave empty for none.</string>
+    <string name="calorie_average">Calorie average</string>
+    <string name="no_calories_yet">No calories logged yet</string>
+    <string name="calorie_average_detail">From Monday %1$s. The first figure leaves today out, the second has it in. Days without an entry are skipped.</string>
+    <string name="calorie_average_detail_with_days">From Monday %1$s, %2$s. The first figure leaves today out, the second has it in. Days without an entry are skipped.</string>
+    <string name="averages">Averages</string>
+    <string name="averages_last">Last</string>
+    <string name="averages_note">Days without an entry are skipped. Calories leave out today. Where fewer days are logged than asked for, their number is in brackets.</string>
+    <string name="change_in_trend_weight">Change in trend weight</string>
+    <plurals name="over_values">
+        <item quantity="one">Over %d value</item>
+        <item quantity="other">Over %d values</item>
+    </plurals>
+    <string name="rate_and_projection">Rate and projection</string>
+    <string name="needs_two_weighed_days">Needs at least 2 weighed days.</string>
+    <string name="rate_basis">Trend over %1$s, %2$s to %3$s</string>
+    <plurals name="in_weeks">
+        <item quantity="one">In %1$d week (%2$s)</item>
+        <item quantity="other">In %1$d weeks (%2$s)</item>
+    </plurals>
+    <string name="projection_note">A straight line from the latest weigh-in, less reliable the further ahead. Low settings react to daily ups and downs and can give extreme numbers.</string>
+
+    <!-- Goal screen -->
+    <string name="set_a_goal">Set a goal</string>
+    <string name="change_goal">Change goal</string>
+    <string name="end_goal">End goal</string>
+    <string name="goal_form_intro_new">Choose what you are working towards.</string>
+    <string name="goal_form_intro_change">Saving starts a new goal today and keeps the old one in the history.</string>
+    <string name="target_weight_label">Target weight (kg)</string>
+    <string name="allowed_range_label">Allowed range ± (kg)</string>
+    <string name="planned_rate_label">Planned rate (kg per week)</string>
+    <string name="save_goal">Save goal</string>
+    <string name="since">Since %1$s</string>
+    <string name="log_a_weigh_in">Log a weigh-in to see how it is going.</string>
+    <string name="started_at">Started at</string>
+    <string name="trend_weight_now">Trend weight now</string>
+    <string name="planned_for_today">Planned for today</string>
+    <string name="done">Done</string>
+    <string name="remaining">Remaining</string>
+    <string name="current_rate">Current rate</string>
+    <string name="planned_rate">Planned rate</string>
+    <string name="reached_at_current_rate">Reached at current rate</string>
+    <string name="reached_as_planned">Reached as planned</string>
+    <string name="no_estimate">No estimate</string>
+    <string name="from_the_target">From the target</string>
+    <string name="heading_out">At the current rate the weight is heading further out of the range.</string>
+    <string name="earlier_goals">Earlier goals</string>
+    <string name="goal_period">%1$s – %2$s</string>
+
+    <!-- Settings -->
+    <string name="import_from_libra">Import from Libra</string>
+    <string name="import_from_libra_detail">Add your weight history from a Libra export</string>
+    <string name="export_backup">Export backup</string>
+    <string name="export_backup_detail">Save all entries to a ZIP file</string>
+    <string name="restore_backup">Restore backup</string>
+    <string name="restore_backup_detail">Bring back entries from a ZIP file</string>
+    <string name="data_safety_note">Your entries are stored only on this phone, and uninstalling the app deletes them. Export a backup now and then, and keep a copy somewhere else.</string>
+    <string name="merge">Merge</string>
+    <string name="replace">Replace</string>
+    <string name="merge_adds_nothing">The app already has all of these, so merging adds nothing.</string>
+    <string name="libra_merge_effect">Keeps the weigh-ins in the app and adds %1$d. Skips %2$d at a date and time the app already has.</string>
+    <string name="libra_nothing_to_remove">The app has no weigh-ins to remove.</string>
+    <string name="libra_replace_effect">Removes %1$s from the app and adds those in the file. Calories are not changed.</string>
+    <string name="file_has">The file has %1$s.</string>
+    <string name="with_body_fat">With body fat: %1$d</string>
+    <string name="with_a_note">With a note: %1$d</string>
+    <string name="rows_rejected">Rows that cannot be imported: %1$d</string>
+    <string name="rejected_line">Line %1$d: %2$s</string>
+    <string name="reject_unreadable_date">Unreadable date</string>
+    <string name="reject_unreadable_weight">Unreadable weight</string>
+    <string name="libra_other_version">Expected Libra format version %1$s, found %2$s.</string>
+    <string name="libra_version_none">none</string>
+    <string name="libra_other_units">Expected weights in %1$s, found %2$s. The numbers are read as %1$s.</string>
+    <string name="libra_units_none">no unit</string>
+    <plurals name="libra_body_fat_left_out">
+        <item quantity="one">Body fat left out on %d row where it could not be read.</item>
+        <item quantity="other">Body fat left out on %d rows where it could not be read.</item>
+    </plurals>
+    <string name="restore_merge_effect">Keeps what is in the app and adds %1$s. Entries you changed or deleted since the backup may come back.</string>
+    <string name="restore_nothing_to_remove">The app has no entries to remove.</string>
+    <string name="restore_replace_effect">Removes %1$s from the app, which then matches the backup.</string>
+    <string name="backup_has">The backup has %1$s.</string>
+    <string name="file_not_read">The file could not be read</string>
+    <string name="backup_not_saved">The backup was not saved</string>
+    <string name="nothing_imported">Nothing was imported</string>
+    <string name="backup_not_restored">The backup was not restored</string>
+    <string name="nothing_added">Nothing was added</string>
+    <string name="nothing_to_import">Nothing to import</string>
+    <string name="no_weigh_ins_found">No weigh-ins were found. Is this a Libra export?</string>
+    <string name="nothing_to_restore">Nothing to restore</string>
+    <string name="backup_has_no_entries">This backup has no entries.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_holds">It holds %1$s.</string>
+    <string name="imported">Imported %1$s</string>
+    <string name="added">Added %1$s</string>
+    <string name="replaced_with">Replaced with %1$s</string>
+    <string name="restored">Restored %1$s</string>
+    <string name="cannot_open_file">Cannot open the file</string>
+    <string name="file_too_large">The file is too large</string>
+    <string name="cannot_write_file">Cannot write the file</string>
+    <string name="backup_too_large">The file is too large.</string>
+    <string name="backup_damaged">The file is damaged: %1$s</string>
+    <string name="backup_damaged_no_detail">The file is damaged.</string>
+    <string name="not_a_backup">This is not a WeightCalTracker backup.</string>
+    <string name="backup_other_version">This backup was made by a different version of the app.</string>
+    <string name="backup_missing_file">The backup is missing %1$s.</string>
+    <string name="backup_damaged_row">The backup is damaged: %1$s, row %2$d.</string>
 </resources>

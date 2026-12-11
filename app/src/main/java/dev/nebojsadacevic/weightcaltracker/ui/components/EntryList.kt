@@ -16,8 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.R
 
 /** A day's entries of one kind: the button to add another on top, the list below. */
 @Composable
@@ -52,7 +54,7 @@ fun EntryRow(
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Edit", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.edit), onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = horizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

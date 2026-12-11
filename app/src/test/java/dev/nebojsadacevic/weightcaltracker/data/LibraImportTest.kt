@@ -91,7 +91,7 @@ class LibraImportTest {
         val rows = text.removePrefix("\uFEFF").lines()
             .count { it.isNotBlank() && !it.startsWith("#") }
         assertEquals(emptyList<RejectedRow>(), result.rejected)
-        assertEquals(emptyList<String>(), result.warnings)
+        assertEquals(emptyList<LibraWarning>(), result.warnings)
         assertEquals(rows, result.weighIns.size)
     }
 

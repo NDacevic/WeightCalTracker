@@ -1,5 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.ui.editor
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -82,10 +85,10 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title(editor)) },
+                title = { Text(stringResource(title(editor))) },
                 navigationIcon = {
                     IconButton(onClick = viewModel::close) {
-                        Icon(painterResource(R.drawable.ic_close), "Close without saving")
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close_without_saving))
                     }
                 },
             )
@@ -115,7 +118,7 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-            val saveLabel = saveLabel(editor)
+            val saveLabel = stringResource(saveLabel(editor))
             if (typingNote) {
                 SaveKey(editor.canSave, { viewModel.save() }, bottom, saveLabel)
             } else {
@@ -136,31 +139,35 @@ fun EditorScreen(editor: EditorState, viewModel: EditorViewModel) {
         editor.confirmAgainst?.let { reference ->
             AlertDialog(
                 onDismissRequest = viewModel::dismissConfirmation,
-                title = { Text("Unusual weight") },
+                title = { Text(stringResource(R.string.unusual_weight)) },
                 text = {
                     Text(
-                        "This differs a lot from ${Formats.kg(reference.grams)} kg on " +
-                            "${Formats.date(reference.measuredAt.toLocalDate())}. Save it anyway?"
+                        stringResource(
+                            R.string.unusual_weight_text,
+                            Formats.kg(reference.grams),
+                            Formats.date(reference.measuredAt.toLocalDate()),
+                        ),
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = { viewModel.save(confirmed = true) }) { Text("Save") }
+                    TextButton(onClick = { viewModel.save(confirmed = true) }) { Text(stringResource(R.string.save)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = viewModel::dismissConfirmation) { Text("Correct it") }
+                    TextButton(onClick = viewModel::dismissConfirmation) { Text(stringResource(R.string.correct_it)) }
                 },
             )
         }
     }
 }
 
-private fun title(editor: EditorState): String = when (editor) {
-    is EditorState.Weight -> if (editor.original == null) "New weigh-in" else "Edit weigh-in"
-    is EditorState.Calories ->
-        if (editor.original == null) "New calorie entry" else "Edit calorie entry"
+@StringRes
+private fun title(editor: EditorState): Int = when (editor) {
+    is EditorState.Weight -> if (editor.isNew) R.string.new_weigh_in else R.string.edit_weigh_in
+    is EditorState.Calories -> if (editor.isNew) R.string.new_calorie_entry else R.string.edit_calorie_entry
 }
 
-private fun saveLabel(editor: EditorState): String = if (editor.isNew) "Add" else "Update"
+@StringRes
+private fun saveLabel(editor: EditorState): Int = if (editor.isNew) R.string.add else R.string.update
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,7 +179,7 @@ private fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(
             onClick = { pickingDate = true },
-            label = { Text(Formats.relativeDate(editor.date, today)) },
+            label = { Text(Formats.relativeDate(editor.date, today).resolve()) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_calendar), null) },
         )
         if (editor is EditorState.Weight) {
@@ -209,9 +216,9 @@ private fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
                         }
                         pickingDate = false
                     }
-                ) { Text("OK") }
+                ) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text(stringResource(R.string.cancel)) } },
         ) {
             DatePicker(picker)
         }
@@ -231,9 +238,9 @@ private fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
                         viewModel.setTime(picker.hour, picker.minute)
                         pickingTime = false
                     }
-                ) { Text("OK") }
+                ) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text(stringResource(R.string.cancel)) } },
             text = { TimePicker(picker) },
         )
     }
@@ -253,8 +260,8 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
     // Side by side, so that adding body fat pushes nothing behind the keypad.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOfNotNull(
-            Triple(NumberField.WEIGHT, "Weight", editor.weight),
-            editor.bodyFat?.let { Triple(NumberField.BODY_FAT, "Body fat", it) },
+            Triple(NumberField.WEIGHT, stringResource(R.string.weight), editor.weight),
+            editor.bodyFat?.let { Triple(NumberField.BODY_FAT, stringResource(R.string.body_fat), it) },
         ).forEach { (field, label, input) ->
             ExpressionField(
                 label = label,
@@ -273,10 +280,10 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
     // What this entry is compared with: the value being changed, or the one before it.
     val original = editor.original
     val reference = if (original != null) {
-        "Changing the saved ${Formats.kg(original.grams)} kg"
+        stringResource(R.string.changing_saved_kg, Formats.kg(original.grams))
     } else {
         editor.previous?.let {
-            Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), editor.today)
+            Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), editor.today).resolve()
         }
     }
     reference?.let { ReferenceLine(it) }
@@ -287,7 +294,7 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
         OutlinedTextField(
             value = note,
             onValueChange = viewModel::setNote,
-            label = { Text("Note") },
+            label = { Text(stringResource(R.string.note)) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier
                 .fillMaxWidth()
@@ -304,26 +311,26 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (editor.bodyFat == null) {
             TextButton(onClick = { focusManager.clearFocus(); viewModel.addBodyFat() }) {
-                Text("Add body fat")
+                Text(stringResource(R.string.add_body_fat))
             }
         } else {
-            TextButton(onClick = viewModel::removeBodyFat) { Text("Remove body fat") }
+            TextButton(onClick = viewModel::removeBodyFat) { Text(stringResource(R.string.remove_body_fat)) }
         }
         if (editor.note == null) {
             TextButton(onClick = { focusNewNote = true; viewModel.setNote("") }) {
-                Text("Add note")
+                Text(stringResource(R.string.add_note))
             }
         }
     }
 
-    if (editor.canDelete) DeleteButton("Delete weigh-in", viewModel::delete)
+    if (editor.canDelete) DeleteButton(stringResource(R.string.delete_weigh_in), viewModel::delete)
 }
 
 @Composable
 private fun CalorieFields(editor: EditorState.Calories, viewModel: EditorViewModel) {
     val focusManager = LocalFocusManager.current
     ExpressionField(
-        label = "Calories",
+        label = stringResource(R.string.calories),
         field = NumberField.CALORIES,
         input = editor.input,
         active = true,
@@ -335,21 +342,21 @@ private fun CalorieFields(editor: EditorState.Calories, viewModel: EditorViewMod
     )
     val original = editor.original
     val reference = if (original != null) {
-        "Changing the saved ${original.kcal} kcal"
+        stringResource(R.string.changing_saved_kcal, original.kcal)
     } else {
-        editor.dayTotal?.let { "Already logged that day: $it kcal" }
+        editor.dayTotal?.let { stringResource(R.string.already_logged, it) }
     }
     reference?.let { ReferenceLine(it) }
 
     OutlinedTextField(
         value = editor.note,
         onValueChange = viewModel::setNote,
-        label = { Text("Meal (optional)") },
+        label = { Text(stringResource(R.string.meal_optional)) },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),
     )
 
-    if (editor.canDelete) DeleteButton("Delete entry", viewModel::delete)
+    if (editor.canDelete) DeleteButton(stringResource(R.string.delete_entry), viewModel::delete)
 }
 
 /** What the number is compared with: the saved value, or what came before. */

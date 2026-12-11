@@ -6,10 +6,30 @@ import java.math.RoundingMode
 sealed interface FieldValue {
     data object Empty : FieldValue
 
-    data class Invalid(val message: String) : FieldValue
+    data class Invalid(val problem: FieldProblem) : FieldValue
 
     /** The result as a whole number of the field's smallest step, e.g. tenths of a kg. */
     data class Valid(val steps: Int) : FieldValue
+}
+
+/** Why a typed value cannot be used. The screens put it into words. */
+sealed interface FieldProblem {
+    /** Nothing was typed where something is needed. */
+    data object Required : FieldProblem
+
+    /** Not a calculation, or one still being typed. */
+    data object Incomplete : FieldProblem
+
+    data object Negative : FieldProblem
+
+    /** Outside [min] to [max] of [field]'s unit. */
+    data class OutOfRange(val field: NumberField, val min: Int, val max: Int) : FieldProblem
+
+    /** A rate or range under 0.1 kg. */
+    data object BelowOneTenthKg : FieldProblem
+
+    /** A rate or range over [kg] kilograms. */
+    data class AboveKg(val kg: Int) : FieldProblem
 }
 
 /** The rules for each kind of number the app accepts. */
@@ -17,19 +37,18 @@ enum class NumberField(
     val decimals: Int,
     private val min: Int,
     private val max: Int,
-    val unit: String,
 ) {
-    WEIGHT(decimals = 1, min = 1, max = 500, unit = "kg"),
-    BODY_FAT(decimals = 1, min = 1, max = 75, unit = "%"),
-    CALORIES(decimals = 0, min = 0, max = 50_000, unit = "kcal");
+    WEIGHT(decimals = 1, min = 1, max = 500),
+    BODY_FAT(decimals = 1, min = 1, max = 75),
+    CALORIES(decimals = 0, min = 0, max = 50_000);
 
     /** Whether [value] is within this field's limits. */
     operator fun contains(value: BigDecimal): Boolean = value >= BigDecimal(min) && value <= BigDecimal(max)
 
     fun parse(text: String): FieldValue = parseNumber(text, decimals) { value, rounded ->
         when {
-            value.signum() < 0 -> "Cannot be negative"
-            rounded !in this -> "Must be between $min and $max $unit"
+            value.signum() < 0 -> FieldProblem.Negative
+            rounded !in this -> FieldProblem.OutOfRange(this, min, max)
             else -> null
         }
     }
@@ -44,10 +63,10 @@ enum class NumberField(
 internal inline fun parseNumber(
     text: String,
     decimals: Int,
-    check: (value: BigDecimal, rounded: BigDecimal) -> String?,
+    check: (value: BigDecimal, rounded: BigDecimal) -> FieldProblem?,
 ): FieldValue {
     if (text.isBlank()) return FieldValue.Empty
-    val value = Expression.evaluate(text) ?: return FieldValue.Invalid("Not a complete calculation")
+    val value = Expression.evaluate(text) ?: return FieldValue.Invalid(FieldProblem.Incomplete)
     val rounded = value.setScale(decimals, RoundingMode.HALF_UP)
     check(value, rounded)?.let { return FieldValue.Invalid(it) }
     return FieldValue.Valid(rounded.movePointRight(decimals).intValueExact())

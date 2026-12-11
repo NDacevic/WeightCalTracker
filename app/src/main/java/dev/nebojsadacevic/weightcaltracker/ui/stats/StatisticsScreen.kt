@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +43,10 @@ import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.WeightAverage
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.UiText
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 
 /**
  * The trend weight and the settings behind it, averages, rate of change and projections.
@@ -70,18 +76,20 @@ fun StatisticsScreen(
 
 @Composable
 private fun TrendCard(summary: StatsSummary, settings: StatSettings) {
-    AppCard("Trend weight", Modifier.testTag("trend card"), spacing = 4.dp) {
+    AppCard(stringResource(R.string.trend_weight), Modifier.testTag("trend card"), spacing = 4.dp) {
         val trend = summary.trendGrams
         val basis = summary.basis
         if (trend == null || basis == null) {
-            Text("No weigh-ins yet", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.no_weigh_ins_yet), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@AppCard
         }
-        Text("${Formats.kg(trend)} kg", style = MaterialTheme.typography.displayMedium)
-        val days = if (basis.values == 1) "1 weighed day" else "${basis.values} weighed days"
-        Detail("Average of $days, ${Formats.shortDate(basis.from)} to ${Formats.shortDate(basis.to)}")
+        Text(Formats.kgText(trend).resolve(), style = MaterialTheme.typography.displayMedium)
+        val days = uiPlural(R.plurals.weighed_days, basis.values)
+        Detail(uiText(R.string.trend_basis, days, Formats.shortDate(basis.from), Formats.shortDate(basis.to)))
         if (basis.values < settings.smoothing) {
-            Detail("Smoothing is set to ${settings.smoothing}, but only ${basis.values} are logged.")
+            Detail(
+                pluralStringResource(R.plurals.smoothing_more_than_logged, basis.values, settings.smoothing, basis.values),
+            )
         }
     }
 }
@@ -92,22 +100,23 @@ private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewMode
     // statistics are worked out again for each position.
     var dragging by remember { mutableStateOf<Int?>(null) }
     val weighting = dragging ?: state.weighting
-    AppCard("Settings", Modifier.testTag("settings card"), spacing = 4.dp) {
+    AppCard(stringResource(R.string.settings), Modifier.testTag("settings card"), spacing = 4.dp) {
         Stepper(
-            "Smoothing", "Weigh-in days in the trend weight", state.settings.smoothing,
+            stringResource(R.string.smoothing), stringResource(R.string.smoothing_hint), state.settings.smoothing,
             viewModel::stepSmoothing, viewModel::typeSmoothing, "smoothing",
         )
         Stepper(
-            "Prediction", "Weigh-in days back for the rate", state.settings.prediction,
+            stringResource(R.string.prediction), stringResource(R.string.prediction_hint), state.settings.prediction,
             viewModel::stepPrediction, viewModel::typePrediction, "prediction",
         )
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Recent weighting", style = MaterialTheme.typography.bodyLarge)
-                Detail("How much newer weigh-ins count in the trend weight")
+                Text(stringResource(R.string.recent_weighting), style = MaterialTheme.typography.bodyLarge)
+                Detail(stringResource(R.string.recent_weighting_hint))
             }
-            Text("$weighting %", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("weighting value"))
+            Text(stringResource(R.string.percent_value, weighting), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("weighting value"))
         }
+        val sliderDescription = stringResource(R.string.recent_weighting)
         Slider(
             value = weighting.toFloat(),
             onValueChange = {
@@ -121,16 +130,16 @@ private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewMode
             valueRange = 0f..100f,
             modifier = Modifier
                 .testTag("weighting slider")
-                .semantics { contentDescription = "Recent weighting" },
+                .semantics { contentDescription = sliderDescription },
         )
         Text(
-            "Calories",
+            stringResource(R.string.calories),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 12.dp),
         )
         Stepper(
-            "Weeks", "Weeks before this one in the calorie average", state.calorieWeeks,
+            stringResource(R.string.weeks), stringResource(R.string.weeks_hint), state.calorieWeeks,
             viewModel::stepCalorieWeeks, viewModel::typeCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
         )
         CalorieTargetField(state.calorieTarget, viewModel::typeCalorieTarget)
@@ -164,7 +173,7 @@ private fun Stepper(
             onClick = { onStep((value - 1).coerceIn(range)) },
             enabled = value > range.first,
             modifier = Modifier.testTag("$tag minus"),
-        ) { Icon(painterResource(R.drawable.ic_remove), "Decrease $label") }
+        ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.decrease, label)) }
         OutlinedTextField(
             value = text,
             onValueChange = { new ->
@@ -172,7 +181,7 @@ private fun Stepper(
                 onType(text.toIntOrNull()?.takeIf { it in range })
             },
             isError = !valid,
-            supportingText = { if (!valid) Text("${range.first} to ${range.last}") },
+            supportingText = { if (!valid) Text(stringResource(R.string.range_hint, range.first, range.last)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.width(76.dp).testTag("$tag value"),
@@ -181,7 +190,7 @@ private fun Stepper(
             onClick = { onStep((value + 1).coerceIn(range)) },
             enabled = value < range.last,
             modifier = Modifier.testTag("$tag plus"),
-        ) { Icon(painterResource(R.drawable.ic_add), "Increase $label") }
+        ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.increase, label)) }
     }
 }
 
@@ -196,9 +205,9 @@ private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
             // Empty, or too small to be a target, removes it.
             onType(text.toIntOrNull()?.takeIf { it in CALORIE_TARGET_RANGE })
         },
-        label = { Text("Daily calorie target") },
-        suffix = { Text("kcal") },
-        supportingText = { Text("What you intend to eat per day. Leave empty for none.") },
+        label = { Text(stringResource(R.string.daily_calorie_target)) },
+        suffix = { Text(stringResource(R.string.unit_kcal)) },
+        supportingText = { Text(stringResource(R.string.calorie_target_hint)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("calorie target field"),
@@ -209,98 +218,105 @@ private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
 @Composable
 private fun CalorieCard(state: StatisticsUiState) {
     val (average, withToday, need) = state.calories
-    AppCard("Calorie average", Modifier.testTag("calorie average card"), spacing = 4.dp) {
-        val text = Formats.averageKcal(average, withToday)
+    AppCard(stringResource(R.string.calorie_average), Modifier.testTag("calorie average card"), spacing = 4.dp) {
+        val text = Formats.averageKcal(average, withToday)?.resolve()
         if (text == null) {
-            Text("No calories logged yet", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.no_calories_yet), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Text(text, style = MaterialTheme.typography.displaySmall)
         }
-        need?.let { Text(Formats.calorieNeed(it), style = MaterialTheme.typography.titleMedium) }
+        need?.let { Text(Formats.calorieNeed(it).resolve(), style = MaterialTheme.typography.titleMedium) }
         val covered = (withToday ?: average)?.days
+        val start = Formats.shortDate(state.calorieStart)
         Detail(
-            "From Monday ${Formats.shortDate(state.calorieStart)}" +
-                (covered?.let { ", ${if (it == 1) "1 logged day" else "$it logged days"}" } ?: "") +
-                ". The first figure leaves today out, the second has it in. Days without an entry are skipped.",
+            covered?.let { uiText(R.string.calorie_average_detail_with_days, start, uiPlural(R.plurals.logged_days, it)) }
+                ?: uiText(R.string.calorie_average_detail, start),
         )
     }
 }
 
 @Composable
 private fun AveragesCard(summary: StatsSummary) {
-    AppCard("Averages", Modifier.testTag("averages card"), spacing = 4.dp) {
+    AppCard(stringResource(R.string.averages), Modifier.testTag("averages card"), spacing = 4.dp) {
         Row(Modifier.fillMaxWidth()) {
-            Detail("Last", Modifier.weight(0.6f))
-            Detail("Weight", Modifier.weight(1f))
-            Detail("Calories", Modifier.weight(1f))
+            Detail(stringResource(R.string.averages_last), Modifier.weight(0.6f))
+            Detail(stringResource(R.string.weight), Modifier.weight(1f))
+            Detail(stringResource(R.string.calories), Modifier.weight(1f))
         }
         summary.averages.forEach { row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text("${row.window}", Modifier.weight(0.6f), style = MaterialTheme.typography.bodyLarge)
-                Text(weightText(row.weight, row.window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(calorieText(row.calories, row.window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(weightText(row.weight, row.window).resolve(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(calorieText(row.calories, row.window).resolve(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        Detail("Days without an entry are skipped. Calories leave out today. Where fewer days are logged than asked for, their number is in brackets.")
+        Detail(stringResource(R.string.averages_note))
     }
 }
 
-private fun weightText(average: WeightAverage?, window: Int): String = when {
-    average == null -> "–"
-    average.values < window -> "${Formats.kg(average.grams)} kg (${average.values})"
-    else -> "${Formats.kg(average.grams)} kg"
+private fun weightText(average: WeightAverage?, window: Int): UiText = when {
+    average == null -> uiText(R.string.no_value)
+    average.values < window -> uiText(R.string.value_with_count, Formats.kgText(average.grams), average.values)
+    else -> Formats.kgText(average.grams)
 }
 
-private fun calorieText(average: CalorieAverage?, window: Int): String = when {
-    average == null -> "–"
-    average.days < window -> "${average.kcal} kcal (${average.days})"
-    else -> "${average.kcal} kcal"
+private fun calorieText(average: CalorieAverage?, window: Int): UiText = when {
+    average == null -> uiText(R.string.no_value)
+    average.days < window -> uiText(R.string.value_with_count, uiText(R.string.kcal_value, average.kcal), average.days)
+    else -> uiText(R.string.kcal_value, average.kcal)
 }
 
 @Composable
 private fun ChangeCard(summary: StatsSummary) {
-    AppCard("Change in trend weight", Modifier.testTag("change card"), spacing = 4.dp) {
+    AppCard(stringResource(R.string.change_in_trend_weight), Modifier.testTag("change card"), spacing = 4.dp) {
         summary.changes.forEach { (window, change) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Over $window values", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(pluralStringResource(R.plurals.over_values, window, window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 if (change != null) {
                     TrendArrow(change)
-                    Text(changeText(change, window), style = MaterialTheme.typography.bodyLarge)
+                    Text(changeText(change, window).resolve(), style = MaterialTheme.typography.bodyLarge)
                 } else {
-                    Text("–", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.no_value), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
     }
 }
 
-private fun changeText(change: TrendChange, window: Int): String {
-    val amount = if (change.steady) "Steady" else Formats.signedKg(change.grams)
-    return if (change.values < window) "$amount (${change.values})" else amount
+private fun changeText(change: TrendChange, window: Int): UiText {
+    val amount = if (change.steady) uiText(R.string.steady) else Formats.signedKg(change.grams)
+    return if (change.values < window) uiText(R.string.value_with_count, amount, change.values) else amount
 }
 
 @Composable
 private fun RateCard(summary: StatsSummary) {
-    AppCard("Rate and projection", Modifier.testTag("rate card"), spacing = 4.dp) {
+    AppCard(stringResource(R.string.rate_and_projection), Modifier.testTag("rate card"), spacing = 4.dp) {
         val rate = summary.rate
         if (rate == null) {
-            Detail("Needs at least 2 weighed days.")
+            Detail(stringResource(R.string.needs_two_weighed_days))
             return@AppCard
         }
-        Text(Formats.weeklyRate(rate.gramsPerWeek), style = MaterialTheme.typography.displaySmall)
-        Detail("Trend over ${rate.values} weighed days, ${Formats.shortDate(rate.from)} to ${Formats.shortDate(rate.to)}")
+        Text(Formats.weeklyRate(rate.gramsPerWeek).resolve(), style = MaterialTheme.typography.displaySmall)
+        Detail(
+            uiText(
+                R.string.rate_basis, uiPlural(R.plurals.weighed_days, rate.values),
+                Formats.shortDate(rate.from), Formats.shortDate(rate.to),
+            ),
+        )
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             summary.projections.forEach { projection ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        "In ${projection.weeks} weeks (${Formats.shortDate(projection.date)})",
+                        pluralStringResource(
+                            R.plurals.in_weeks, projection.weeks, projection.weeks, Formats.shortDate(projection.date),
+                        ),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                    Text("${Formats.kg(projection.grams)} kg", style = MaterialTheme.typography.titleMedium)
+                    Text(Formats.kgText(projection.grams).resolve(), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
-        Detail("A straight line from the latest weigh-in, less reliable the further ahead. Low settings react to daily ups and downs and can give extreme numbers.")
+        Detail(stringResource(R.string.projection_note))
     }
 }

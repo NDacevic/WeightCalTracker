@@ -6,12 +6,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.components.EntryList
 import dev.nebojsadacevic.weightcaltracker.ui.components.EntryRow
 import dev.nebojsadacevic.weightcaltracker.ui.components.NoEntries
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 
@@ -25,9 +27,9 @@ fun WeighInsScreen(
 ) {
     val weighIns = state.day?.weighIns.orEmpty()
 
-    EntryList("Add weigh-in", onAdd, modifier) {
+    EntryList(stringResource(R.string.add_weigh_in), onAdd, modifier) {
         if (weighIns.isEmpty()) {
-            item { NoEntries("No weigh-ins today") }
+            item { NoEntries(stringResource(R.string.no_weigh_ins_today)) }
         }
         items(weighIns, key = { it.id }) { weighIn ->
             WeighInRow(weighIn, onClick = { onEdit(weighIn) }, horizontalPadding = 16.dp)
@@ -44,9 +46,11 @@ fun WeighInRow(
     horizontalPadding: Dp = 0.dp,
 ) {
     EntryRow(onClick, modifier, horizontalPadding) {
-        val bodyFat = weighIn.bodyFatTenths?.let { "   ${Formats.tenths(it)} % fat" }.orEmpty()
+        val time = Formats.time(weighIn.measuredAt)
+        val kg = Formats.kg(weighIn.grams)
         Text(
-            "${Formats.time(weighIn.measuredAt)}   ${Formats.kg(weighIn.grams)} kg$bodyFat",
+            weighIn.bodyFatTenths?.let { stringResource(R.string.weigh_in_row_with_fat, time, kg, Formats.tenths(it)) }
+                ?: stringResource(R.string.weigh_in_row, time, kg),
             style = MaterialTheme.typography.bodyLarge,
         )
         weighIn.note?.let { Detail(it) }

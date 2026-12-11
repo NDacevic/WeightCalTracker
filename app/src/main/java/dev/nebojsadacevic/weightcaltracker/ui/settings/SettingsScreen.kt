@@ -1,5 +1,14 @@
 package dev.nebojsadacevic.weightcaltracker.ui.settings
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.data.LibraWarning
+import dev.nebojsadacevic.weightcaltracker.data.RejectReason
+import dev.nebojsadacevic.weightcaltracker.ui.UiText
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,18 +71,17 @@ fun SettingsScreen(
     ) {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         // File types are reported differently by each file app, so any file can be picked.
-        Action("Import from Libra", "Add your weight history from a Libra export", !state.busy) {
+        Action(R.string.import_from_libra, R.string.import_from_libra_detail, !state.busy) {
             libra.launch(arrayOf("*/*"))
         }
-        Action("Export backup", "Save all entries to a ZIP file", !state.busy) {
+        Action(R.string.export_backup, R.string.export_backup_detail, !state.busy) {
             export.launch("weightcaltracker-${LocalDate.now()}.zip")
         }
-        Action("Restore backup", "Bring back entries from a ZIP file", !state.busy) {
+        Action(R.string.restore_backup, R.string.restore_backup_detail, !state.busy) {
             restore.launch(arrayOf("*/*"))
         }
         Text(
-            "Your entries are stored only on this phone, and uninstalling the app deletes them. " +
-                "Export a backup now and then, and keep a copy somewhere else.",
+            stringResource(R.string.data_safety_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp),
@@ -88,19 +96,19 @@ fun SettingsScreen(
             RestoreDialog(dialog, viewModel::merge, viewModel::replace, viewModel::dismiss)
         is DataDialog.Notice -> AlertDialog(
             onDismissRequest = viewModel::dismiss,
-            title = { Text(dialog.title) },
-            text = { Text(dialog.text) },
-            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text("OK") } },
+            title = { Text(dialog.title.resolve()) },
+            text = { Text(dialog.text.resolve()) },
+            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text(stringResource(R.string.ok)) } },
         )
         null -> Unit
     }
 }
 
 @Composable
-private fun Action(title: String, detail: String, enabled: Boolean, onClick: () -> Unit) {
+private fun Action(@StringRes title: Int, @StringRes detail: Int, enabled: Boolean, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(detail) },
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(detail)) },
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 64.dp),
@@ -119,36 +127,34 @@ private fun LibraDialog(
     val new = dialog.additions.weighIns.size
     val rejected = dialog.file.rejected
     ChoiceDialog(
-        title = "Import from Libra",
+        title = stringResource(R.string.import_from_libra),
         mergeEffect = if (new == 0) {
-            "The app already has all of these, so merging adds nothing."
+            stringResource(R.string.merge_adds_nothing)
         } else {
-            "Keeps the weigh-ins in the app and adds $new. " +
-                "Skips ${found.weighIns.size - new} at a date and time the app already has."
+            stringResource(R.string.libra_merge_effect, new, found.weighIns.size - new)
         },
         replaceEffect = if (dialog.currentWeighIns == 0) {
-            "The app has no weigh-ins to remove."
+            stringResource(R.string.libra_nothing_to_remove)
         } else {
-            "Removes ${count(dialog.currentWeighIns, "weigh-in", "weigh-ins")} from the app " +
-                "and adds those in the file. Calories are not changed."
+            uiText(R.string.libra_replace_effect, uiPlural(R.plurals.weigh_ins, dialog.currentWeighIns)).resolve()
         },
         onMerge = onMerge,
         onReplace = onReplace,
         onDismiss = onDismiss,
     ) {
         dialog.file.warnings.forEach {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(libraWarning(it).resolve(), color = MaterialTheme.colorScheme.error)
         }
-        Text("The file has ${describe(found)}.\n${range(found)}")
+        Text(lines(uiText(R.string.file_has, describe(found)), range(found)))
         val bodyFat = found.weighIns.count { it.bodyFatTenths != null }
         val notes = found.weighIns.count { it.note != null }
-        Text("With body fat: $bodyFat\nWith a note: $notes")
+        Text(lines(uiText(R.string.with_body_fat, bodyFat), uiText(R.string.with_a_note, notes)))
         if (rejected.isNotEmpty()) {
             val listed = rejected.take(LISTED_REJECTIONS)
-                .joinToString("") { "\nLine ${it.line}: ${it.reason}" }
-            val more = if (rejected.size > LISTED_REJECTIONS) "\n…" else ""
+                .map { uiText(R.string.rejected_line, it.line, rejectReason(it.reason)) }
+            val more = if (rejected.size > LISTED_REJECTIONS) listOf(UiText.Raw("…")) else emptyList()
             Text(
-                "Rows that cannot be imported: ${rejected.size}$listed$more",
+                lines(*(listOf(uiText(R.string.rows_rejected, rejected.size)) + listed + more).toTypedArray()),
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -163,23 +169,22 @@ private fun RestoreDialog(
     onDismiss: () -> Unit,
 ) {
     ChoiceDialog(
-        title = "Restore backup",
+        title = stringResource(R.string.restore_backup),
         mergeEffect = if (dialog.additions.isEmpty) {
-            "The app already has all of these, so merging adds nothing."
+            stringResource(R.string.merge_adds_nothing)
         } else {
-            "Keeps what is in the app and adds ${describe(dialog.additions)}. " +
-                "Entries you changed or deleted since the backup may come back."
+            uiText(R.string.restore_merge_effect, describe(dialog.additions)).resolve()
         },
         replaceEffect = if (dialog.current.isEmpty) {
-            "The app has no entries to remove."
+            stringResource(R.string.restore_nothing_to_remove)
         } else {
-            "Removes ${describe(dialog.current)} from the app, which then matches the backup."
+            uiText(R.string.restore_replace_effect, describe(dialog.current)).resolve()
         },
         onMerge = onMerge,
         onReplace = onReplace,
         onDismiss = onDismiss,
     ) {
-        Text("The backup has ${describe(dialog.backup)}.\n${range(dialog.backup)}")
+        Text(lines(uiText(R.string.backup_has, describe(dialog.backup)), range(dialog.backup)))
     }
 }
 
@@ -204,34 +209,56 @@ private fun ChoiceDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 summary()
-                Button(onClick = onMerge, modifier = Modifier.fillMaxWidth()) { Text("Merge") }
+                Button(onClick = onMerge, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.merge)) }
                 Text(mergeEffect, style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onReplace, modifier = Modifier.fillMaxWidth()) {
-                    Text("Replace")
+                    Text(stringResource(R.string.replace))
                 }
                 Text(replaceEffect, style = MaterialTheme.typography.bodyMedium)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
-private fun range(data: LogData): String {
-    val first = data.firstDate ?: return ""
-    val last = data.lastDate ?: return ""
-    return "From ${Formats.date(first)} to ${Formats.date(last)}"
+/** The dates the entries span, or null without entries. */
+private fun range(data: LogData): UiText? {
+    val first = data.firstDate ?: return null
+    val last = data.lastDate ?: return null
+    return uiText(R.string.date_range, Formats.date(first), Formats.date(last))
+}
+
+/** [texts] one per line, leaving out the missing ones. */
+@Composable
+private fun lines(vararg texts: UiText?): String = texts.filterNotNull().map { it.resolve() }.joinToString("\n")
+
+private fun libraWarning(warning: LibraWarning): UiText = when (warning) {
+    is LibraWarning.OtherVersion -> uiText(
+        R.string.libra_other_version, warning.expected,
+        warning.found ?: uiText(R.string.libra_version_none),
+    )
+    is LibraWarning.OtherUnits -> uiText(
+        R.string.libra_other_units, warning.expected,
+        warning.found ?: uiText(R.string.libra_units_none),
+    )
+    is LibraWarning.BodyFatLeftOut -> uiPlural(R.plurals.libra_body_fat_left_out, warning.rows)
+}
+
+private fun rejectReason(reason: RejectReason): UiText = when (reason) {
+    RejectReason.UNREADABLE_DATE -> uiText(R.string.reject_unreadable_date)
+    RejectReason.UNREADABLE_WEIGHT -> uiText(R.string.reject_unreadable_weight)
 }
 
 private fun Context.readFile(uri: Uri): ByteArray {
-    val stream = contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
+    val stream = contentResolver.openInputStream(uri) ?: throw IOException(getString(R.string.cannot_open_file))
     val bytes = stream.use { it.readNBytes(Backup.MAX_FILE_BYTES + 1) }
-    if (bytes.size > Backup.MAX_FILE_BYTES) throw IOException("The file is too large")
+    if (bytes.size > Backup.MAX_FILE_BYTES) throw IOException(getString(R.string.file_too_large))
     return bytes
 }
 
 private fun Context.writeFile(uri: Uri, bytes: ByteArray) {
     // "wt" empties a file that is being overwritten.
     val stream = contentResolver.openOutputStream(uri, "wt")
-        ?: throw IOException("Cannot write the file")
+        ?: throw IOException(getString(R.string.cannot_write_file))
     stream.use { it.write(bytes) }
 }

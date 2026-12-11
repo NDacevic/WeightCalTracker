@@ -21,7 +21,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.R
 
 private val KEY_HEIGHT = 58.dp
 private val GAP = 6.dp
@@ -35,13 +37,16 @@ fun Keypad(
     saveEnabled: Boolean,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
-    saveLabel: String = "Save",
+    saveLabel: String = stringResource(R.string.save),
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
         KeyRow {
             CharKey('(', onKey, isOperator = true)
             CharKey(')', onKey, isOperator = true)
-            Key("⌫", onBackspace, isOperator = true, onLongClick = onClear, description = "Delete, hold to clear")
+            Key(
+                "⌫", onBackspace, isOperator = true, onLongClick = onClear,
+                description = stringResource(R.string.delete_hold_to_clear),
+            )
             CharKey('÷', onKey, isOperator = true)
         }
         for ((digits, operator) in listOf("789" to '×', "456" to '−', "123" to '+')) {
@@ -63,7 +68,7 @@ fun SaveKey(
     enabled: Boolean,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Save",
+    label: String = stringResource(R.string.save),
 ) {
     val colors = MaterialTheme.colorScheme
     KeySurface(

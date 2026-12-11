@@ -9,8 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
+import dev.nebojsadacevic.weightcaltracker.ui.UiText
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
 
 /** Secondary text, such as the line under a figure. */
 @Composable
@@ -22,6 +25,10 @@ fun Detail(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+/** Secondary text, looked up in the string resources. */
+@Composable
+fun Detail(text: UiText, modifier: Modifier = Modifier) = Detail(text.resolve(), modifier)
 
 /** A label on the left with its value on the right. */
 @Composable
@@ -48,9 +55,9 @@ fun TrendArrow(trend: TrendChange) {
     Icon(
         painterResource(R.drawable.ic_trend_up),
         contentDescription = when {
-            trend.steady -> "Steady"
-            trend.grams > 0 -> "Rising"
-            else -> "Falling"
+            trend.steady -> stringResource(R.string.steady)
+            trend.grams > 0 -> stringResource(R.string.rising)
+            else -> stringResource(R.string.falling)
         },
         // The arrow points up-right; turn it right for steady and down-right for falling.
         modifier = Modifier.rotate(

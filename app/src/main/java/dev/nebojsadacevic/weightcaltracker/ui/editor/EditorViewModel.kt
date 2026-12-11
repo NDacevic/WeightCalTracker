@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -20,6 +21,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -179,12 +181,12 @@ class EditorViewModel(
             val message = when (editor) {
                 is EditorState.Weight -> {
                     val original = editor.original ?: return@write
-                    UndoMessage("Weight deleted", repository.deleteWeighIn(original.id))
+                    UndoMessage(uiText(R.string.weight_deleted), repository.deleteWeighIn(original.id))
                 }
                 is EditorState.Calories -> {
                     val original = editor.original ?: return@write
                     UndoMessage(
-                        "Calorie entry deleted",
+                        uiText(R.string.calorie_entry_deleted),
                         repository.deleteCalorieEntry(original.id),
                     )
                 }
@@ -217,7 +219,7 @@ class EditorViewModel(
                 note = editor.note?.trim()?.takeIf { it.isNotEmpty() },
             )
         )
-        finish(UndoMessage("Saved ${Formats.kg(grams)} kg", undo))
+        finish(UndoMessage(uiText(R.string.saved_kg, Formats.kg(grams)), undo))
     }
 
     private suspend fun saveCalories(editor: EditorState.Calories) {
@@ -231,7 +233,7 @@ class EditorViewModel(
                 note = editor.note.trim().takeIf { it.isNotEmpty() },
             )
         )
-        finish(UndoMessage("Saved $kcal kcal", undo))
+        finish(UndoMessage(uiText(R.string.saved_kcal, kcal), undo))
     }
 
     private suspend fun finish(message: UndoMessage) {

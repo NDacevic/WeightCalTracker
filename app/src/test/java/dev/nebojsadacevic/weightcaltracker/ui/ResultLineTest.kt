@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.ResultLine
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.resultLine
@@ -16,7 +17,7 @@ class ResultLineTest {
     fun aPlainNumberShowsNothingUnlessItIsWrong() {
         assertEquals(ResultLine.None, weight(""))
         assertEquals(ResultLine.None, weight("95.4"))
-        assertEquals(ResultLine.Error("Must be between 1 and 500 kg"), weight("600"))
+        assertEquals(ResultLine.Error(FieldProblem.OutOfRange(NumberField.WEIGHT, 1, 500)), weight("600"))
     }
 
     @Test
@@ -33,12 +34,12 @@ class ResultLineTest {
 
     @Test
     fun aCompleteCalculationOutOfRangeIsAnError() {
-        assertEquals(ResultLine.Error("Cannot be negative"), calories("100−200"))
-        assertEquals(ResultLine.Error("Must be between 1 and 500 kg"), weight("400+200"))
+        assertEquals(ResultLine.Error(FieldProblem.Negative), calories("100−200"))
+        assertEquals(ResultLine.Error(FieldProblem.OutOfRange(NumberField.WEIGHT, 1, 500)), weight("400+200"))
     }
 
     @Test
     fun aCalculationWithNothingFinishedYetIsAnError() {
-        assertEquals(ResultLine.Error("Not a complete calculation"), calories("("))
+        assertEquals(ResultLine.Error(FieldProblem.Incomplete), calories("("))
     }
 }

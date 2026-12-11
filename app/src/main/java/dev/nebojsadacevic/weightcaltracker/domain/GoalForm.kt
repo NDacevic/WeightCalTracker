@@ -12,8 +12,8 @@ const val MAX_RANGE_GRAMS = 10_000
 sealed interface GoalFormResult {
     data class Valid(val goal: Goal) : GoalFormResult
 
-    /** Each message belongs to the field named; null fields are fine. */
-    data class Invalid(val targetError: String?, val amountError: String?) : GoalFormResult
+    /** What is wrong with each field; null fields are fine. */
+    data class Invalid(val targetError: FieldProblem?, val amountError: FieldProblem?) : GoalFormResult
 }
 
 /**
@@ -39,9 +39,9 @@ fun buildGoal(type: GoalType, targetText: String, amountText: String, today: Loc
     )
 }
 
-private fun fieldError(value: FieldValue): String? = when (value) {
-    FieldValue.Empty -> "Required"
-    is FieldValue.Invalid -> value.message
+private fun fieldError(value: FieldValue): FieldProblem? = when (value) {
+    FieldValue.Empty -> FieldProblem.Required
+    is FieldValue.Invalid -> value.problem
     is FieldValue.Valid -> null
 }
 
@@ -51,8 +51,8 @@ private fun fieldError(value: FieldValue): String? = when (value) {
  */
 private fun kgTenths(text: String, limitGrams: Int): FieldValue = parseNumber(text, decimals = 1) { _, tenths ->
     when {
-        tenths.signum() <= 0 -> "Must be at least 0.1 kg"
-        tenths > BigDecimal(limitGrams).movePointLeft(3) -> "At most ${limitGrams / 1000} kg"
+        tenths.signum() <= 0 -> FieldProblem.BelowOneTenthKg
+        tenths > BigDecimal(limitGrams).movePointLeft(3) -> FieldProblem.AboveKg(limitGrams / 1000)
         else -> null
     }
 }

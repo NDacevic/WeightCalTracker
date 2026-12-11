@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,9 @@ import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.UiText
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
 import java.time.LocalDate
 
 @Composable
@@ -66,16 +70,16 @@ private fun WeightCard(
     val weighIns = day?.weighIns.orEmpty()
     val average = day?.averageGrams
     AppCard(
-        title = "Weight",
+        title = stringResource(R.string.weight),
         // The first weigh-in of the day is added at once; after that the card opens the list.
         onClick = if (average != null) onShowWeighIns else onAdd,
-        onClickLabel = if (average != null) "Show weigh-ins" else "Add weigh-in",
+        onClickLabel = stringResource(if (average != null) R.string.show_weigh_ins else R.string.add_weigh_in),
         modifier = Modifier.testTag("weight card"),
         summary = trend?.let { { TrendSummary(it) } },
     ) {
         if (average != null) {
-            BigValue("${Formats.kg(average)} kg")
-            EntryCount(weighIns.size, "weigh-in", "weigh-ins")
+            BigValue(Formats.kgText(average).resolve())
+            EntryCount(uiPlural(R.plurals.weigh_ins, weighIns.size))
         } else {
             NotLogged()
             val previous = lastWeighed?.averageGrams
@@ -101,10 +105,10 @@ private fun TrendSummary(trend: TrendChange) {
 
 /** How many entries make up the day's value. The chevron shows that the card opens them. */
 @Composable
-private fun EntryCount(count: Int, one: String, many: String) {
+private fun EntryCount(count: UiText) {
     Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (count == 1) "1 $one" else "$count $many",
+            count.resolve(),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -126,21 +130,21 @@ private fun CaloriesCard(
     val total = day?.totalKcal
     val need = calories.need
     AppCard(
-        title = "Calories",
+        title = stringResource(R.string.calories),
         // The first entry of the day is added at once; after that the card opens the list.
         onClick = if (total != null) onShowDay else onAdd,
-        onClickLabel = if (total != null) "Show entries" else "Add entry",
+        onClickLabel = stringResource(if (total != null) R.string.show_entries else R.string.add_entry),
         modifier = Modifier.testTag("calories card"),
         summary = Formats.averageKcal(calories.average, calories.withToday)?.let { { Detail(it) } },
     ) {
-        if (total != null) BigValue("$total kcal") else NotLogged()
+        if (total != null) BigValue(stringResource(R.string.kcal_value, total)) else NotLogged()
         // What to eat is on the same line as the entry count, or as "Tap to log".
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (total != null) EntryCount(day?.calories.orEmpty().size, "entry", "entries") else TapToLog()
+            if (total != null) EntryCount(uiPlural(R.plurals.entries, day?.calories.orEmpty().size)) else TapToLog()
             need?.let { Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need")) }
         }
     }
@@ -149,7 +153,7 @@ private fun CaloriesCard(
 @Composable
 private fun TapToLog() {
     Text(
-        "Tap to log",
+        stringResource(R.string.tap_to_log),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 8.dp),
@@ -164,7 +168,7 @@ private fun BigValue(text: String) {
 @Composable
 private fun NotLogged() {
     Text(
-        "Not logged today",
+        stringResource(R.string.not_logged_today),
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 8.dp),
@@ -176,21 +180,21 @@ private fun NotLogged() {
 private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
     val (distance, target) = Formats.goalDistance(progress)
     AppCard(
-        title = "Goal",
+        title = stringResource(R.string.goal),
         onClick = onShow,
-        onClickLabel = "Show goal",
+        onClickLabel = stringResource(R.string.show_goal),
         modifier = Modifier.testTag("goal card"),
         summary = { Detail(Formats.goalSummary(progress)) },
     ) {
         // The target sits on the figure's baseline, smaller and in the quieter colour.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                distance,
+                distance.resolve(),
                 style = MaterialTheme.typography.displayMedium,
                 modifier = Modifier.alignByBaseline(),
             )
             Text(
-                target,
+                target.resolve(),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alignByBaseline(),

@@ -9,13 +9,26 @@ import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 
+/** Why a row of the file could not be imported. */
+enum class RejectReason { UNREADABLE_DATE, UNREADABLE_WEIGHT }
+
 /** A row of the file that could not be imported. */
-data class RejectedRow(val line: Int, val reason: String)
+data class RejectedRow(val line: Int, val reason: RejectReason)
+
+/** Something about the file as a whole that the user should know. The screen puts it into words. */
+sealed interface LibraWarning {
+    data class OtherVersion(val expected: String, val found: String?) : LibraWarning
+
+    /** The weights are read as [expected] all the same. */
+    data class OtherUnits(val expected: String, val found: String?) : LibraWarning
+
+    data class BodyFatLeftOut(val rows: Int) : LibraWarning
+}
 
 data class LibraFile(
     val weighIns: List<WeighIn>,
     val rejected: List<RejectedRow>,
-    val warnings: List<String>,
+    val warnings: List<LibraWarning>,
 )
 
 /**
@@ -44,14 +57,14 @@ object LibraImport {
                 if (parts.size == 2) headers[parts[0].trim()] = parts[1].trim()
                 return@forEachIndexed
             }
-            fun reject(reason: String) {
+            fun reject(reason: RejectReason) {
                 rejected += RejectedRow(index + 1, reason)
             }
             // The note comes last and may itself contain the separator.
             val fields = line.split(';', limit = COLUMNS)
-            val time = parseTime(fields[0], zone) ?: return@forEachIndexed reject("Unreadable date")
+            val time = parseTime(fields[0], zone) ?: return@forEachIndexed reject(RejectReason.UNREADABLE_DATE)
             val grams = parseWeight(fields.getOrElse(WEIGHT) { "" })
-                ?: return@forEachIndexed reject("Unreadable weight")
+                ?: return@forEachIndexed reject(RejectReason.UNREADABLE_WEIGHT)
             val bodyFatText = fields.getOrElse(BODY_FAT) { "" }.trim()
             val bodyFat = NumberField.BODY_FAT.parse(bodyFatText) as? FieldValue.Valid
             if (bodyFatText.isNotEmpty() && bodyFat == null) bodyFatIgnored++
@@ -64,18 +77,9 @@ object LibraImport {
         }
 
         val warnings = buildList {
-            if (headers["Version"] != VERSION) {
-                add("Expected Libra format version $VERSION, found ${headers["Version"] ?: "none"}.")
-            }
-            if (headers["Units"] != UNITS) {
-                add(
-                    "Expected weights in $UNITS, found ${headers["Units"] ?: "no unit"}. " +
-                        "The numbers are read as $UNITS."
-                )
-            }
-            if (bodyFatIgnored > 0) {
-                add("Body fat left out on $bodyFatIgnored rows where it could not be read.")
-            }
+            if (headers["Version"] != VERSION) add(LibraWarning.OtherVersion(VERSION, headers["Version"]))
+            if (headers["Units"] != UNITS) add(LibraWarning.OtherUnits(UNITS, headers["Units"]))
+            if (bodyFatIgnored > 0) add(LibraWarning.BodyFatLeftOut(bodyFatIgnored))
         }
         return LibraFile(weighIns, rejected, warnings)
     }

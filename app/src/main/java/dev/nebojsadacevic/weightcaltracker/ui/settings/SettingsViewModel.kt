@@ -2,15 +2,21 @@ package dev.nebojsadacevic.weightcaltracker.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.annotation.StringRes
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.data.BackupException
+import dev.nebojsadacevic.weightcaltracker.data.BackupProblem
 import dev.nebojsadacevic.weightcaltracker.data.LibraFile
 import dev.nebojsadacevic.weightcaltracker.data.LibraImport
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.missingEntries
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
+import dev.nebojsadacevic.weightcaltracker.ui.UiText
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
+import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +47,7 @@ sealed interface DataDialog {
         val additions: LogData,
     ) : DataDialog
 
-    data class Notice(val title: String, val text: String) : DataDialog
+    data class Notice(val title: UiText, val text: UiText) : DataDialog
 }
 
 data class DataState(
@@ -59,15 +65,12 @@ class SettingsViewModel(
     private val mutableState = MutableStateFlow(DataState())
     val state: StateFlow<DataState> = mutableState.asStateFlow()
 
-    fun openLibra(read: () -> ByteArray) = work("The file could not be read") {
+    fun openLibra(read: () -> ByteArray) = work(R.string.file_not_read) {
         val file = withContext(background) {
             LibraImport.parse(read().decodeToString(), zone())
         }
         if (file.weighIns.isEmpty()) {
-            DataDialog.Notice(
-                "Nothing to import",
-                "No weigh-ins were found. Is this a Libra export?",
-            )
+            DataDialog.Notice(uiText(R.string.nothing_to_import), uiText(R.string.no_weigh_ins_found))
         } else {
             val current = current()
             val additions = missingEntries(current, LogData(weighIns = file.weighIns))
@@ -75,10 +78,10 @@ class SettingsViewModel(
         }
     }
 
-    fun openBackup(read: () -> ByteArray) = work("The file could not be read") {
+    fun openBackup(read: () -> ByteArray) = work(R.string.file_not_read) {
         val backup = withContext(background) { Backup.read(read()) }
         if (backup.isEmpty) {
-            DataDialog.Notice("Nothing to restore", "This backup has no entries.")
+            DataDialog.Notice(uiText(R.string.nothing_to_restore), uiText(R.string.backup_has_no_entries))
         } else {
             val current = current()
             DataDialog.Restore(backup, current, missingEntries(current, backup))
@@ -86,50 +89,51 @@ class SettingsViewModel(
     }
 
     /** @param write stores the backup in the file the user chose. */
-    fun export(write: (ByteArray) -> Unit) = work("The backup was not saved") {
+    fun export(write: (ByteArray) -> Unit) = work(R.string.backup_not_saved) {
         val data = current()
         withContext(background) { write(Backup.write(data)) }
-        DataDialog.Notice("Backup saved", "It holds ${describe(data)}.")
+        DataDialog.Notice(uiText(R.string.backup_saved), uiText(R.string.backup_holds, describe(data)))
     }
 
     fun mergeLibra() {
         val dialog = mutableState.value.dialog as? DataDialog.Libra ?: return
-        add(LogData(weighIns = dialog.file.weighIns), "Imported")
+        add(LogData(weighIns = dialog.file.weighIns), R.string.imported)
     }
 
     /** Puts the file's weigh-ins in place of the app's. A Libra file has no calories. */
     fun replaceWithLibra() {
         val dialog = mutableState.value.dialog as? DataDialog.Libra ?: return
-        work("Nothing was imported") {
+        work(R.string.nothing_imported) {
             val imported = LogData(weighIns = dialog.file.weighIns)
             val undo = repository.replaceWeighIns(imported.weighIns)
-            undoMessages.send(UndoMessage("Replaced with ${describe(imported)}", undo))
+            undoMessages.send(UndoMessage(uiText(R.string.replaced_with, describe(imported)), undo))
             null
         }
     }
 
     fun merge() {
         val dialog = mutableState.value.dialog as? DataDialog.Restore ?: return
-        add(dialog.backup, "Added")
+        add(dialog.backup, R.string.added)
     }
 
     fun replace() {
         val dialog = mutableState.value.dialog as? DataDialog.Restore ?: return
-        work("The backup was not restored") {
+        work(R.string.backup_not_restored) {
             val undo = repository.replaceAll(dialog.backup)
-            undoMessages.send(UndoMessage("Restored ${describe(dialog.backup)}", undo))
+            undoMessages.send(UndoMessage(uiText(R.string.restored, describe(dialog.backup)), undo))
             null
         }
     }
 
     fun dismiss() = mutableState.update { it.copy(dialog = null) }
 
-    private fun add(data: LogData, verb: String) = work("Nothing was added") {
+    /** @param done the message after adding, such as "Added 3 weigh-ins". */
+    private fun add(data: LogData, @StringRes done: Int) = work(R.string.nothing_added) {
         // Compared again, in case the entries changed while the question was open.
         val additions = missingEntries(current(), data)
         if (!additions.isEmpty) {
             val undo = repository.add(additions)
-            undoMessages.send(UndoMessage("$verb ${describe(additions)}", undo))
+            undoMessages.send(UndoMessage(uiText(done, describe(additions)), undo))
         }
         null
     }
@@ -137,7 +141,7 @@ class SettingsViewModel(
     private suspend fun current() = repository.snapshot()
 
     /** Runs one task at a time, showing the dialog it returns or why it failed. */
-    private fun work(failure: String, task: suspend () -> DataDialog?) {
+    private fun work(@StringRes failure: Int, task: suspend () -> DataDialog?) {
         if (mutableState.value.busy) return
         mutableState.value = DataState(busy = true)
         viewModelScope.launch {
@@ -146,28 +150,38 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BackupException) {
-                DataDialog.Notice(failure, e.message.orEmpty())
+                DataDialog.Notice(uiText(failure), backupProblem(e.problem))
             } catch (e: Exception) {
-                DataDialog.Notice(failure, e.message ?: e.javaClass.simpleName)
+                // Problems from the system, such as a full disk, are shown as it words them.
+                DataDialog.Notice(uiText(failure), UiText.Raw(e.message ?: e.javaClass.simpleName))
             }
             mutableState.value = DataState(dialog = dialog)
         }
     }
 }
 
-/** For example "3 weigh-ins and 1 calorie entry", or "3 weigh-ins, 1 calorie entry and 2 goals". */
-fun describe(data: LogData): String {
-    val parts = buildList {
-        if (data.weighIns.isNotEmpty()) add(count(data.weighIns.size, "weigh-in", "weigh-ins"))
-        if (data.calorieEntries.isNotEmpty()) add(count(data.calorieEntries.size, "calorie entry", "calorie entries"))
-        if (data.goals.isNotEmpty()) add(count(data.goals.size, "goal", "goals"))
-    }
-    return when (parts.size) {
-        0 -> count(0, "weigh-in", "weigh-ins")
-        1 -> parts[0]
-        else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
-    }
+/** Why a file cannot be restored, in words. */
+fun backupProblem(problem: BackupProblem): UiText = when (problem) {
+    BackupProblem.TooLarge -> uiText(R.string.backup_too_large)
+    is BackupProblem.Damaged ->
+        problem.detail?.let { uiText(R.string.backup_damaged, it) } ?: uiText(R.string.backup_damaged_no_detail)
+    BackupProblem.NotABackup -> uiText(R.string.not_a_backup)
+    BackupProblem.OtherVersion -> uiText(R.string.backup_other_version)
+    is BackupProblem.MissingFile -> uiText(R.string.backup_missing_file, problem.name)
+    is BackupProblem.DamagedRow -> uiText(R.string.backup_damaged_row, problem.file, problem.row)
 }
 
-fun count(number: Int, one: String, many: String): String =
-    "$number ${if (number == 1) one else many}"
+/** For example "3 weigh-ins and 1 calorie entry", or "3 weigh-ins, 1 calorie entry and 2 goals". */
+fun describe(data: LogData): UiText {
+    val parts = buildList {
+        if (data.weighIns.isNotEmpty()) add(uiPlural(R.plurals.weigh_ins, data.weighIns.size))
+        if (data.calorieEntries.isNotEmpty()) add(uiPlural(R.plurals.calorie_entries, data.calorieEntries.size))
+        if (data.goals.isNotEmpty()) add(uiPlural(R.plurals.goals, data.goals.size))
+    }
+    return when (parts.size) {
+        0 -> uiPlural(R.plurals.weigh_ins, 0)
+        1 -> parts[0]
+        2 -> uiText(R.string.list_two, parts[0], parts[1])
+        else -> uiText(R.string.list_three, parts[0], parts[1], parts[2])
+    }
+}
