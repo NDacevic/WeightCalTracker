@@ -35,19 +35,13 @@ import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
-import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
-import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
-import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.WeightAverage
-import dev.nebojsadacevic.weightcaltracker.domain.statsSummary
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 import dev.nebojsadacevic.weightcaltracker.ui.today.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.today.TrendArrow
-import java.time.LocalDate
 
 /**
  * The trend weight and the settings behind it, averages, rate of change and projections.
@@ -55,26 +49,10 @@ import java.time.LocalDate
  */
 @Composable
 fun StatisticsScreen(
-    state: LogUiState,
-    settings: StatSettings?,
-    onSmoothing: (Int) -> Unit,
-    onPrediction: (Int) -> Unit,
-    onRecentWeight: (Int) -> Unit,
-    /** The daily calorie target; null when none is set. */
-    calorieTarget: Int?,
-    onCalorieTarget: (Int?) -> Unit,
-    /** How many weeks before this one the calorie average starts; null while being read. */
-    calorieWeeks: Int?,
-    onCalorieWeeks: (Int) -> Unit,
+    state: StatisticsUiState,
+    viewModel: StatisticsViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    if (settings == null || calorieWeeks == null) return
-    // The slider value while it is being dragged, before it is saved.
-    var dragging by remember { mutableStateOf<Int?>(null) }
-    val effective = dragging?.let { settings.copy(recentWeight = it) } ?: settings
-    val summary = remember(days, state.today, effective) { statsSummary(days, state.today, effective) }
-
     Column(
         modifier
             .fillMaxSize()
@@ -82,26 +60,12 @@ fun StatisticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TrendCard(summary, effective)
-        SettingsCard(
-            settings = settings,
-            weighting = effective.recentWeight,
-            onSmoothing = onSmoothing,
-            onPrediction = onPrediction,
-            onDrag = { dragging = it },
-            onDragDone = {
-                dragging?.let(onRecentWeight)
-                dragging = null
-            },
-            calorieTarget = calorieTarget,
-            onCalorieTarget = onCalorieTarget,
-            calorieWeeks = calorieWeeks,
-            onCalorieWeeks = onCalorieWeeks,
-        )
-        CalorieCard(days, state.today, calorieWeeks, calorieTarget)
-        AveragesCard(summary)
-        ChangeCard(summary)
-        RateCard(summary)
+        TrendCard(state.summary, state.settings)
+        SettingsCard(state, viewModel)
+        CalorieCard(state)
+        AveragesCard(state.summary)
+        ChangeCard(state.summary)
+        RateCard(state.summary)
     }
 }
 
@@ -134,21 +98,20 @@ private fun TrendCard(summary: StatsSummary, settings: StatSettings) {
 }
 
 @Composable
-private fun SettingsCard(
-    settings: StatSettings,
-    weighting: Int,
-    onSmoothing: (Int) -> Unit,
-    onPrediction: (Int) -> Unit,
-    onDrag: (Int) -> Unit,
-    onDragDone: () -> Unit,
-    calorieTarget: Int?,
-    onCalorieTarget: (Int?) -> Unit,
-    calorieWeeks: Int,
-    onCalorieWeeks: (Int) -> Unit,
-) {
+private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewModel) {
+    // Where the thumb is while it is dragged, so that it follows the finger at once while the
+    // statistics are worked out again for each position.
+    var dragging by remember { mutableStateOf<Int?>(null) }
+    val weighting = dragging ?: state.weighting
     StatCard("Settings", Modifier.testTag("settings card")) {
-        Stepper("Smoothing", "Weigh-in days in the trend weight", settings.smoothing, onSmoothing, "smoothing")
-        Stepper("Prediction", "Weigh-in days back for the rate", settings.prediction, onPrediction, "prediction")
+        Stepper(
+            "Smoothing", "Weigh-in days in the trend weight", state.settings.smoothing,
+            viewModel::stepSmoothing, viewModel::typeSmoothing, "smoothing",
+        )
+        Stepper(
+            "Prediction", "Weigh-in days back for the rate", state.settings.prediction,
+            viewModel::stepPrediction, viewModel::typePrediction, "prediction",
+        )
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Recent weighting", style = MaterialTheme.typography.bodyLarge)
@@ -158,8 +121,14 @@ private fun SettingsCard(
         }
         Slider(
             value = weighting.toFloat(),
-            onValueChange = { onDrag(it.toInt()) },
-            onValueChangeFinished = onDragDone,
+            onValueChange = {
+                dragging = it.toInt()
+                viewModel.dragWeighting(it.toInt())
+            },
+            onValueChangeFinished = {
+                viewModel.finishDragging()
+                dragging = null
+            },
             valueRange = 0f..100f,
             modifier = Modifier
                 .testTag("weighting slider")
@@ -172,20 +141,25 @@ private fun SettingsCard(
             modifier = Modifier.padding(top = 12.dp),
         )
         Stepper(
-            "Weeks", "Weeks before this one in the calorie average",
-            calorieWeeks, onCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
+            "Weeks", "Weeks before this one in the calorie average", state.calorieWeeks,
+            viewModel::stepCalorieWeeks, viewModel::typeCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
         )
-        CalorieTargetField(calorieTarget, onCalorieTarget)
+        CalorieTargetField(state.calorieTarget, viewModel::typeCalorieTarget)
     }
 }
 
-/** A number within [range] (1 to 60 unless given) that can be stepped with the buttons or typed. */
+/**
+ * A number within [range] (1 to 60 unless given) that can be stepped with the buttons or
+ * typed. A step is saved at once; typing hands over each typed value, or null while what is
+ * typed is not one.
+ */
 @Composable
 private fun Stepper(
     label: String,
     hint: String,
     value: Int,
-    onChange: (Int) -> Unit,
+    onStep: (Int) -> Unit,
+    onType: (Int?) -> Unit,
     tag: String,
     range: IntRange = StatSettings.WINDOW_RANGE,
 ) {
@@ -198,7 +172,7 @@ private fun Stepper(
             Detail(hint)
         }
         IconButton(
-            onClick = { onChange((value - 1).coerceIn(range)) },
+            onClick = { onStep((value - 1).coerceIn(range)) },
             enabled = value > range.first,
             modifier = Modifier.testTag("$tag minus"),
         ) { Icon(painterResource(R.drawable.ic_remove), "Decrease $label") }
@@ -206,7 +180,7 @@ private fun Stepper(
             value = text,
             onValueChange = { new ->
                 text = new.filter(Char::isDigit).take(range.last.toString().length)
-                text.toIntOrNull()?.takeIf { it in range }?.let(onChange)
+                onType(text.toIntOrNull()?.takeIf { it in range })
             },
             isError = !valid,
             supportingText = { if (!valid) Text("${range.first} to ${range.last}") },
@@ -215,7 +189,7 @@ private fun Stepper(
             modifier = Modifier.width(76.dp).testTag("$tag value"),
         )
         IconButton(
-            onClick = { onChange((value + 1).coerceIn(range)) },
+            onClick = { onStep((value + 1).coerceIn(range)) },
             enabled = value < range.last,
             modifier = Modifier.testTag("$tag plus"),
         ) { Icon(painterResource(R.drawable.ic_add), "Increase $label") }
@@ -224,14 +198,14 @@ private fun Stepper(
 
 /** The calories to eat per day, typed in; empty means no target. */
 @Composable
-private fun CalorieTargetField(target: Int?, onChange: (Int?) -> Unit) {
+private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
     var text by remember(target) { mutableStateOf(target?.toString() ?: "") }
     OutlinedTextField(
         value = text,
         onValueChange = { new ->
             text = new.filter(Char::isDigit).take(CALORIE_TARGET_RANGE.last.toString().length)
             // Empty, or too small to be a target, removes it.
-            onChange(text.toIntOrNull()?.takeIf { it in CALORIE_TARGET_RANGE })
+            onType(text.toIntOrNull()?.takeIf { it in CALORIE_TARGET_RANGE })
         },
         label = { Text("Daily calorie target") },
         suffix = { Text("kcal") },
@@ -244,9 +218,8 @@ private fun CalorieTargetField(target: Int?, onChange: (Int?) -> Unit) {
 
 /** The calorie average the Today card shows, so the effect of the settings above can be seen. */
 @Composable
-private fun CalorieCard(days: List<DaySummary>, today: LocalDate, weeks: Int, target: Int?) {
-    val calories = remember(days, today, weeks, target) { calorieSummary(days, today, weeks, target) }
-    val (average, withToday, need) = calories
+private fun CalorieCard(state: StatisticsUiState) {
+    val (average, withToday, need) = state.calories
     StatCard("Calorie average", Modifier.testTag("calorie average card")) {
         val text = Formats.averageKcal(average, withToday)
         if (text == null) {
@@ -257,7 +230,7 @@ private fun CalorieCard(days: List<DaySummary>, today: LocalDate, weeks: Int, ta
         need?.let { Text(Formats.calorieNeed(it), style = MaterialTheme.typography.titleMedium) }
         val covered = (withToday ?: average)?.days
         Detail(
-            "From Monday ${Formats.shortDate(recentStart(today, weeks))}" +
+            "From Monday ${Formats.shortDate(state.calorieStart)}" +
                 (covered?.let { ", ${if (it == 1) "1 logged day" else "$it logged days"}" } ?: "") +
                 ". The first figure leaves today out, the second has it in. Days without an entry are skipped.",
         )

@@ -7,7 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
-import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.describe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,12 +30,12 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DataViewModelTest {
+class SettingsViewModelTest {
     private val goals = FakeGoalRepository()
     private val repository = FakeRepository(goals)
     private val dispatcher = UnconfinedTestDispatcher()
     private val undoMessages = UndoMessages(CoroutineScope(dispatcher))
-    private lateinit var viewModel: DataViewModel
+    private lateinit var viewModel: SettingsViewModel
 
     private val libra = ("#Version: 6\n#Units: kg\n" +
         "2026-11-27T07:00:00.000Z;96.0;;;;;;\n" +
@@ -44,7 +44,7 @@ class DataViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = DataViewModel(repository, undoMessages, { ZoneOffset.UTC }, dispatcher)
+        viewModel = SettingsViewModel(repository, undoMessages, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
