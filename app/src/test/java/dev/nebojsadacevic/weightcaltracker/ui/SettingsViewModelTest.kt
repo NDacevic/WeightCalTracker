@@ -143,7 +143,7 @@ class SettingsViewModelTest {
         viewModel.export { throw IOException("Disk full") }
 
         val notice = viewModel.state.value.dialog as DataDialog.Notice
-        assertEquals("Disk full", notice.text)
+        assertEquals("Disk full", notice.text.en())
         assertEquals(listOf(95_000), weights())
     }
 
@@ -234,10 +234,42 @@ class SettingsViewModelTest {
 
     @Test
     fun describeNamesGoals() {
-        assertEquals("1 weigh-in, 2 calorie entries and 1 goal", describe(LogData(
+        assertEquals("1 weigh-in, 2 calorie entries and 1 goal", describeInEnglish(LogData(
             listOf(WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = 1)),
             listOf(CalorieEntry(date = java.time.LocalDate.parse("2026-11-30"), kcal = 1, expression = "1"), CalorieEntry(date = java.time.LocalDate.parse("2026-11-30"), kcal = 2, expression = "2")),
             listOf(Goal(type = GoalType.LOSE, startDate = java.time.LocalDate.parse("2026-11-30"), targetGrams = 1, weeklyRateGrams = 1)),
         )))
+    }
+
+    private fun describeInEnglish(data: LogData) = describe(data).en()
+
+    @Test
+    fun describeNamesEachKindOnce() {
+        val weighIn = WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = 1)
+        assertEquals("0 weigh-ins", describeInEnglish(LogData()))
+        assertEquals("1 weigh-in", describeInEnglish(LogData(listOf(weighIn))))
+        assertEquals("2 weigh-ins and 1 goal", describeInEnglish(LogData(
+            listOf(weighIn, weighIn.copy(grams = 2)),
+            goals = listOf(Goal(type = GoalType.LOSE, startDate = LocalDate.parse("2026-11-30"), targetGrams = 1, weeklyRateGrams = 1)),
+        )))
+    }
+
+    @Test
+    fun aFileThatIsNotABackupSaysSo() = runTest {
+        viewModel.openBackup { "nonsense".toByteArray() }
+
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertEquals("The file could not be read", notice.title.en())
+        assertEquals("This is not a WeightCalTracker backup.", notice.text.en())
+    }
+
+    @Test
+    fun theUndoMessageNamesWhatWasRestored() = runTest {
+        viewModel.openBackup { backupWith(94_000) }
+        val message = async { undoMessages.messages.first() }
+
+        viewModel.replace()
+
+        assertEquals("Restored 1 weigh-in", message.await().text.en())
     }
 }

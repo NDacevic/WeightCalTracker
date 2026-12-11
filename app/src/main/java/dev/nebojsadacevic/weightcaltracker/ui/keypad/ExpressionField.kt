@@ -26,8 +26,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import java.math.BigDecimal
 
 /** A number field filled in with the in-app keypad, showing the result of what is typed. */
@@ -96,7 +100,7 @@ fun ExpressionField(
                         },
                 )
                 Text(
-                    field.unit,
+                    Formats.unit(field).resolve(),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
@@ -113,7 +117,7 @@ private fun ResultLine(field: NumberField, input: ExpressionInput) {
     val colors = MaterialTheme.colorScheme
     when (val line = resultLine(field, input.text)) {
         ResultLine.None -> Unit
-        is ResultLine.Error -> Text(line.message, color = colors.error)
+        is ResultLine.Error -> Text(Formats.problem(line.problem).resolve(), color = colors.error)
         // While a calculation is being typed it is not an error yet, so its value is greyed.
         is ResultLine.Unfinished -> ResultValue(line.preview, field, colors.outline)
         is ResultLine.Result -> ResultValue(line.value, field, colors.onSurface)
@@ -122,5 +126,9 @@ private fun ResultLine(field: NumberField, input: ExpressionInput) {
 
 @Composable
 private fun ResultValue(value: BigDecimal, field: NumberField, color: Color) {
-    Text("= ${value.toPlainString()} ${field.unit}", style = MaterialTheme.typography.titleLarge, color = color)
+    Text(
+        uiText(R.string.result_value, value.toPlainString(), Formats.unit(field)).resolve(),
+        style = MaterialTheme.typography.titleLarge,
+        color = color,
+    )
 }

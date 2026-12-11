@@ -35,12 +35,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInRow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -68,7 +72,7 @@ fun HistoryScreen(
 ) {
     if (state.isEmpty) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Nothing logged yet")
+            Text(stringResource(R.string.nothing_logged_yet))
         }
         return
     }
@@ -126,10 +130,10 @@ fun HistoryScreen(
             },
             confirmButton = {
                 TextButton(onClick = { openDay = null; onAddWeight(day.date) }) {
-                    Text("Add another")
+                    Text(stringResource(R.string.add_another))
                 }
             },
-            dismissButton = { TextButton(onClick = { openDay = null }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { openDay = null }) { Text(stringResource(R.string.close)) } },
         )
     }
 
@@ -165,22 +169,24 @@ private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit
         Row(verticalAlignment = Alignment.CenterVertically) {
             DayLabel(day.date)
             ValueCell(
-                value = day.averageGrams?.let { "${Formats.kg(it)} kg" },
-                placeholder = "+ weight",
+                value = day.averageGrams?.let { Formats.kgText(it).resolve() },
+                placeholder = stringResource(R.string.add_weight_placeholder),
                 onClick = onWeight,
                 modifier = Modifier.weight(1f),
             )
             ValueCell(
-                value = day.totalKcal?.let { "$it kcal" },
-                placeholder = "+ kcal",
+                value = day.totalKcal?.let { stringResource(R.string.kcal_value, it) },
+                placeholder = stringResource(R.string.add_kcal_placeholder),
                 onClick = onCalories,
                 modifier = Modifier.weight(1f),
             )
         }
+        val weighIns = pluralStringResource(R.plurals.weigh_ins, day.weighIns.size, day.weighIns.size)
+        val bodyFat = day.weighIns.mapNotNull { it.bodyFatTenths }.lastOrNull()
+            ?.let { stringResource(R.string.body_fat_percent, Formats.tenths(it)) }
         val details = buildList {
-            if (day.weighIns.size > 1) add("${day.weighIns.size} weigh-ins")
-            day.weighIns.mapNotNull { it.bodyFatTenths }.lastOrNull()
-                ?.let { add("${Formats.tenths(it)} % fat") }
+            if (day.weighIns.size > 1) add(weighIns)
+            bodyFat?.let(::add)
             day.weighIns.mapNotNull { it.note }.forEach { add(it) }
         }
         if (details.isNotEmpty()) {
@@ -264,7 +270,7 @@ private fun MonthPicker(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Jump to month") },
+        title = { Text(stringResource(R.string.jump_to_month)) },
         text = {
             LazyColumn(Modifier.height(400.dp)) {
                 items(years) { (year, inYear) ->
@@ -283,6 +289,6 @@ private fun MonthPicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

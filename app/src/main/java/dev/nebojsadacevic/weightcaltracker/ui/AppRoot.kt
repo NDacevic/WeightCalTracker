@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,11 +64,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-private enum class Destination(val route: String, val title: String, val icon: Int) {
-    TODAY("today", "Today", R.drawable.ic_today),
-    HISTORY("history", "History", R.drawable.ic_history),
-    STATISTICS("statistics", "Statistics", R.drawable.ic_statistics),
-    GOAL("goal", "Goal", R.drawable.ic_goal),
+private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
+    TODAY("today", R.string.today, R.drawable.ic_today),
+    HISTORY("history", R.string.history, R.drawable.ic_history),
+    STATISTICS("statistics", R.string.statistics, R.drawable.ic_statistics),
+    GOAL("goal", R.string.goal, R.drawable.ic_goal),
 }
 
 /** Today's list of weigh-ins, reached from Today. */
@@ -94,6 +97,7 @@ fun AppRoot(
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
 
     LifecycleResumeEffect(Unit) {
         // The date may have changed while the app was away.
@@ -104,9 +108,10 @@ fun AppRoot(
     LaunchedEffect(undoMessages) {
         // A newer change replaces the message of the one before it.
         undoMessages.messages.collectLatest { message ->
+            val strings = ResourceStrings(resources)
             val result = snackbar.showSnackbar(
-                message = message.text,
-                actionLabel = "Undo",
+                message = message.text.resolve(strings),
+                actionLabel = resources.getString(R.string.undo),
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) undoMessages.undo(message)
@@ -156,10 +161,10 @@ private fun MainScreens(
     }.collectAsStateWithLifecycle(false)
     // Set on the screens opened on top of a main screen.
     val detailTitle = when (route) {
-        SETTINGS_ROUTE -> "Settings"
-        WEIGH_INS_ROUTE -> "Today's weigh-ins"
+        SETTINGS_ROUTE -> stringResource(R.string.settings)
+        WEIGH_INS_ROUTE -> stringResource(R.string.todays_weigh_ins)
         CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
-            if (it == todayDate) "Today's calories" else Formats.date(it)
+            if (it == todayDate) stringResource(R.string.todays_calories) else Formats.date(it)
         }
         else -> null
     }
@@ -168,19 +173,19 @@ private fun MainScreens(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(detailTitle ?: current.title) },
+                title = { Text(detailTitle ?: stringResource(current.title)) },
                 navigationIcon = {
                     if (route != null && detailTitle != null) {
                         // Naming the screen makes a second tap harmless.
                         IconButton(onClick = { navigation.popBackStack(route, inclusive = true) }) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), "Back")
+                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                         }
                     }
                 },
                 actions = {
                     if (detailTitle == null && current == Destination.HISTORY && hasEntries) {
                         IconButton(onClick = { pickingMonth = true }) {
-                            Icon(painterResource(R.drawable.ic_calendar), "Jump to month")
+                            Icon(painterResource(R.drawable.ic_calendar), stringResource(R.string.jump_to_month))
                         }
                     }
                     if (detailTitle == null) {
@@ -188,7 +193,7 @@ private fun MainScreens(
                             onClick = {
                                 navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
                             },
-                        ) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
+                        ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                     }
                 },
             )
@@ -200,7 +205,7 @@ private fun MainScreens(
                         selected = destination == current,
                         onClick = { navigateToTab(navigation, destination) },
                         icon = { Icon(painterResource(destination.icon), null) },
-                        label = { Text(destination.title) },
+                        label = { Text(stringResource(destination.title)) },
                     )
                 }
             }

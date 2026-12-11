@@ -32,20 +32,20 @@ class GoalFormTest {
 
     @Test
     fun emptyFieldsAreRequired() {
-        assertEquals(GoalFormResult.Invalid("Required", "Required"), buildGoal(GoalType.LOSE, "", " ", today))
+        assertEquals(GoalFormResult.Invalid(FieldProblem.Required, FieldProblem.Required), buildGoal(GoalType.LOSE, "", " ", today))
     }
 
     @Test
     fun invalidTextIsReportedPerField() {
         val result = buildGoal(GoalType.LOSE, "abc", "0.5", today) as GoalFormResult.Invalid
-        assertEquals("Not a complete calculation", result.targetError)
+        assertEquals(FieldProblem.Incomplete, result.targetError)
         assertNull(result.amountError)
     }
 
     @Test
     fun aRateOverTwoKgAWeekIsRefused() {
         val result = buildGoal(GoalType.LOSE, "80", "2.1", today) as GoalFormResult.Invalid
-        assertEquals("At most 2 kg", result.amountError)
+        assertEquals(FieldProblem.AboveKg(2), result.amountError)
         assertTrue(buildGoal(GoalType.LOSE, "80", "2", today) is GoalFormResult.Valid)
     }
 
@@ -57,7 +57,7 @@ class GoalFormTest {
     @Test
     fun aRangeOverTenKgIsRefused() {
         val result = buildGoal(GoalType.MAINTAIN, "80", "10.1", today) as GoalFormResult.Invalid
-        assertEquals("At most 10 kg", result.amountError)
+        assertEquals(FieldProblem.AboveKg(10), result.amountError)
         assertTrue(buildGoal(GoalType.MAINTAIN, "80", "10", today) is GoalFormResult.Valid)
     }
 
@@ -65,7 +65,7 @@ class GoalFormTest {
     fun aRateOrRangeIsAtLeastOneTenth() {
         listOf("0", "-1", "0.04").forEach {
             val result = buildGoal(GoalType.MAINTAIN, "80", it, today) as GoalFormResult.Invalid
-            assertEquals(it, "Must be at least 0.1 kg", result.amountError)
+            assertEquals(it, FieldProblem.BelowOneTenthKg, result.amountError)
         }
         // Rounded to one decimal before the limits are checked.
         assertEquals(2_000, (buildGoal(GoalType.LOSE, "80", "2.04", today) as GoalFormResult.Valid).goal.weeklyRateGrams)

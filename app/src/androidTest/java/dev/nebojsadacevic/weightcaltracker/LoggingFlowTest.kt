@@ -272,7 +272,10 @@ class LoggingFlowTest {
         screenshot("9-history-details")
         click(hasContentDescription("Jump to month"))
         waitForText("Jump to month")
-        click(hasText(LocalDate.now().format(DateTimeFormatter.ofPattern("MMM", Locale.UK))))
+        // Month names are written in the language the app's text sets (R.string.date_locale).
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val locale = Locale.forLanguageTag(context.getString(R.string.date_locale))
+        click(hasText(LocalDate.now().format(DateTimeFormatter.ofPattern("MMM", locale))))
         waitForText("Salty dinner")
     }
 

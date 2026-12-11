@@ -13,8 +13,25 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** A file that cannot be restored, with a message for the user. */
-class BackupException(message: String) : Exception(message)
+/** Why a file cannot be restored. The screen puts it into words. */
+sealed interface BackupProblem {
+    data object TooLarge : BackupProblem
+
+    /** The ZIP file itself cannot be read; [detail] is the system's reason, if it gave one. */
+    data class Damaged(val detail: String?) : BackupProblem
+
+    data object NotABackup : BackupProblem
+
+    data object OtherVersion : BackupProblem
+
+    data class MissingFile(val name: String) : BackupProblem
+
+    /** A row that cannot be read, counted from 1 with the header as row 1. */
+    data class DamagedRow(val file: String, val row: Int) : BackupProblem
+}
+
+/** A file that cannot be restored. */
+class BackupException(val problem: BackupProblem) : Exception(problem.toString())
 
 /**
  * The app's own backup: a ZIP file with one CSV file per kind of entry (PLAN.md 7.2).
@@ -126,23 +143,23 @@ object Backup {
                 val entry = zip.nextEntry ?: break
                 val content = zip.readNBytes(MAX_FILE_BYTES - total + 1)
                 total += content.size
-                if (total > MAX_FILE_BYTES) throw BackupException("The file is too large.")
+                if (total > MAX_FILE_BYTES) throw BackupException(BackupProblem.TooLarge)
                 files[entry.name] = content.decodeToString()
             }
         }
         files
     } catch (e: java.io.IOException) {
-        throw BackupException("The file is damaged: ${e.message}")
+        throw BackupException(BackupProblem.Damaged(e.message))
     }
 
     private fun checkFormat(text: String?): Int {
         val row = text?.let { runCatching { Csv.read(it) }.getOrNull() }?.firstOrNull()
         if (row == null || row.firstOrNull() != APP) {
-            throw BackupException("This is not a WeightCalTracker backup.")
+            throw BackupException(BackupProblem.NotABackup)
         }
         val version = row.getOrNull(1)?.toIntOrNull()
         if (version == null || version !in 1..VERSION) {
-            throw BackupException("This backup was made by a different version of the app.")
+            throw BackupException(BackupProblem.OtherVersion)
         }
         return version
     }
@@ -153,7 +170,7 @@ object Backup {
         columns: List<String>,
         convert: (List<String>) -> T,
     ): List<T> {
-        val text = files[name] ?: throw BackupException("The backup is missing $name.")
+        val text = files[name] ?: throw BackupException(BackupProblem.MissingFile(name))
         // The row being read, counted from 1 with the header as row 1, for the message below.
         var row = 1
         return try {
@@ -166,7 +183,7 @@ object Backup {
             }
         } catch (e: RuntimeException) {
             // Unreadable numbers, dates and rows all end up here.
-            throw BackupException("The backup is damaged: $name, row $row.")
+            throw BackupException(BackupProblem.DamagedRow(name, row))
         }
     }
 }

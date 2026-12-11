@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** A confirmation shown after a change, with the means to reverse it. */
-class UndoMessage(val text: String, val undo: Undo)
+class UndoMessage(val text: UiText, val undo: Undo)
 
 /** The messages offering to undo a change, from wherever in the app it was made. */
 class UndoMessages(private val scope: CoroutineScope) {

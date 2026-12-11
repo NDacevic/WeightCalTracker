@@ -1,10 +1,13 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
+import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
+import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.RateStatus
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import java.math.BigDecimal
@@ -16,136 +19,175 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-/** How values are written on screen. */
+/**
+ * How values are written on screen. Numbers are plain strings; anything with words is
+ * [UiText], looked up in strings.xml when shown.
+ */
 object Formats {
     /** The minus sign, which is wider than a hyphen and lines up with the plus sign. */
-    private const val MINUS = '\u2212'
+    private const val MINUS = '−'
 
-    private val locale = Locale.UK
-    private val longDate = DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)
-    private val weekday = DateTimeFormatter.ofPattern("EEE", locale)
-    private val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
-    private val shortMonth = DateTimeFormatter.ofPattern("MMM", locale)
-    private val fullDate = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-    private val shortDate = DateTimeFormatter.ofPattern("d MMM", locale)
-    private val clock = DateTimeFormatter.ofPattern("HH:mm", locale)
+    /** The date formats in one language. */
+    private class DateFormats(val locale: Locale) {
+        val longDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)
+        val weekday: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", locale)
+        val month: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        val shortMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", locale)
+        val fullDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+        val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", locale)
+        val clock: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", locale)
+    }
+
+    /** British English until [useDateLocale] is called, which the app does as it starts. */
+    @Volatile
+    private var dates = DateFormats(Locale.UK)
+
+    /**
+     * Writes dates in [locale], the language of the app's text (R.string.date_locale), so that
+     * month and weekday names match the words around them.
+     */
+    fun useDateLocale(locale: Locale) {
+        if (dates.locale != locale) dates = DateFormats(locale)
+    }
 
     /** Weight in kg with one decimal, without the unit. */
     fun kg(grams: Int): String =
         BigDecimal(grams).movePointLeft(3).setScale(1, RoundingMode.HALF_UP).toPlainString()
 
+    /** Weight in kg with one decimal and the unit, such as "95.4 kg". */
+    fun kgText(grams: Int): UiText = uiText(R.string.kg_value, kg(grams))
+
     fun tenths(value: Int): String = BigDecimal(value).movePointLeft(1).toPlainString()
 
-    fun date(date: LocalDate): String = date.format(longDate)
+    fun date(date: LocalDate): String = date.format(dates.longDate)
 
-    fun relativeDate(date: LocalDate, today: LocalDate): String = when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        else -> date(date)
+    fun relativeDate(date: LocalDate, today: LocalDate): UiText = when (date) {
+        today -> uiText(R.string.today)
+        today.minusDays(1) -> uiText(R.string.yesterday)
+        else -> UiText.Raw(date(date))
     }
 
-    fun lastWeight(grams: Int, date: LocalDate, today: LocalDate): String =
-        "Last: ${kg(grams)} kg, ${relativeDate(date, today)}"
+    fun lastWeight(grams: Int, date: LocalDate, today: LocalDate): UiText =
+        uiText(R.string.last_weight, kg(grams), relativeDate(date, today))
 
     /** A change in weight with its sign, such as "+0.4 kg". */
-    fun signedKg(grams: Int): String {
+    fun signedKg(grams: Int): UiText {
         val text = kg(grams)
-        return when {
-            text.trimStart('-').all { it == '0' || it == '.' } -> "0.0 kg"
-            grams > 0 -> "+$text kg"
-            else -> "$MINUS${text.trimStart('-')} kg"
+        val signed = when {
+            text.trimStart('-').all { it == '0' || it == '.' } -> "0.0"
+            grams > 0 -> "+$text"
+            else -> "$MINUS${text.trimStart('-')}"
         }
+        return uiText(R.string.kg_value, signed)
     }
 
     /** The trend weight change with the number of weighed days it covers. */
-    fun trend(change: TrendChange): String {
-        val days = if (change.values == 1) "1 day" else "${change.values} days"
-        return if (change.steady) "Steady ($days)" else "${signedKg(change.grams)} ($days)"
-    }
-
-    /** A weekly rate with two decimals, such as "−0.35 kg/week". */
-    fun weeklyRate(gramsPerWeek: Double): String {
-        val kg = BigDecimal(gramsPerWeek).movePointLeft(3).setScale(2, RoundingMode.HALF_UP)
-        return when {
-            kg.signum() == 0 -> "0.00 kg/week"
-            kg.signum() > 0 -> "+$kg kg/week"
-            else -> "$MINUS${kg.abs()} kg/week"
+    fun trend(change: TrendChange): UiText {
+        val days = uiPlural(R.plurals.days, change.values)
+        return if (change.steady) {
+            uiText(R.string.trend_steady, days)
+        } else {
+            uiText(R.string.trend_change, signedKg(change.grams), days)
         }
     }
 
+    /** A weekly rate with two decimals, such as "−0.35 kg/week". */
+    fun weeklyRate(gramsPerWeek: Double): UiText {
+        val kg = BigDecimal(gramsPerWeek).movePointLeft(3).setScale(2, RoundingMode.HALF_UP)
+        val signed = when {
+            kg.signum() == 0 -> "0.00"
+            kg.signum() > 0 -> "+$kg"
+            else -> "$MINUS${kg.abs()}"
+        }
+        return uiText(R.string.kg_per_week, signed)
+    }
+
     /** A day and month, such as "28 Nov". */
-    fun shortDate(date: LocalDate): String = date.format(shortDate)
+    fun shortDate(date: LocalDate): String = date.format(dates.shortDate)
 
     /**
-     * The calorie averages for the title line: "Avg 1850 \u2192 1900", the average of the
+     * The calorie averages for the title line: "Avg 1850 → 1900", the average of the
      * earlier days and then with today. Only one of them is shown when the other is missing.
      */
-    fun averageKcal(average: CalorieAverage?, withToday: CalorieAverage?): String? = when {
-        average != null && withToday != null -> "Avg ${average.kcal} \u2192 ${withToday.kcal}"
-        average != null -> "Avg ${average.kcal}"
-        withToday != null -> "Avg ${withToday.kcal} incl. today"
+    fun averageKcal(average: CalorieAverage?, withToday: CalorieAverage?): UiText? = when {
+        average != null && withToday != null -> uiText(R.string.average_kcal_both, average.kcal, withToday.kcal)
+        average != null -> uiText(R.string.average_kcal, average.kcal)
+        withToday != null -> uiText(R.string.average_kcal_with_today, withToday.kcal)
         else -> null
     }
 
     /** What to eat today to reach the target average, and what is left of it. */
-    fun calorieNeed(need: CalorieNeed): String = when {
-        need.alreadyOver -> "Over target"
-        need.eatenKcal == 0 -> "Eat ${need.neededKcal}"
-        need.leftKcal == 0 -> "${need.neededKcal} reached"
-        else -> "Eat ${need.neededKcal} \u00b7 ${need.leftKcal} left"
+    fun calorieNeed(need: CalorieNeed): UiText = when {
+        need.alreadyOver -> uiText(R.string.need_over_target)
+        need.eatenKcal == 0 -> uiText(R.string.need_eat, need.neededKcal)
+        need.leftKcal == 0 -> uiText(R.string.need_reached, need.neededKcal)
+        else -> uiText(R.string.need_eat_left, need.neededKcal, need.leftKcal)
     }
 
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */
-    fun goal(goal: Goal): String = when (goal.type) {
-        GoalType.LOSE -> "Lose to ${kg(goal.targetGrams)} kg"
-        GoalType.GAIN -> "Gain to ${kg(goal.targetGrams)} kg"
-        GoalType.MAINTAIN -> "Maintain ${kg(goal.targetGrams)} kg ±${kg(goal.rangeGrams)} kg"
+    fun goal(goal: Goal): UiText = when (goal.type) {
+        GoalType.LOSE -> uiText(R.string.goal_lose_to, kg(goal.targetGrams))
+        GoalType.GAIN -> uiText(R.string.goal_gain_to, kg(goal.targetGrams))
+        GoalType.MAINTAIN -> uiText(R.string.goal_maintain_at, kg(goal.targetGrams), kg(goal.rangeGrams))
     }
 
-    fun rateStatus(status: RateStatus): String = when (status) {
-        RateStatus.ON_TRACK -> "On track"
-        RateStatus.FASTER -> "Faster than planned"
-        RateStatus.SLOWER -> "Slower than planned"
-        RateStatus.WRONG_DIRECTION -> "Wrong direction"
+    /** The kind of goal on its own, such as "Lose". */
+    fun goalType(type: GoalType): UiText = when (type) {
+        GoalType.LOSE -> uiText(R.string.goal_type_lose)
+        GoalType.MAINTAIN -> uiText(R.string.goal_type_maintain)
+        GoalType.GAIN -> uiText(R.string.goal_type_gain)
+    }
+
+    fun rateStatus(status: RateStatus): UiText = when (status) {
+        RateStatus.ON_TRACK -> uiText(R.string.rate_on_track)
+        RateStatus.FASTER -> uiText(R.string.rate_faster)
+        RateStatus.SLOWER -> uiText(R.string.rate_slower)
+        RateStatus.WRONG_DIRECTION -> uiText(R.string.rate_wrong_direction)
     }
 
     /** The title line of Today's goal card: the kind of goal and when it is reached. */
-    fun goalSummary(progress: GoalProgress): String = when (progress) {
-        is GoalProgress.Maintain -> "Maintain"
+    fun goalSummary(progress: GoalProgress): UiText = when (progress) {
+        is GoalProgress.Maintain -> goalType(GoalType.MAINTAIN)
         is GoalProgress.Directional -> {
-            val kind = if (progress.goal.type == GoalType.LOSE) "Lose" else "Gain"
+            val kind = goalType(progress.goal.type)
             val p = progress.progress
             val date = p.dateAtCurrentRate
             when {
-                p.reached -> "$kind · reached"
-                date != null -> "$kind · by ${date.format(fullDate)}"
-                else -> "$kind · no estimate"
+                p.reached -> uiText(R.string.goal_summary_reached, kind)
+                date != null -> uiText(R.string.goal_summary_by, kind, date.format(dates.fullDate))
+                else -> uiText(R.string.goal_summary_no_estimate, kind)
             }
         }
     }
 
     /** The big figure of the goal card with the words under it, such as "8.6 kg" and "to 80.0 kg". */
-    fun goalDistance(progress: GoalProgress): Pair<String, String> = when (progress) {
+    fun goalDistance(progress: GoalProgress): Pair<UiText, UiText> = when (progress) {
         is GoalProgress.Directional ->
-            "${kg(progress.progress.remainingGrams)} kg" to "to ${kg(progress.goal.targetGrams)} kg"
+            kgText(progress.progress.remainingGrams) to
+                uiText(R.string.goal_distance_to, kg(progress.goal.targetGrams))
         is GoalProgress.Maintain -> {
             val off = progress.progress.offTargetGrams
             val target = kg(progress.goal.targetGrams)
             val distance = kg(abs(off))
-            "$distance kg" to when {
-                distance == "0.0" -> "from $target kg"
-                off > 0 -> "above $target kg"
-                else -> "below $target kg"
+            uiText(R.string.kg_value, distance) to when {
+                distance == "0.0" -> uiText(R.string.goal_distance_from, target)
+                off > 0 -> uiText(R.string.goal_distance_above, target)
+                else -> uiText(R.string.goal_distance_below, target)
             }
         }
     }
 
     /** How the goal is going, such as "On track", "Target reached" or "In range". */
-    fun goalStatusText(progress: GoalProgress): String = when (progress) {
-        is GoalProgress.Maintain -> if (progress.progress.inRange) "In range" else "Out of range"
+    fun goalStatusText(progress: GoalProgress): UiText = when (progress) {
+        is GoalProgress.Maintain ->
+            uiText(if (progress.progress.inRange) R.string.goal_in_range else R.string.goal_out_of_range)
         is GoalProgress.Directional -> {
             val p = progress.progress
-            if (p.reached) "Target reached" else p.status?.let(::rateStatus) ?: "Needs more weigh-ins"
+            if (p.reached) {
+                uiText(R.string.goal_target_reached)
+            } else {
+                p.status?.let(::rateStatus) ?: uiText(R.string.goal_needs_weigh_ins)
+            }
         }
     }
 
@@ -161,23 +203,41 @@ object Formats {
     }
 
     /** How the goal is going and the current rate, such as "On track · −0.70 kg/week". */
-    fun goalStatus(progress: GoalProgress): String {
+    fun goalStatus(progress: GoalProgress): UiText {
         val status = goalStatusText(progress)
         val perWeek = displayedRate(progress) ?: return status
-        return "$status · ${weeklyRate(perWeek)}"
+        return uiText(R.string.with_rate, status, weeklyRate(perWeek))
+    }
+
+    /** Why a typed value cannot be used. */
+    fun problem(problem: FieldProblem): UiText = when (problem) {
+        FieldProblem.Required -> uiText(R.string.problem_required)
+        FieldProblem.Incomplete -> uiText(R.string.problem_incomplete)
+        FieldProblem.Negative -> uiText(R.string.problem_negative)
+        is FieldProblem.OutOfRange ->
+            uiText(R.string.problem_out_of_range, problem.min, problem.max, unit(problem.field))
+        FieldProblem.BelowOneTenthKg -> uiText(R.string.problem_below_one_tenth_kg)
+        is FieldProblem.AboveKg -> uiText(R.string.problem_above_kg, problem.kg)
+    }
+
+    /** The unit a number field is typed in, such as "kg". */
+    fun unit(field: NumberField): UiText = when (field) {
+        NumberField.WEIGHT -> uiText(R.string.unit_kg)
+        NumberField.BODY_FAT -> uiText(R.string.unit_percent)
+        NumberField.CALORIES -> uiText(R.string.unit_kcal)
     }
 
     /** The day of the month without a leading zero. */
     fun dayNumber(date: LocalDate): String = date.dayOfMonth.toString()
 
     /** Short weekday, such as "Tue". */
-    fun weekday(date: LocalDate): String = date.format(weekday)
+    fun weekday(date: LocalDate): String = date.format(dates.weekday)
 
-    fun month(date: LocalDate): String = date.format(month)
+    fun month(date: LocalDate): String = date.format(dates.month)
 
-    fun shortMonth(date: LocalDate): String = date.format(shortMonth)
+    fun shortMonth(date: LocalDate): String = date.format(dates.shortMonth)
 
-    fun time(time: LocalTime): String = time.format(clock)
+    fun time(time: LocalTime): String = time.format(dates.clock)
 
-    fun time(dateTime: LocalDateTime): String = dateTime.format(clock)
+    fun time(dateTime: LocalDateTime): String = dateTime.format(dates.clock)
 }
