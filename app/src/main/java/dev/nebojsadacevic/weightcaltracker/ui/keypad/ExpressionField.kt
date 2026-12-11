@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,11 +26,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
-import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
-import java.math.RoundingMode
+import java.math.BigDecimal
 
 /** A number field filled in with the in-app keypad, showing the result of what is typed. */
 @Composable
@@ -111,27 +110,17 @@ fun ExpressionField(
 /** The result of a calculation, or why the value cannot be saved. */
 @Composable
 private fun ResultLine(field: NumberField, input: ExpressionInput) {
-    val value = field.parse(input.text)
-    val calculation = Expression.isCalculation(input.text)
-    val preview = if (calculation) {
-        Expression.preview(input.text)?.setScale(field.decimals, RoundingMode.HALF_UP)
-    } else {
-        null
+    val colors = MaterialTheme.colorScheme
+    when (val line = resultLine(field, input.text)) {
+        ResultLine.None -> Unit
+        is ResultLine.Error -> Text(line.message, color = colors.error)
+        // While a calculation is being typed it is not an error yet, so its value is greyed.
+        is ResultLine.Unfinished -> ResultValue(line.preview, field, colors.outline)
+        is ResultLine.Result -> ResultValue(line.value, field, colors.onSurface)
     }
-    // While a calculation is being typed it is not an error yet.
-    val unfinished = value is FieldValue.Invalid && calculation && preview != null &&
-        Expression.evaluate(input.text) == null
-    when {
-        value is FieldValue.Invalid && !unfinished ->
-            Text(value.message, color = MaterialTheme.colorScheme.error)
-        preview != null -> Text(
-            "= ${preview.toPlainString()} ${field.unit}",
-            style = MaterialTheme.typography.titleLarge,
-            color = if (unfinished) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-        )
-    }
+}
+
+@Composable
+private fun ResultValue(value: BigDecimal, field: NumberField, color: Color) {
+    Text("= ${value.toPlainString()} ${field.unit}", style = MaterialTheme.typography.titleLarge, color = color)
 }

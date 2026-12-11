@@ -154,18 +154,19 @@ object Backup {
         convert: (List<String>) -> T,
     ): List<T> {
         val text = files[name] ?: throw BackupException("The backup is missing $name.")
-        var number = 1
+        // The row being read, counted from 1 with the header as row 1, for the message below.
+        var row = 1
         return try {
             val rows = Csv.read(text)
             require(rows.firstOrNull() == columns)
-            rows.drop(1).map { row ->
-                number++
-                require(row.size == columns.size)
-                convert(row)
+            rows.drop(1).mapIndexed { index, values ->
+                row = index + 2
+                require(values.size == columns.size)
+                convert(values)
             }
         } catch (e: RuntimeException) {
             // Unreadable numbers, dates and rows all end up here.
-            throw BackupException("The backup is damaged: $name, row $number.")
+            throw BackupException("The backup is damaged: $name, row $row.")
         }
     }
 }

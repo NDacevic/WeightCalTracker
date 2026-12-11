@@ -41,18 +41,18 @@ fun Keypad(
         KeyRow {
             CharKey('(', onKey, isOperator = true)
             CharKey(')', onKey, isOperator = true)
-            Key("⌫", onBackspace, onLongClick = onClear, description = "Delete, hold to clear")
+            Key("⌫", onBackspace, isOperator = true, onLongClick = onClear, description = "Delete, hold to clear")
             CharKey('÷', onKey, isOperator = true)
         }
         for ((digits, operator) in listOf("789" to '×', "456" to '−', "123" to '+')) {
             KeyRow {
-                digits.forEach { CharKey(it, onKey) }
+                digits.forEach { CharKey(it, onKey, isOperator = false) }
                 CharKey(operator, onKey, isOperator = true)
             }
         }
         KeyRow {
-            CharKey('.', onKey)
-            CharKey('0', onKey)
+            CharKey('.', onKey, isOperator = false)
+            CharKey('0', onKey, isOperator = false)
             SaveKey(saveEnabled, onSave, Modifier.weight(2f), saveLabel)
         }
     }
@@ -88,7 +88,7 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun RowScope.CharKey(key: Char, onKey: (Char) -> Unit, isOperator: Boolean = false) {
+private fun RowScope.CharKey(key: Char, onKey: (Char) -> Unit, isOperator: Boolean) {
     Key(key.toString(), { onKey(key) }, isOperator = isOperator)
 }
 
@@ -96,7 +96,8 @@ private fun RowScope.CharKey(key: Char, onKey: (Char) -> Unit, isOperator: Boole
 private fun RowScope.Key(
     label: String,
     onClick: () -> Unit,
-    isOperator: Boolean = true,
+    /** Operators, parentheses and the delete key have their own colour. */
+    isOperator: Boolean,
     onLongClick: (() -> Unit)? = null,
     description: String? = null,
 ) {

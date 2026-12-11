@@ -2,7 +2,6 @@ package dev.nebojsadacevic.weightcaltracker.ui.stats
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +29,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
@@ -40,8 +41,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.WeightAverage
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.today.Detail
-import dev.nebojsadacevic.weightcaltracker.ui.today.TrendArrow
 
 /**
  * The trend weight and the settings behind it, averages, rate of change and projections.
@@ -70,23 +69,13 @@ fun StatisticsScreen(
 }
 
 @Composable
-private fun StatCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    ElevatedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            content()
-        }
-    }
-}
-
-@Composable
 private fun TrendCard(summary: StatsSummary, settings: StatSettings) {
-    StatCard("Trend weight", Modifier.testTag("trend card")) {
+    AppCard("Trend weight", Modifier.testTag("trend card"), spacing = 4.dp) {
         val trend = summary.trendGrams
         val basis = summary.basis
         if (trend == null || basis == null) {
             Text("No weigh-ins yet", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            return@StatCard
+            return@AppCard
         }
         Text("${Formats.kg(trend)} kg", style = MaterialTheme.typography.displayMedium)
         val days = if (basis.values == 1) "1 weighed day" else "${basis.values} weighed days"
@@ -103,7 +92,7 @@ private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewMode
     // statistics are worked out again for each position.
     var dragging by remember { mutableStateOf<Int?>(null) }
     val weighting = dragging ?: state.weighting
-    StatCard("Settings", Modifier.testTag("settings card")) {
+    AppCard("Settings", Modifier.testTag("settings card"), spacing = 4.dp) {
         Stepper(
             "Smoothing", "Weigh-in days in the trend weight", state.settings.smoothing,
             viewModel::stepSmoothing, viewModel::typeSmoothing, "smoothing",
@@ -220,7 +209,7 @@ private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
 @Composable
 private fun CalorieCard(state: StatisticsUiState) {
     val (average, withToday, need) = state.calories
-    StatCard("Calorie average", Modifier.testTag("calorie average card")) {
+    AppCard("Calorie average", Modifier.testTag("calorie average card"), spacing = 4.dp) {
         val text = Formats.averageKcal(average, withToday)
         if (text == null) {
             Text("No calories logged yet", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -239,7 +228,7 @@ private fun CalorieCard(state: StatisticsUiState) {
 
 @Composable
 private fun AveragesCard(summary: StatsSummary) {
-    StatCard("Averages", Modifier.testTag("averages card")) {
+    AppCard("Averages", Modifier.testTag("averages card"), spacing = 4.dp) {
         Row(Modifier.fillMaxWidth()) {
             Detail("Last", Modifier.weight(0.6f))
             Detail("Weight", Modifier.weight(1f))
@@ -270,7 +259,7 @@ private fun calorieText(average: CalorieAverage?, window: Int): String = when {
 
 @Composable
 private fun ChangeCard(summary: StatsSummary) {
-    StatCard("Change in trend weight", Modifier.testTag("change card")) {
+    AppCard("Change in trend weight", Modifier.testTag("change card"), spacing = 4.dp) {
         summary.changes.forEach { (window, change) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Over $window values", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -292,11 +281,11 @@ private fun changeText(change: TrendChange, window: Int): String {
 
 @Composable
 private fun RateCard(summary: StatsSummary) {
-    StatCard("Rate and projection", Modifier.testTag("rate card")) {
+    AppCard("Rate and projection", Modifier.testTag("rate card"), spacing = 4.dp) {
         val rate = summary.rate
         if (rate == null) {
             Detail("Needs at least 2 weighed days.")
-            return@StatCard
+            return@AppCard
         }
         Text(Formats.weeklyRate(rate.gramsPerWeek), style = MaterialTheme.typography.displaySmall)
         Detail("Trend over ${rate.values} weighed days, ${Formats.shortDate(rate.from)} to ${Formats.shortDate(rate.to)}")

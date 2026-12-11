@@ -3,26 +3,25 @@ package dev.nebojsadacevic.weightcaltracker.ui.today
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -66,7 +65,7 @@ private fun WeightCard(
 ) {
     val weighIns = day?.weighIns.orEmpty()
     val average = day?.averageGrams
-    EntryCard(
+    AppCard(
         title = "Weight",
         // The first weigh-in of the day is added at once; after that the card opens the list.
         onClick = if (average != null) onShowWeighIns else onAdd,
@@ -126,7 +125,7 @@ private fun CaloriesCard(
 ) {
     val total = day?.totalKcal
     val need = calories.need
-    EntryCard(
+    AppCard(
         title = "Calories",
         // The first entry of the day is added at once; after that the card opens the list.
         onClick = if (total != null) onShowDay else onAdd,
@@ -134,99 +133,17 @@ private fun CaloriesCard(
         modifier = Modifier.testTag("calories card"),
         summary = Formats.averageKcal(calories.average, calories.withToday)?.let { { Detail(it) } },
     ) {
+        if (total != null) BigValue("$total kcal") else NotLogged()
         // What to eat is on the same line as the entry count, or as "Tap to log".
-        val toEat: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            if (total != null) EntryCount(day?.calories.orEmpty().size, "entry", "entries") else TapToLog()
             need?.let { Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need")) }
         }
-        if (total != null) {
-            BigValue("$total kcal")
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                EntryCount(day.calories.size, "entry", "entries")
-                toEat()
-            }
-        } else {
-            NotLogged()
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                TapToLog()
-                toEat()
-            }
-        }
     }
-}
-
-/** An arrow for the way the trend weight is heading: up, down, or right when steady. */
-@Composable
-internal fun TrendArrow(trend: TrendChange) {
-    Icon(
-        painterResource(R.drawable.ic_trend_up),
-        contentDescription = when {
-            trend.steady -> "Steady"
-            trend.grams > 0 -> "Rising"
-            else -> "Falling"
-        },
-        // The arrow points up-right; turn it right for steady and down-right for falling.
-        modifier = Modifier.rotate(
-            when {
-                trend.steady -> 45f
-                trend.grams > 0 -> 0f
-                else -> 90f
-            },
-        ),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** A card that can be tapped anywhere. */
-@Composable
-private fun EntryCard(
-    title: String,
-    onClick: () -> Unit,
-    onClickLabel: String,
-    modifier: Modifier = Modifier,
-    /** Shown at the end of the title line. */
-    summary: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            // Names the tap for screen readers; the card supplies the action.
-            .semantics { onClick(label = onClickLabel, action = null) },
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                summary?.invoke()
-            }
-            content()
-        }
-    }
-}
-
-@Composable
-internal fun Chevron() {
-    Icon(
-        painterResource(R.drawable.ic_chevron_right),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -254,21 +171,11 @@ private fun NotLogged() {
     )
 }
 
-@Composable
-internal fun Detail(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier = modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
 /** The active goal: how far to go, when it is reached, and how it is going. Opens the Goal screen. */
 @Composable
 private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
     val (distance, target) = Formats.goalDistance(progress)
-    EntryCard(
+    AppCard(
         title = "Goal",
         onClick = onShow,
         onClickLabel = "Show goal",

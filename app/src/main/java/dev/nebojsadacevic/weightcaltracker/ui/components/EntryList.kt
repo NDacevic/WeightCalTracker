@@ -1,4 +1,4 @@
-package dev.nebojsadacevic.weightcaltracker.ui.today
+package dev.nebojsadacevic.weightcaltracker.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /** A day's entries of one kind: the button to add another on top, the list below. */
 @Composable
-internal fun EntryList(
+fun EntryList(
     addLabel: String,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
@@ -43,7 +43,7 @@ internal fun EntryList(
 
 /** One entry in a list. Tapping it opens it for editing. */
 @Composable
-internal fun EntryRow(
+fun EntryRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 0.dp,
@@ -64,7 +64,7 @@ internal fun EntryRow(
 
 /** Shown in place of the list when there is nothing in it. */
 @Composable
-internal fun NoEntries(text: String) {
+fun NoEntries(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,
