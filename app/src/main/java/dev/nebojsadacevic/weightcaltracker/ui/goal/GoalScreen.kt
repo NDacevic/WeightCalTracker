@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,30 +29,20 @@ import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalFormResult
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.buildGoal
-import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 import dev.nebojsadacevic.weightcaltracker.ui.today.Detail
 
 /** The active goal with how it is going, a form to set or change it, and the earlier goals. */
 @Composable
 fun GoalScreen(
-    state: LogUiState,
-    goals: List<Goal>?,
-    settings: StatSettings?,
+    state: GoalUiState,
     onSetGoal: (Goal) -> Unit,
     onEndGoal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    if (goals == null || settings == null) return
-    val active = goals.firstOrNull { it.active }
+    val active = state.active
     var editing by rememberSaveable { mutableStateOf(false) }
-    val progress = remember(active, days, state.today, settings) {
-        active?.let { goalProgress(it, days, state.today, settings) }
-    }
 
     Column(
         modifier
@@ -73,10 +62,9 @@ fun GoalScreen(
                 onCancel = if (active != null) ({ editing = false }) else null,
             )
         } else {
-            GoalCard(active, progress, onChange = { editing = true }, onEnd = onEndGoal)
+            GoalCard(active, state.progress, onChange = { editing = true }, onEnd = onEndGoal)
         }
-        val earlier = goals.filter { !it.active }.asReversed()
-        if (earlier.isNotEmpty()) EarlierGoals(earlier)
+        if (state.earlier.isNotEmpty()) EarlierGoals(state.earlier)
     }
 }
 

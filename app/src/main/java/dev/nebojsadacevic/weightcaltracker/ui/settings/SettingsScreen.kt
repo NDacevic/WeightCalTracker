@@ -39,7 +39,7 @@ private const val LISTED_REJECTIONS = 5
 @Composable
 fun SettingsScreen(
     state: DataState,
-    viewModel: DataViewModel,
+    viewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext

@@ -13,21 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
-import dev.nebojsadacevic.weightcaltracker.domain.on
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
-import java.time.LocalDate
 
 /** One day's calorie entries with their total. */
 @Composable
 fun CalorieDayScreen(
-    state: LogUiState,
-    date: LocalDate,
+    state: DayUiState,
     onAdd: () -> Unit,
     onEdit: (CalorieEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    val day = days.on(date)
+    val day = state.day
     val total = day?.totalKcal
 
     EntryList("Add entry", onAdd, modifier) {

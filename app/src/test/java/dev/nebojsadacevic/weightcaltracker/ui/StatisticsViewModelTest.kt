@@ -1,0 +1,130 @@
+package dev.nebojsadacevic.weightcaltracker.ui
+
+import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.recentStart
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.stats.TYPING_PAUSE_MILLIS
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class StatisticsViewModelTest {
+    private val today = LocalDate.parse("2026-12-10")
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val repository = FakeRepository()
+    private val settings = FakeSettingsRepository()
+    private lateinit var viewModel: StatisticsViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
+        viewModel = StatisticsViewModel(store, Today { today }, settings, dispatcher)
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val state get() = viewModel.state.value!!
+
+    private suspend fun stored() = settings.settings.first()
+
+    @Test
+    fun nothingIsShownUntilTheScreenWatches() {
+        assertNull(viewModel.state.value)
+    }
+
+    @Test
+    fun showsTheStoredSettingsAndWhereTheCalorieAverageStarts() = runTest {
+        watch(viewModel.state, dispatcher)
+
+        assertEquals(StatSettings(7, 14, 0), state.settings)
+        assertEquals(0, state.weighting)
+        assertEquals(1, state.calorieWeeks)
+        assertEquals(recentStart(today, 1), state.calorieStart)
+    }
+
+    @Test
+    fun aStepIsSavedAtOnce() = runTest {
+        viewModel.stepSmoothing(10)
+        viewModel.stepPrediction(21)
+        viewModel.stepCalorieWeeks(3)
+
+        assertEquals(StatSettings(10, 21, 0), stored())
+        assertEquals(3, settings.calorieWeeks.first())
+    }
+
+    @Test
+    fun aTypedValueIsSavedOnceTypingPauses() = runTest {
+        viewModel.typeSmoothing(1)
+        advanceTimeBy(TYPING_PAUSE_MILLIS / 2)
+        viewModel.typeSmoothing(12)
+        advanceTimeBy(TYPING_PAUSE_MILLIS - 1)
+        assertEquals(7, stored().smoothing)
+
+        advanceTimeBy(2)
+
+        assertEquals(12, stored().smoothing)
+    }
+
+    @Test
+    fun typingSomethingInvalidDropsTheWaitingValue() = runTest {
+        viewModel.typePrediction(3)
+        viewModel.typePrediction(null)
+        advanceTimeBy(TYPING_PAUSE_MILLIS * 2)
+
+        assertEquals(14, stored().prediction)
+    }
+
+    @Test
+    fun aStepReplacesAValueStillBeingTyped() = runTest {
+        viewModel.typeCalorieWeeks(5)
+        viewModel.stepCalorieWeeks(2)
+        advanceTimeBy(TYPING_PAUSE_MILLIS * 2)
+
+        assertEquals(2, settings.calorieWeeks.first())
+    }
+
+    @Test
+    fun anEmptyTargetRemovesItOnceTypingPauses() = runTest {
+        settings.setCalorieTarget(2000)
+
+        viewModel.typeCalorieTarget(null)
+        assertEquals(2000, settings.calorieTarget.first())
+        advanceTimeBy(TYPING_PAUSE_MILLIS + 1)
+
+        assertNull(settings.calorieTarget.first())
+    }
+
+    @Test
+    fun draggingTheSliderShowsTheEffectBeforeSavingIt() = runTest {
+        repository.givenWeighIns(today, count = 10)
+        watch(viewModel.state, dispatcher)
+        val plain = state.summary.trendGrams
+
+        viewModel.dragWeighting(100)
+
+        assertEquals(100, state.weighting)
+        assertNotEquals(plain, state.summary.trendGrams)
+        assertEquals(0, stored().recentWeight)
+
+        viewModel.finishDragging()
+
+        assertEquals(100, stored().recentWeight)
+        assertEquals(100, state.weighting)
+    }
+}

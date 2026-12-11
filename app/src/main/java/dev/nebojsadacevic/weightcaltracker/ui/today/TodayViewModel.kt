@@ -1,0 +1,71 @@
+package dev.nebojsadacevic.weightcaltracker.ui.today
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
+import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
+import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
+import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
+import dev.nebojsadacevic.weightcaltracker.domain.on
+import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
+import dev.nebojsadacevic.weightcaltracker.domain.weightValues
+import dev.nebojsadacevic.weightcaltracker.ui.LogStore
+import dev.nebojsadacevic.weightcaltracker.ui.Today
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+
+/** Everything the Today screen shows. */
+data class TodayUiState(
+    val today: LocalDate,
+    /** What is logged today; null if nothing is. */
+    val day: DaySummary?,
+    /** The latest day up to today with a weigh-in. */
+    val lastWeighed: DaySummary?,
+    /** How the trend weight moved over as many weighed days as the smoothing setting (PLAN 5.4). */
+    val trend: TrendChange?,
+    val calories: CalorieSummary,
+    /** How the active goal is going; null without an active goal or a weigh-in. */
+    val goal: GoalProgress?,
+)
+
+class TodayViewModel(
+    logStore: LogStore,
+    today: Today,
+    settings: SettingsRepository,
+    goals: GoalRepository,
+    computation: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    /** Null until everything has been read. */
+    val state: StateFlow<TodayUiState?> = combine(
+        logStore.days.filterNotNull(),
+        today.date,
+        settings.settings,
+        settings.calorieSettings(),
+        goals.goals,
+    ) { days, date, stats, (weeks, target), allGoals ->
+        TodayUiState(
+            today = date,
+            day = days.on(date),
+            lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= date },
+            trend = trendChangeOver(weightValues(days, date), stats, back = stats.smoothing),
+            calories = calorieSummary(days, date, weeks, target),
+            goal = allGoals.firstOrNull { it.active }?.let { goalProgress(it, days, date, stats) },
+        )
+    }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+/** The weeks the calorie average reaches back over, and the daily target if one is set. */
+internal data class CalorieSettings(val weeks: Int, val target: Int?)
+
+internal fun SettingsRepository.calorieSettings() = combine(calorieWeeks, calorieTarget, ::CalorieSettings)

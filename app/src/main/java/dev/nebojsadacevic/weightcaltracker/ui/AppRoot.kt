@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -44,15 +45,20 @@ import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalScreen
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
-import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsScreen
-import dev.nebojsadacevic.weightcaltracker.ui.stats.StatsViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.CalorieDayScreen
+import dev.nebojsadacevic.weightcaltracker.ui.today.DayViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayScreen
+import dev.nebojsadacevic.weightcaltracker.ui.today.TodayViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInsScreen
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 private enum class Destination(val route: String, val title: String, val icon: Int) {
@@ -81,18 +87,17 @@ private class LastEditor(var state: EditorState? = null)
 /** The main screens, with the editor shown on top of them. */
 @Composable
 fun AppRoot(
-    logViewModel: LogViewModel,
     editorViewModel: EditorViewModel,
-    dataViewModel: DataViewModel,
-    statsViewModel: StatsViewModel,
-    goalViewModel: GoalViewModel,
+    today: Today,
+    logStore: LogStore,
     undoMessages: UndoMessages,
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
     LifecycleResumeEffect(Unit) {
-        logViewModel.refreshToday()
+        // The date may have changed while the app was away.
+        today.refresh()
         onPauseOrDispose {}
     }
 
@@ -110,7 +115,7 @@ fun AppRoot(
 
     Box(Modifier.fillMaxSize()) {
         // Kept underneath the editor so that scroll positions survive it.
-        MainScreens(logViewModel, editorViewModel, dataViewModel, statsViewModel, goalViewModel, snackbar)
+        MainScreens(editorViewModel, today, logStore, snackbar)
         // The editor fades like every other screen. It keeps showing what it showed
         // last while it fades out, because its state is already gone by then.
         val lastEditor = remember { LastEditor() }
@@ -127,37 +132,38 @@ fun AppRoot(
     }
 }
 
+/**
+ * The navigation and the screens. Each screen gets its own view model and watches only
+ * its own state, so a change on one screen does not redraw the others.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreens(
-    logViewModel: LogViewModel,
     editorViewModel: EditorViewModel,
-    dataViewModel: DataViewModel,
-    statsViewModel: StatsViewModel,
-    goalViewModel: GoalViewModel,
+    today: Today,
+    logStore: LogStore,
     snackbar: SnackbarHostState,
 ) {
-    val state by logViewModel.state.collectAsStateWithLifecycle()
     val navigation = rememberNavController()
     val entry by navigation.currentBackStackEntryAsState()
     val current = Destination.entries.firstOrNull { it.route == entry?.destination?.route }
         ?: Destination.TODAY
     val route = entry?.destination?.route
+    val todayDate by today.date.collectAsStateWithLifecycle()
+    // Only whether there is anything to jump through, so new entries do not redraw the frame.
+    val hasEntries by remember(logStore) {
+        logStore.days.map { !it.isNullOrEmpty() }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(false)
     // Set on the screens opened on top of a main screen.
     val detailTitle = when (route) {
         SETTINGS_ROUTE -> "Settings"
         WEIGH_INS_ROUTE -> "Today's weigh-ins"
         CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
-            if (it == state.today) "Today's calories" else Formats.date(it)
+            if (it == todayDate) "Today's calories" else Formats.date(it)
         }
         else -> null
     }
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
-    val data by dataViewModel.state.collectAsStateWithLifecycle()
-    val settings by statsViewModel.settings.collectAsStateWithLifecycle()
-    val goals by goalViewModel.goals.collectAsStateWithLifecycle()
-    val calorieTarget by statsViewModel.calorieTarget.collectAsStateWithLifecycle()
-    val calorieWeeks by statsViewModel.calorieWeeks.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -172,9 +178,7 @@ private fun MainScreens(
                     }
                 },
                 actions = {
-                    if (detailTitle == null && current == Destination.HISTORY &&
-                        !state.days.isNullOrEmpty()
-                    ) {
+                    if (detailTitle == null && current == Destination.HISTORY && hasEntries) {
                         IconButton(onClick = { pickingMonth = true }) {
                             Icon(painterResource(R.drawable.ic_calendar), "Jump to month")
                         }
@@ -217,76 +221,83 @@ private fun MainScreens(
             predictivePopExitTransition = { fadeOut(tween(FADE_MILLIS)) },
         ) {
             composable(Destination.TODAY.route) {
-                TodayScreen(
-                    state = state,
-                    onAddWeight = { editorViewModel.addWeight() },
-                    onShowWeighIns = {
-                        navigation.navigate(WEIGH_INS_ROUTE) { launchSingleTop = true }
-                    },
-                    onAddCalories = { editorViewModel.addCalories() },
-                    onShowCalories = {
-                        navigation.navigate(calorieDayRoute(state.today)) { launchSingleTop = true }
-                    },
-                    settings = settings,
-                    goals = goals,
-                    onShowGoal = { navigateToTab(navigation, Destination.GOAL) },
-                    calorieTarget = calorieTarget,
-                    calorieWeeks = calorieWeeks,
-                )
+                val viewModel: TodayViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let {
+                    TodayScreen(
+                        state = it,
+                        onAddWeight = { editorViewModel.addWeight() },
+                        onShowWeighIns = {
+                            navigation.navigate(WEIGH_INS_ROUTE) { launchSingleTop = true }
+                        },
+                        onAddCalories = { editorViewModel.addCalories() },
+                        onShowCalories = {
+                            navigation.navigate(calorieDayRoute(it.today)) { launchSingleTop = true }
+                        },
+                        onShowGoal = { navigateToTab(navigation, Destination.GOAL) },
+                    )
+                }
             }
             composable(SETTINGS_ROUTE) {
-                SettingsScreen(data, dataViewModel)
+                val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                SettingsScreen(state, viewModel)
             }
             composable(WEIGH_INS_ROUTE) {
-                WeighInsScreen(
-                    state = state,
-                    onAdd = { editorViewModel.addWeight() },
-                    onEdit = editorViewModel::editWeight,
-                )
+                val viewModel = viewModel { DayViewModel(logStore, today, date = null) }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let {
+                    WeighInsScreen(
+                        state = it,
+                        onAdd = { editorViewModel.addWeight() },
+                        onEdit = editorViewModel::editWeight,
+                    )
+                }
             }
             composable(CALORIE_DAY_ROUTE) { backStackEntry ->
                 val date = backStackEntry.dateArgument() ?: return@composable
-                CalorieDayScreen(
-                    state = state,
-                    date = date,
-                    onAdd = { editorViewModel.addCalories(date) },
-                    onEdit = editorViewModel::editCalories,
-                )
+                val viewModel = viewModel { DayViewModel(logStore, today, date) }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let {
+                    CalorieDayScreen(
+                        state = it,
+                        onAdd = { editorViewModel.addCalories(date) },
+                        onEdit = editorViewModel::editCalories,
+                    )
+                }
             }
             composable(Destination.STATISTICS.route) {
-                StatisticsScreen(
-                    state = state,
-                    settings = settings,
-                    onSmoothing = statsViewModel::setSmoothing,
-                    onPrediction = statsViewModel::setPrediction,
-                    onRecentWeight = statsViewModel::setRecentWeight,
-                    calorieTarget = calorieTarget,
-                    onCalorieTarget = statsViewModel::setCalorieTarget,
-                    calorieWeeks = calorieWeeks,
-                    onCalorieWeeks = statsViewModel::setCalorieWeeks,
-                )
+                val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let { StatisticsScreen(it, viewModel) }
             }
             composable(Destination.GOAL.route) {
-                GoalScreen(
-                    state = state,
-                    goals = goals,
-                    settings = settings,
-                    onSetGoal = { goalViewModel.setGoal(it, state.today) },
-                    onEndGoal = { goalViewModel.endGoal(state.today) },
-                )
+                val viewModel: GoalViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let {
+                    GoalScreen(
+                        state = it,
+                        onSetGoal = viewModel::setGoal,
+                        onEndGoal = viewModel::endGoal,
+                    )
+                }
             }
             composable(Destination.HISTORY.route) {
-                HistoryScreen(
-                    state = state,
-                    pickingMonth = pickingMonth,
-                    onPickingMonthDone = { pickingMonth = false },
-                    onAddWeight = { editorViewModel.addWeight(it) },
-                    onEditWeight = editorViewModel::editWeight,
-                    onAddCalories = { editorViewModel.addCalories(it) },
-                    onShowCalories = {
-                        navigation.navigate(calorieDayRoute(it)) { launchSingleTop = true }
-                    },
-                )
+                val viewModel: HistoryViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let {
+                    HistoryScreen(
+                        state = it,
+                        pickingMonth = pickingMonth,
+                        onPickingMonthDone = { pickingMonth = false },
+                        onAddWeight = { date -> editorViewModel.addWeight(date) },
+                        onEditWeight = editorViewModel::editWeight,
+                        onAddCalories = { date -> editorViewModel.addCalories(date) },
+                        onShowCalories = { date ->
+                            navigation.navigate(calorieDayRoute(date)) { launchSingleTop = true }
+                        },
+                    )
+                }
             }
         }
     }

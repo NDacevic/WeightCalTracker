@@ -9,20 +9,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
-import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 
 /** Today's weigh-ins, each opening for editing, and a button to add another. */
 @Composable
 fun WeighInsScreen(
-    state: LogUiState,
+    state: DayUiState,
     onAdd: () -> Unit,
     onEdit: (WeighIn) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    val weighIns = days.on(state.today)?.weighIns.orEmpty()
+    val weighIns = state.day?.weighIns.orEmpty()
 
     EntryList("Add weigh-in", onAdd, modifier) {
         if (weighIns.isEmpty()) {

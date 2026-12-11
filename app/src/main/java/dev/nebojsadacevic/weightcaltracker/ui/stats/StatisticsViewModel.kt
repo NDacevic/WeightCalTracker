@@ -1,0 +1,143 @@
+package dev.nebojsadacevic.weightcaltracker.ui.stats
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
+import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.recentStart
+import dev.nebojsadacevic.weightcaltracker.domain.statsSummary
+import dev.nebojsadacevic.weightcaltracker.ui.LogStore
+import dev.nebojsadacevic.weightcaltracker.ui.Today
+import dev.nebojsadacevic.weightcaltracker.ui.today.calorieSettings
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** Everything the Statistics screen shows. */
+data class StatisticsUiState(
+    /** The settings as stored. */
+    val settings: StatSettings,
+    /** The weighting the slider shows: the one being dragged to, or else the stored one. */
+    val weighting: Int,
+    /** The trend, averages, changes and rate, with the weighting the slider shows. */
+    val summary: StatsSummary,
+    val calorieWeeks: Int,
+    val calorieTarget: Int?,
+    /** The Monday the calorie average starts on. */
+    val calorieStart: LocalDate,
+    val calories: CalorieSummary,
+)
+
+/** How long typing has to pause before a typed setting is saved. */
+internal const val TYPING_PAUSE_MILLIS = 400L
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class StatisticsViewModel(
+    logStore: LogStore,
+    today: Today,
+    private val settings: SettingsRepository,
+    computation: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    /** The weighting while the slider is dragged, before it is saved; null otherwise. */
+    private val draggedWeighting = MutableStateFlow<Int?>(null)
+
+    private val days = logStore.days.filterNotNull()
+
+    /** The part that follows the slider. Only the latest position is worked out. */
+    private val trend = combine(days, today.date, settings.settings, draggedWeighting) { days, date, stored, dragged ->
+        Triple(days, date, dragged?.let { stored.copy(recentWeight = it) } ?: stored)
+    }.mapLatest { (days, date, shown) -> shown to statsSummary(days, date, shown) }
+
+    /** The calorie part, which the slider does not affect. */
+    private val calories = combine(days, today.date, settings.calorieSettings()) { days, date, (weeks, target) ->
+        CaloriePart(weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target))
+    }
+
+    /** Null until everything has been read. */
+    val state: StateFlow<StatisticsUiState?> =
+        combine(settings.settings, trend, calories) { stored, (shown, summary), calories ->
+            StatisticsUiState(
+                settings = stored,
+                weighting = shown.recentWeight,
+                summary = summary,
+                calorieWeeks = calories.weeks,
+                calorieTarget = calories.target,
+                calorieStart = calories.start,
+                calories = calories.summary,
+            )
+        }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Writes waiting for typing to pause, one per setting. */
+    private val typing = mutableMapOf<String, Job>()
+
+    fun stepSmoothing(value: Int) = writeNow(SMOOTHING) { settings.setSmoothing(value) }
+
+    /** A typed smoothing value; null while what is typed is not one, which drops a waiting write. */
+    fun typeSmoothing(value: Int?) = writeWhenTypingPauses(SMOOTHING, value?.let { { settings.setSmoothing(it) } })
+
+    fun stepPrediction(value: Int) = writeNow(PREDICTION) { settings.setPrediction(value) }
+
+    fun typePrediction(value: Int?) = writeWhenTypingPauses(PREDICTION, value?.let { { settings.setPrediction(it) } })
+
+    fun stepCalorieWeeks(value: Int) = writeNow(WEEKS) { settings.setCalorieWeeks(value) }
+
+    fun typeCalorieWeeks(value: Int?) = writeWhenTypingPauses(WEEKS, value?.let { { settings.setCalorieWeeks(it) } })
+
+    /** A typed daily target; null, from an empty field, removes the target. */
+    fun typeCalorieTarget(value: Int?) = writeWhenTypingPauses(TARGET) { settings.setCalorieTarget(value) }
+
+    /** Shows the statistics with [value] while the slider is dragged, without saving it. */
+    fun dragWeighting(value: Int) {
+        draggedWeighting.value = value
+    }
+
+    /**
+     * Saves the weighting the slider was let go at. It stays shown until it is saved, so that
+     * the slider does not jump back to the old value for a moment.
+     */
+    fun finishDragging() {
+        val value = draggedWeighting.value ?: return
+        viewModelScope.launch {
+            settings.setRecentWeight(value)
+            draggedWeighting.compareAndSet(value, null)
+        }
+    }
+
+    private fun writeNow(key: String, write: suspend () -> Unit) {
+        typing.remove(key)?.cancel()
+        viewModelScope.launch { write() }
+    }
+
+    private fun writeWhenTypingPauses(key: String, write: (suspend () -> Unit)?) {
+        typing.remove(key)?.cancel()
+        if (write == null) return
+        typing[key] = viewModelScope.launch {
+            delay(TYPING_PAUSE_MILLIS)
+            write()
+        }
+    }
+
+    private class CaloriePart(val weeks: Int, val target: Int?, val start: LocalDate, val summary: CalorieSummary)
+
+    private companion object {
+        const val SMOOTHING = "smoothing"
+        const val PREDICTION = "prediction"
+        const val WEEKS = "weeks"
+        const val TARGET = "target"
+    }
+}

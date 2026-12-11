@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
@@ -26,52 +25,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
-import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
-import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
-import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
-import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
-import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
-import dev.nebojsadacevic.weightcaltracker.domain.weightValues
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
+import java.time.LocalDate
 
 @Composable
 fun TodayScreen(
-    state: LogUiState,
+    state: TodayUiState,
     onAddWeight: () -> Unit,
     onShowWeighIns: () -> Unit,
     onAddCalories: () -> Unit,
     onShowCalories: () -> Unit,
-    /** The smoothing and weighting settings; null while they are being read. */
-    settings: StatSettings?,
-    /** Every goal; null while they are being read. */
-    goals: List<Goal>?,
     onShowGoal: () -> Unit,
-    /** The daily calorie target from Settings; null when none is set. */
-    calorieTarget: Int? = null,
-    /** How many weeks before this one the calorie average starts; null while being read. */
-    calorieWeeks: Int? = null,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    val today = days.on(state.today)
-    val lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= state.today }
-    // The trend moves over as many weighed days as the smoothing setting (PLAN 5.4).
-    val trend = remember(days, state.today, settings) {
-        settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
-    }
-    val calories = remember(days, state.today, calorieTarget, calorieWeeks) {
-        calorieWeeks?.let { calorieSummary(days, state.today, it, calorieTarget) }
-    }
-    val progress = remember(days, state.today, settings, goals) {
-        val goal = goals?.firstOrNull { it.active }
-        if (goal == null || settings == null) null else goalProgress(goal, days, state.today, settings)
-    }
-
     Column(
         modifier
             .fillMaxSize()
@@ -80,23 +49,23 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
-        WeightCard(today, lastWeighed, trend, state, onAddWeight, onShowWeighIns)
-        CaloriesCard(today, calories, onAddCalories, onShowCalories)
-        if (progress != null) GoalCard(progress, onShowGoal)
+        WeightCard(state.day, state.lastWeighed, state.trend, state.today, onAddWeight, onShowWeighIns)
+        CaloriesCard(state.day, state.calories, onAddCalories, onShowCalories)
+        state.goal?.let { GoalCard(it, onShowGoal) }
     }
 }
 
 @Composable
 private fun WeightCard(
-    today: DaySummary?,
+    day: DaySummary?,
     lastWeighed: DaySummary?,
     trend: TrendChange?,
-    state: LogUiState,
+    today: LocalDate,
     onAdd: () -> Unit,
     onShowWeighIns: () -> Unit,
 ) {
-    val weighIns = today?.weighIns.orEmpty()
-    val average = today?.averageGrams
+    val weighIns = day?.weighIns.orEmpty()
+    val average = day?.averageGrams
     EntryCard(
         title = "Weight",
         // The first weigh-in of the day is added at once; after that the card opens the list.
@@ -112,7 +81,7 @@ private fun WeightCard(
             NotLogged()
             val previous = lastWeighed?.averageGrams
             if (previous != null) {
-                Detail(Formats.lastWeight(previous, lastWeighed.date, state.today))
+                Detail(Formats.lastWeight(previous, lastWeighed.date, today))
             }
             TapToLog()
         }
@@ -150,21 +119,20 @@ private fun EntryCount(count: Int, one: String, many: String) {
 
 @Composable
 private fun CaloriesCard(
-    today: DaySummary?,
-    /** Null while the weeks setting is being read. */
-    calories: CalorieSummary?,
+    day: DaySummary?,
+    calories: CalorieSummary,
     onAdd: () -> Unit,
     onShowDay: () -> Unit,
 ) {
-    val total = today?.totalKcal
-    val need = calories?.need
+    val total = day?.totalKcal
+    val need = calories.need
     EntryCard(
         title = "Calories",
         // The first entry of the day is added at once; after that the card opens the list.
         onClick = if (total != null) onShowDay else onAdd,
         onClickLabel = if (total != null) "Show entries" else "Add entry",
         modifier = Modifier.testTag("calories card"),
-        summary = Formats.averageKcal(calories?.average, calories?.withToday)?.let { { Detail(it) } },
+        summary = Formats.averageKcal(calories.average, calories.withToday)?.let { { Detail(it) } },
     ) {
         // What to eat is on the same line as the entry count, or as "Tap to log".
         val toEat: @Composable () -> Unit = {
@@ -177,7 +145,7 @@ private fun CaloriesCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                EntryCount(today.calories.size, "entry", "entries")
+                EntryCount(day.calories.size, "entry", "entries")
                 toEat()
             }
         } else {

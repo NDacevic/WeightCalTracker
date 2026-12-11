@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.LogUiState
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInRow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -58,7 +57,7 @@ private val DAY_NUMBER_WIDTH = 20.dp
  */
 @Composable
 fun HistoryScreen(
-    state: LogUiState,
+    state: HistoryUiState,
     pickingMonth: Boolean,
     onPickingMonthDone: () -> Unit,
     onAddWeight: (LocalDate) -> Unit,
@@ -67,77 +66,76 @@ fun HistoryScreen(
     onShowCalories: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = state.days ?: return
-    if (days.isEmpty()) {
+    if (state.isEmpty) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Nothing logged yet")
         }
         return
     }
-    val months = remember(days) { days.groupBy { YearMonth.from(it.date) } }
     val listState = rememberLazyListState()
     var jumpTo by remember { mutableStateOf<YearMonth?>(null) }
-    // The day whose several weigh-ins are being listed.
-    var openDate by rememberSaveable { mutableStateOf<String?>(null) }
+    // The day whose several weigh-ins are being listed, as an epoch day.
+    var openDay by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(jumpTo) {
         val target = jumpTo ?: return@LaunchedEffect
-        // Each earlier month in the list takes one header plus one row per day.
-        val index = months.entries
-            .takeWhile { it.key != target }
-            .sumOf { it.value.size + 1 }
-        listState.scrollToItem(index)
+        // The rows are the list's items, so the header's row is its place in the list.
+        val index = state.indexOf(target)
+        if (index >= 0) listState.scrollToItem(index)
         jumpTo = null
     }
 
     LazyColumn(modifier.fillMaxSize(), state = listState) {
-        months.forEach { (month, monthDays) ->
-            stickyHeader(key = month.toString()) {
-                MonthHeader(month)
-            }
-            items(monthDays, key = { it.date.toEpochDay() }) { day ->
-                DayRow(
-                    day = day,
-                    onWeight = {
-                        when (day.weighIns.size) {
-                            0 -> onAddWeight(day.date)
-                            1 -> onEditWeight(day.weighIns.single())
-                            else -> openDate = day.date.toString()
-                        }
-                    },
-                    onCalories = {
-                        if (day.calories.isEmpty()) onAddCalories(day.date)
-                        else onShowCalories(day.date)
-                    },
-                )
-                HorizontalDivider()
+        state.rows.forEach { row ->
+            when (row) {
+                is HistoryRow.Month -> stickyHeader(key = row.month.toString()) {
+                    MonthHeader(row.month)
+                }
+                is HistoryRow.Day -> item(key = row.day.date.toEpochDay()) {
+                    val day = row.day
+                    DayRow(
+                        day = day,
+                        onWeight = {
+                            when (day.weighIns.size) {
+                                0 -> onAddWeight(day.date)
+                                1 -> onEditWeight(day.weighIns.single())
+                                else -> openDay = day.date.toEpochDay()
+                            }
+                        },
+                        onCalories = {
+                            if (day.calories.isEmpty()) onAddCalories(day.date)
+                            else onShowCalories(day.date)
+                        },
+                    )
+                    HorizontalDivider()
+                }
             }
         }
     }
 
-    days.firstOrNull { it.date.toString() == openDate }?.let { day ->
+    openDay?.let { state.day(LocalDate.ofEpochDay(it)) }?.let { day ->
         AlertDialog(
-            onDismissRequest = { openDate = null },
+            onDismissRequest = { openDay = null },
             title = { Text(Formats.date(day.date)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     day.weighIns.forEach { weighIn ->
-                        WeighInRow(weighIn, onClick = { openDate = null; onEditWeight(weighIn) })
+                        WeighInRow(weighIn, onClick = { openDay = null; onEditWeight(weighIn) })
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { openDate = null; onAddWeight(day.date) }) {
+                TextButton(onClick = { openDay = null; onAddWeight(day.date) }) {
                     Text("Add another")
                 }
             },
-            dismissButton = { TextButton(onClick = { openDate = null }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { openDay = null }) { Text("Close") } },
         )
     }
 
     if (pickingMonth) {
         MonthPicker(
-            months = months.keys.toList(),
+            years = state.years,
             onPick = { jumpTo = it; onPickingMonthDone() },
             onDismiss = onPickingMonthDone,
         )
@@ -260,7 +258,7 @@ private fun ValueCell(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthPicker(
-    months: List<YearMonth>,
+    years: List<PickerYear>,
     onPick: (YearMonth) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -269,13 +267,13 @@ private fun MonthPicker(
         title = { Text("Jump to month") },
         text = {
             LazyColumn(Modifier.height(400.dp)) {
-                items(months.groupBy { it.year }.entries.toList()) { (year, inYear) ->
+                items(years) { (year, inYear) ->
                     Text(year.toString(), style = MaterialTheme.typography.titleMedium)
                     FlowRow(
                         Modifier.padding(bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        inYear.sorted().forEach { month ->
+                        inYear.forEach { month ->
                             AssistChip(
                                 onClick = { onPick(month) },
                                 label = { Text(Formats.shortMonth(month.atDay(1))) },

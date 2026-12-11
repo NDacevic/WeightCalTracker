@@ -49,8 +49,8 @@ data class DataState(
     val dialog: DataDialog? = null,
 )
 
-/** Import, export and restore. Every change to the entries can be undone. */
-class DataViewModel(
+/** Import, export and restore, behind the Settings screen. Every change to the entries can be undone. */
+class SettingsViewModel(
     private val repository: LogRepository,
     private val undoMessages: UndoMessages,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
