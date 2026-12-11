@@ -132,8 +132,9 @@
 
     <!-- Weigh-ins and calorie day -->
     <string name="no_weigh_ins_today">No weigh-ins today</string>
-    <string name="weigh_in_row">%1$s   %2$s kg</string>
-    <string name="weigh_in_row_with_fat">%1$s   %2$s kg   %3$s %% fat</string>
+    <!-- In quotes, as Android otherwise turns several spaces into one. -->
+    <string name="weigh_in_row">"%1$s   %2$s kg"</string>
+    <string name="weigh_in_row_with_fat">"%1$s   %2$s kg   %3$s %% fat"</string>
     <string name="body_fat_percent">%1$s %% fat</string>
     <string name="no_calories_on_day">No calories logged on this day</string>
     <string name="total">Total</string>
