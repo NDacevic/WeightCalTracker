@@ -9,16 +9,14 @@ import dev.nebojsadacevic.weightcaltracker.data.LibraImport
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.missingEntries
-import dev.nebojsadacevic.weightcaltracker.ui.editor.UndoMessage
+import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
+import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,14 +52,12 @@ data class DataState(
 /** Import, export and restore. Every change to the entries can be undone. */
 class DataViewModel(
     private val repository: LogRepository,
+    private val undoMessages: UndoMessages,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val background: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DataState())
     val state: StateFlow<DataState> = mutableState.asStateFlow()
-
-    private val messageChannel = Channel<UndoMessage>(Channel.BUFFERED)
-    val messages: Flow<UndoMessage> = messageChannel.receiveAsFlow()
 
     fun openLibra(read: () -> ByteArray) = work("The file could not be read") {
         val file = withContext(background) {
@@ -107,7 +103,7 @@ class DataViewModel(
         work("Nothing was imported") {
             val imported = LogData(weighIns = dialog.file.weighIns)
             val undo = repository.replaceWeighIns(imported.weighIns)
-            messageChannel.send(UndoMessage("Replaced with ${describe(imported)}", undo))
+            undoMessages.send(UndoMessage("Replaced with ${describe(imported)}", undo))
             null
         }
     }
@@ -121,23 +117,19 @@ class DataViewModel(
         val dialog = mutableState.value.dialog as? DataDialog.Restore ?: return
         work("The backup was not restored") {
             val undo = repository.replaceAll(dialog.backup)
-            messageChannel.send(UndoMessage("Restored ${describe(dialog.backup)}", undo))
+            undoMessages.send(UndoMessage("Restored ${describe(dialog.backup)}", undo))
             null
         }
     }
 
     fun dismiss() = mutableState.update { it.copy(dialog = null) }
 
-    fun undo(message: UndoMessage) {
-        viewModelScope.launch { message.undo() }
-    }
-
     private fun add(data: LogData, verb: String) = work("Nothing was added") {
         // Compared again, in case the entries changed while the question was open.
         val additions = missingEntries(current(), data)
         if (!additions.isEmpty) {
             val undo = repository.add(additions)
-            messageChannel.send(UndoMessage("$verb ${describe(additions)}", undo))
+            undoMessages.send(UndoMessage("$verb ${describe(additions)}", undo))
         }
         null
     }

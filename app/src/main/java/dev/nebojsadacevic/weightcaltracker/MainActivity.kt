@@ -31,7 +31,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShortcut(intent)
         setContent {
             WeightCalTrackerTheme {
-                AppRoot(logViewModel, editorViewModel, dataViewModel, statsViewModel, goalViewModel)
+                AppRoot(
+                    logViewModel, editorViewModel, dataViewModel, statsViewModel, goalViewModel,
+                    (application as WeightCalApplication).undoMessages,
+                )
             }
         }
     }
@@ -54,14 +57,13 @@ class MainActivity : ComponentActivity() {
         const val ACTION_ADD_CALORIES = "dev.nebojsadacevic.weightcaltracker.ADD_CALORIES"
 
         val factory = viewModelFactory {
-            initializer { LogViewModel(repository()) }
-            initializer { EditorViewModel(repository()) }
-            initializer { DataViewModel(repository()) }
-            initializer { GoalViewModel((this[APPLICATION_KEY] as WeightCalApplication).goals) }
-            initializer { StatsViewModel((this[APPLICATION_KEY] as WeightCalApplication).settings) }
+            initializer { with(app()) { LogViewModel(logStore, today) } }
+            initializer { with(app()) { EditorViewModel(repository, logStore, today, undoMessages) } }
+            initializer { with(app()) { DataViewModel(repository, undoMessages) } }
+            initializer { GoalViewModel(app().goals) }
+            initializer { StatsViewModel(app().settings) }
         }
 
-        fun CreationExtras.repository() =
-            (this[APPLICATION_KEY] as WeightCalApplication).repository
+        fun CreationExtras.app() = this[APPLICATION_KEY] as WeightCalApplication
     }
 }

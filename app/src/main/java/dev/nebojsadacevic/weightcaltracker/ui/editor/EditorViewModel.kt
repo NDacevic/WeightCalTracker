@@ -3,34 +3,40 @@ package dev.nebojsadacevic.weightcaltracker.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
-import dev.nebojsadacevic.weightcaltracker.data.Undo
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.domain.allWeighIns
+import dev.nebojsadacevic.weightcaltracker.domain.latestUpTo
+import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.domain.tenthsToGrams
-import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.unusualChangeFrom
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.LogStore
+import dev.nebojsadacevic.weightcaltracker.ui.Today
+import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
+import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
-/** A confirmation shown after a change, with the means to reverse it. */
-class UndoMessage(val text: String, val undo: Undo)
-
 class EditorViewModel(
     private val repository: LogRepository,
+    private val logStore: LogStore,
+    private val today: Today,
+    private val undoMessages: UndoMessages,
     private val now: () -> LocalDateTime = LocalDateTime::now,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<EditorState?>(null)
@@ -38,22 +44,26 @@ class EditorViewModel(
     /** Null when no editor is open. */
     val state: StateFlow<EditorState?> = mutableState.asStateFlow()
 
-    private val messageChannel = Channel<UndoMessage>(Channel.BUFFERED)
-    val messages: Flow<UndoMessage> = messageChannel.receiveAsFlow()
+    /**
+     * The logged days, kept in memory while the app runs, so that what a new entry is shown
+     * against is found at once when the date or time changes.
+     */
+    private val days: StateFlow<List<DaySummary>?> =
+        logStore.days.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private var loading: Job? = null
     private var writing: Job? = null
 
-    fun addWeight(date: LocalDate = now().toLocalDate()) {
-        load {
+    fun addWeight(date: LocalDate = today.date.value) {
+        load { days ->
             val time = now().toLocalTime().truncatedTo(ChronoUnit.MINUTES)
             EditorState.Weight(
                 original = null,
                 date = date,
+                today = today.date.value,
                 time = time,
                 weight = ExpressionInput(),
-                history = repository.allWeighIns(),
-            )
+            ).withPrevious(days)
         }
     }
 
@@ -62,6 +72,7 @@ class EditorViewModel(
         mutableState.value = EditorState.Weight(
             original = weighIn,
             date = weighIn.measuredAt.toLocalDate(),
+            today = today.date.value,
             time = weighIn.measuredAt.toLocalTime(),
             weight = ExpressionInput(
                 text = weighIn.expression ?: Formats.kg(weighIn.grams),
@@ -74,14 +85,14 @@ class EditorViewModel(
         )
     }
 
-    fun addCalories(date: LocalDate = now().toLocalDate()) {
-        load {
+    fun addCalories(date: LocalDate = today.date.value) {
+        load { days ->
             EditorState.Calories(
                 original = null,
                 date = date,
+                today = today.date.value,
                 input = ExpressionInput(),
-                history = repository.allCalorieEntries(),
-            )
+            ).withDayTotal(days)
         }
     }
 
@@ -91,6 +102,7 @@ class EditorViewModel(
         mutableState.value = EditorState.Calories(
             original = entry,
             date = entry.date,
+            today = today.date.value,
             input = ExpressionInput(
                 text = entry.expression,
                 selected = !Expression.isCalculation(entry.expression),
@@ -135,13 +147,13 @@ class EditorViewModel(
     }
 
     fun setTime(hour: Int, minute: Int) = updateWeight {
-        it.copy(time = it.time.withHour(hour).withMinute(minute))
+        it.copy(time = it.time.withHour(hour).withMinute(minute)).withPrevious(currentDays())
     }
 
     fun setDate(date: LocalDate) = mutableState.update {
         when (it) {
-            is EditorState.Weight -> it.copy(date = date)
-            is EditorState.Calories -> it.copy(date = date)
+            is EditorState.Weight -> it.copy(date = date).withPrevious(currentDays())
+            is EditorState.Calories -> it.copy(date = date).withDayTotal(currentDays())
             null -> null
         }
     }
@@ -181,17 +193,13 @@ class EditorViewModel(
         }
     }
 
-    fun undo(message: UndoMessage) {
-        viewModelScope.launch { message.undo() }
-    }
-
     private suspend fun saveWeight(editor: EditorState.Weight, confirmed: Boolean) {
         val tenths = (NumberField.WEIGHT.parse(editor.weight.text) as FieldValue.Valid).steps
         val grams = tenthsToGrams(tenths)
         val originalId = editor.original?.id ?: 0
         if (!confirmed && grams != editor.original?.grams) {
             val reference = unusualChangeFrom(
-                repository.allWeighIns(), grams, editor.measuredAt, originalId,
+                logStore.current().allWeighIns(), grams, editor.measuredAt, originalId,
             )
             if (reference != null) {
                 mutableState.value = editor.copy(confirmAgainst = reference)
@@ -228,12 +236,24 @@ class EditorViewModel(
 
     private suspend fun finish(message: UndoMessage) {
         mutableState.value = null
-        messageChannel.send(message)
+        undoMessages.send(message)
     }
 
-    private fun load(block: suspend () -> EditorState?) {
+    /** The days as last read. Only empty before the first read, which [load] waits for. */
+    private fun currentDays(): List<DaySummary> = days.value.orEmpty()
+
+    /** For a new weigh-in, finds the latest saved one up to its date and time. */
+    private fun EditorState.Weight.withPrevious(days: List<DaySummary>) =
+        if (original != null) this else copy(previous = latestUpTo(days.allWeighIns(), measuredAt))
+
+    /** For a new calorie entry, finds what is already logged on its day. */
+    private fun EditorState.Calories.withDayTotal(days: List<DaySummary>) =
+        if (original != null) this else copy(dayTotal = days.on(date)?.totalKcal)
+
+    /** Opens the editor once the logged days have been read. */
+    private fun load(block: (List<DaySummary>) -> EditorState) {
         loading?.cancel()
-        loading = viewModelScope.launch { block()?.let { mutableState.value = it } }
+        loading = viewModelScope.launch { mutableState.value = block(logStore.current()) }
     }
 
     /** Runs a database change, ignoring repeated taps while one is in progress. */

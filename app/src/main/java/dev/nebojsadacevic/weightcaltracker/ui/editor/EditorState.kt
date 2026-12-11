@@ -13,6 +13,9 @@ import java.time.LocalTime
 sealed interface EditorState {
     val date: LocalDate
 
+    /** The app's today, for naming dates and for the latest date that can be picked. */
+    val today: LocalDate
+
     /** The field the keypad types into. */
     val activeField: NumberField
 
@@ -28,6 +31,7 @@ sealed interface EditorState {
         /** The weigh-in being edited, or null for a new one. */
         val original: WeighIn?,
         override val date: LocalDate,
+        override val today: LocalDate,
         val time: LocalTime,
         val weight: ExpressionInput,
         /** Null until body fat is added. */
@@ -37,20 +41,20 @@ sealed interface EditorState {
         val note: String? = null,
         /** Set while asking to confirm a weight far from this earlier one. */
         val confirmAgainst: WeighIn? = null,
-        /** The saved weigh-ins, loaded for a new one to show what came before it. */
-        val history: List<WeighIn> = emptyList(),
+        /**
+         * For a new weigh-in, the latest saved one up to the chosen date and time, shown for
+         * reference. Kept up to date by the view model as the date and time change.
+         */
+        val previous: WeighIn? = null,
     ) : EditorState {
         val measuredAt: LocalDateTime get() = LocalDateTime.of(date, time)
-
-        /** The latest saved weigh-in up to the chosen date and time. */
-        val previous: WeighIn?
-            get() = history.filter { it.measuredAt <= measuredAt }.maxByOrNull { it.measuredAt }
 
         override val activeInput: ExpressionInput
             get() = if (activeField == NumberField.BODY_FAT) bodyFat ?: ExpressionInput() else weight
 
-        override val canSave: Boolean
-            get() = NumberField.WEIGHT.parse(weight.text) is FieldValue.Valid &&
+        // Worked out once for each change of the editor, rather than on every read.
+        override val canSave: Boolean =
+            NumberField.WEIGHT.parse(weight.text) is FieldValue.Valid &&
                 (bodyFat == null || NumberField.BODY_FAT.parse(bodyFat.text) !is FieldValue.Invalid)
 
         override val canDelete: Boolean get() = original != null
@@ -63,24 +67,22 @@ sealed interface EditorState {
         /** The entry being edited, or null for a new one. */
         val original: CalorieEntry?,
         override val date: LocalDate,
+        override val today: LocalDate,
         val input: ExpressionInput,
         /** Which meal it was. May be empty. */
         val note: String = "",
-        /** The saved entries, loaded for a new one to show the day's total. */
-        val history: List<CalorieEntry> = emptyList(),
+        /**
+         * For a new entry, what is already logged on the chosen day, or null if nothing is.
+         * Kept up to date by the view model as the date changes.
+         */
+        val dayTotal: Int? = null,
     ) : EditorState {
-        /** What is already logged on the chosen day, or null if nothing is. */
-        val dayTotal: Int?
-            get() = history.filter { it.date == date }
-                .takeIf { it.isNotEmpty() }
-                ?.sumOf { it.kcal }
-
         override val activeField: NumberField get() = NumberField.CALORIES
 
         override val activeInput: ExpressionInput get() = input
 
-        override val canSave: Boolean
-            get() = NumberField.CALORIES.parse(input.text) is FieldValue.Valid
+        // Worked out once for each change of the editor, rather than on every read.
+        override val canSave: Boolean = NumberField.CALORIES.parse(input.text) is FieldValue.Valid
 
         override val canDelete: Boolean get() = original != null
 
