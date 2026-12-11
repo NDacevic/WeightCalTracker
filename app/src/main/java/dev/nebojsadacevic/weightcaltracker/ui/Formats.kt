@@ -14,9 +14,13 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 /** How values are written on screen. */
 object Formats {
+    /** The minus sign, which is wider than a hyphen and lines up with the plus sign. */
+    private const val MINUS = '\u2212'
+
     private val locale = Locale.UK
     private val longDate = DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)
     private val weekday = DateTimeFormatter.ofPattern("EEE", locale)
@@ -49,7 +53,7 @@ object Formats {
         return when {
             text.trimStart('-').all { it == '0' || it == '.' } -> "0.0 kg"
             grams > 0 -> "+$text kg"
-            else -> "−${text.trimStart('-')} kg"
+            else -> "$MINUS${text.trimStart('-')} kg"
         }
     }
 
@@ -65,7 +69,7 @@ object Formats {
         return when {
             kg.signum() == 0 -> "0.00 kg/week"
             kg.signum() > 0 -> "+$kg kg/week"
-            else -> "\u2212${kg.abs()} kg/week"
+            else -> "$MINUS${kg.abs()} kg/week"
         }
     }
 
@@ -127,8 +131,9 @@ object Formats {
         is GoalProgress.Maintain -> {
             val off = progress.progress.offTargetGrams
             val target = kg(progress.goal.targetGrams)
-            "${kg(kotlin.math.abs(off))} kg" to when {
-                kg(kotlin.math.abs(off)) == "0.0" -> "from $target kg"
+            val distance = kg(abs(off))
+            "$distance kg" to when {
+                distance == "0.0" -> "from $target kg"
                 off > 0 -> "above $target kg"
                 else -> "below $target kg"
             }

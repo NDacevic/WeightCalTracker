@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,7 +30,10 @@ import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.buildGoal
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.today.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.Line
+import java.time.LocalDate
 
 /** The active goal with how it is going, a form to set or change it, and the earlier goals. */
 @Composable
@@ -69,17 +71,7 @@ fun GoalScreen(
 }
 
 @Composable
-private fun Card(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    ElevatedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            content()
-        }
-    }
-}
-
-@Composable
-private fun GoalForm(current: Goal?, today: java.time.LocalDate, onSave: (Goal) -> Unit, onCancel: (() -> Unit)?) {
+private fun GoalForm(current: Goal?, today: LocalDate, onSave: (Goal) -> Unit, onCancel: (() -> Unit)?) {
     var type by rememberSaveable { mutableStateOf(current?.type ?: GoalType.LOSE) }
     var target by rememberSaveable { mutableStateOf(current?.let { Formats.kg(it.targetGrams) } ?: "") }
     var amount by rememberSaveable { mutableStateOf(current?.let { amountOf(it) } ?: defaultAmount(GoalType.LOSE)) }
@@ -87,7 +79,7 @@ private fun GoalForm(current: Goal?, today: java.time.LocalDate, onSave: (Goal) 
     val result = buildGoal(type, target, amount, today)
     val invalid = result as? GoalFormResult.Invalid
 
-    Card(if (current == null) "Set a goal" else "Change goal", Modifier.testTag("goal form")) {
+    AppCard(if (current == null) "Set a goal" else "Change goal", Modifier.testTag("goal form"), spacing = 8.dp) {
         Text(
             if (current == null) "Choose what you are working towards." else "Saving starts a new goal today and keeps the old one in the history.",
             style = MaterialTheme.typography.bodyMedium,
@@ -155,7 +147,7 @@ private fun amountOf(goal: Goal) =
 
 @Composable
 private fun GoalCard(goal: Goal, progress: GoalProgress?, onChange: () -> Unit, onEnd: () -> Unit) {
-    Card("Goal", Modifier.testTag("goal progress")) {
+    AppCard("Goal", Modifier.testTag("goal progress"), spacing = 8.dp) {
         Text(Formats.goal(goal), style = MaterialTheme.typography.headlineSmall)
         Detail("Since ${Formats.date(goal.startDate)}")
         when (progress) {
@@ -208,16 +200,8 @@ private fun StatusHeadline(progress: GoalProgress) {
 }
 
 @Composable
-private fun Line(label: String, value: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
 private fun EarlierGoals(goals: List<Goal>) {
-    Card("Earlier goals", Modifier.testTag("earlier goals")) {
+    AppCard("Earlier goals", Modifier.testTag("earlier goals"), spacing = 8.dp) {
         goals.forEach { goal ->
             val end = goal.endDate?.let(Formats::shortDate) ?: ""
             Line(Formats.goal(goal), "${Formats.shortDate(goal.startDate)} – $end")

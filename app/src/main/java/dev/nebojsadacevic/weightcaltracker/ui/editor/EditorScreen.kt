@@ -160,10 +160,7 @@ private fun title(editor: EditorState): String = when (editor) {
         if (editor.original == null) "New calorie entry" else "Edit calorie entry"
 }
 
-private fun saveLabel(editor: EditorState): String = when (editor) {
-    is EditorState.Weight -> if (editor.original == null) "Add" else "Update"
-    is EditorState.Calories -> if (editor.original == null) "Add" else "Update"
-}
+private fun saveLabel(editor: EditorState): String = if (editor.isNew) "Add" else "Update"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -255,28 +252,19 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
 
     // Side by side, so that adding body fat pushes nothing behind the keypad.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExpressionField(
-            label = "Weight",
-            field = NumberField.WEIGHT,
-            input = editor.weight,
-            active = editor.activeField == NumberField.WEIGHT,
-            onSelect = { select(NumberField.WEIGHT) },
-            onCursor = {
-                focusManager.clearFocus()
-                viewModel.moveCursor(NumberField.WEIGHT, it)
-            },
-            modifier = Modifier.weight(1f),
-        )
-        editor.bodyFat?.let { bodyFat ->
+        listOfNotNull(
+            Triple(NumberField.WEIGHT, "Weight", editor.weight),
+            editor.bodyFat?.let { Triple(NumberField.BODY_FAT, "Body fat", it) },
+        ).forEach { (field, label, input) ->
             ExpressionField(
-                label = "Body fat",
-                field = NumberField.BODY_FAT,
-                input = bodyFat,
-                active = editor.activeField == NumberField.BODY_FAT,
-                onSelect = { select(NumberField.BODY_FAT) },
+                label = label,
+                field = field,
+                input = input,
+                active = editor.activeField == field,
+                onSelect = { select(field) },
                 onCursor = {
                     focusManager.clearFocus()
-                    viewModel.moveCursor(NumberField.BODY_FAT, it)
+                    viewModel.moveCursor(field, it)
                 },
                 modifier = Modifier.weight(1f),
             )

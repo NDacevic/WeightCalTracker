@@ -25,6 +25,9 @@ sealed interface EditorState {
 
     val canDelete: Boolean
 
+    /** True when adding an entry, false when editing a saved one. */
+    val isNew: Boolean
+
     fun withActiveInput(input: ExpressionInput): EditorState
 
     data class Weight(
@@ -57,7 +60,9 @@ sealed interface EditorState {
             NumberField.WEIGHT.parse(weight.text) is FieldValue.Valid &&
                 (bodyFat == null || NumberField.BODY_FAT.parse(bodyFat.text) !is FieldValue.Invalid)
 
-        override val canDelete: Boolean get() = original != null
+        override val isNew: Boolean get() = original == null
+
+        override val canDelete: Boolean get() = !isNew
 
         override fun withActiveInput(input: ExpressionInput): Weight =
             if (activeField == NumberField.BODY_FAT) copy(bodyFat = input) else copy(weight = input)
@@ -84,7 +89,9 @@ sealed interface EditorState {
         // Worked out once for each change of the editor, rather than on every read.
         override val canSave: Boolean = NumberField.CALORIES.parse(input.text) is FieldValue.Valid
 
-        override val canDelete: Boolean get() = original != null
+        override val isNew: Boolean get() = original == null
+
+        override val canDelete: Boolean get() = !isNew
 
         override fun withActiveInput(input: ExpressionInput): Calories = copy(input = input)
     }

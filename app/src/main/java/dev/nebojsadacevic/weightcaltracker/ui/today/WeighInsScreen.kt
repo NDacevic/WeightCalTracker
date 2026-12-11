@@ -8,6 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryList
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryRow
+import dev.nebojsadacevic.weightcaltracker.ui.components.NoEntries
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 
