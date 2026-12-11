@@ -95,6 +95,29 @@ class StatisticsTest {
     }
 
     @Test
+    fun moreWeeksStartThatManyMondaysBack() {
+        val thursday = LocalDate.parse("2026-12-10")
+        assertEquals(LocalDate.parse("2026-11-30"), recentStart(thursday, 1))
+        assertEquals(LocalDate.parse("2026-11-23"), recentStart(thursday, 2))
+        assertEquals(LocalDate.parse("2025-12-08"), recentStart(thursday, 52))
+    }
+
+    @Test
+    fun theAveragesReachBackAsManyWeeksAsAsked() {
+        val days = listOf(
+            kcalDay("2026-12-10", 2000),
+            kcalDay("2026-12-09", 3000),
+            kcalDay("2026-11-24", 1000), // two weeks back: only in the longer interval
+            kcalDay("2026-11-22", 9000), // the Sunday before that Monday: left out
+        )
+        assertEquals(CalorieAverage(3000, 1), recentAverage(days, today, 1))
+        assertEquals(CalorieAverage(2000, 2), recentAverage(days, today, 2))
+        assertEquals(CalorieAverage(2000, 3), recentAverageWithToday(days, today, 2))
+        // Three days at 2000 is 6000, and 4000 is already eaten.
+        assertEquals(2000, calorieNeed(days, today, 2000, 2).neededKcal)
+    }
+
+    @Test
     fun recentAverageWithTodayNeedsCaloriesToday() {
         assertNull(recentAverageWithToday(listOf(kcalDay("2026-12-09", 2000)), today))
     }

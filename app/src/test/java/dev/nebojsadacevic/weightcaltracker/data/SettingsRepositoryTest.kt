@@ -99,4 +99,16 @@ class SettingsRepositoryTest {
         repository.setCalorieTarget(99_999)
         assertEquals(20_000, repository.calorieTarget.first())
     }
+
+    @Test
+    fun calorieWeeksStartAtOneAndAreKeptInRange() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        assertEquals(1, repository.calorieWeeks.first())
+        repository.setCalorieWeeks(8)
+        assertEquals(8, repository.calorieWeeks.first())
+        repository.setCalorieWeeks(500)
+        assertEquals(52, repository.calorieWeeks.first())
+        repository.setCalorieWeeks(0)
+        assertEquals(1, repository.calorieWeeks.first())
+    }
 }

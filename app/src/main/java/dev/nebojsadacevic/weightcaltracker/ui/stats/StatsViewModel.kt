@@ -23,6 +23,14 @@ class StatsViewModel(private val repository: SettingsRepository) : ViewModel() {
         viewModelScope.launch { repository.setCalorieTarget(value) }
     }
 
+    /** The weeks before this one the calorie average starts; null until read. */
+    val calorieWeeks: StateFlow<Int?> = repository.calorieWeeks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setCalorieWeeks(value: Int) {
+        viewModelScope.launch { repository.setCalorieWeeks(value) }
+    }
+
     fun setSmoothing(value: Int) {
         viewModelScope.launch { repository.setSmoothing(value) }
     }

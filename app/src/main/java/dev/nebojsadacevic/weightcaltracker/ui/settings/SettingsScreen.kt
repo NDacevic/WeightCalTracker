@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,20 +21,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import java.io.IOException
@@ -51,9 +42,6 @@ private const val LISTED_REJECTIONS = 5
 fun SettingsScreen(
     state: DataState,
     viewModel: DataViewModel,
-    /** The daily calorie target; null when none is set. */
-    calorieTarget: Int?,
-    onCalorieTarget: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -75,8 +63,6 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        CalorieTargetField(calorieTarget, onCalorieTarget)
-        HorizontalDivider()
         // File types are reported differently by each file app, so any file can be picked.
         Action("Import from Libra", "Add your weight history from a Libra export", !state.busy) {
             libra.launch(arrayOf("*/*"))
@@ -109,33 +95,6 @@ fun SettingsScreen(
             confirmButton = { TextButton(onClick = viewModel::dismiss) { Text("OK") } },
         )
         null -> Unit
-    }
-}
-
-/** The calories to eat per day, typed in; empty means no target. */
-@Composable
-private fun CalorieTargetField(target: Int?, onChange: (Int?) -> Unit) {
-    var text by remember(target) { mutableStateOf(target?.toString() ?: "") }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { new ->
-                text = new.filter(Char::isDigit).take(CALORIE_TARGET_RANGE.last.toString().length)
-                // Empty, or too small to be a target, removes it.
-                onChange(text.toIntOrNull()?.takeIf { it in CALORIE_TARGET_RANGE })
-            },
-            label = { Text("Daily calorie target") },
-            suffix = { Text("kcal") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("calorie target field"),
-        )
-        Text(
-            "How many calories you intend to eat per day. Today then shows what to eat today " +
-                "for the recent average to reach it. Leave empty for none.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

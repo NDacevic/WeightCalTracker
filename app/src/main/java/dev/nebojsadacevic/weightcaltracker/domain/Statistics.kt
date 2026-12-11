@@ -27,30 +27,40 @@ fun calorieAverage(days: List<DaySummary>, today: LocalDate, window: Int = DEFAU
     return CalorieAverage(totals.average().roundToInt(), totals.size)
 }
 
-/**
- * The first day of the interval the Calories card averages over: the Monday of last
- * week. With today it spans 8 days on a Monday up to 14 on a Sunday.
- */
-fun recentStart(today: LocalDate): LocalDate =
-    today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1)
+/** How many weeks before this one the calorie average starts, unless set otherwise. */
+const val DEFAULT_CALORIE_WEEKS = 1
+
+/** The weeks before this one that the calorie average can reach back over. */
+val CALORIE_WEEKS_RANGE = 1..52
 
 /**
- * The average of the days with calories from [recentStart] up to yesterday, which is
- * 7 to 13 days. Days without an entry are skipped. Null if there are none.
+ * The first day of the interval the Calories card averages over: the Monday [weeks] weeks
+ * before this week's. With one week, today spans 8 days on a Monday up to 14 on a Sunday.
  */
-fun recentAverage(days: List<DaySummary>, today: LocalDate): CalorieAverage? {
-    val totals = recentTotals(days, today)
+fun recentStart(today: LocalDate, weeks: Int = DEFAULT_CALORIE_WEEKS): LocalDate =
+    today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(weeks.toLong())
+
+/**
+ * The average of the days with calories from [recentStart] up to yesterday. With one week
+ * that is 7 to 13 days. Days without an entry are skipped. Null if there are none.
+ */
+fun recentAverage(days: List<DaySummary>, today: LocalDate, weeks: Int = DEFAULT_CALORIE_WEEKS): CalorieAverage? {
+    val totals = recentTotals(days, today, weeks)
     if (totals.isEmpty()) return null
     return CalorieAverage(totals.average().roundToInt(), totals.size)
 }
 
 /**
- * The same interval with today added, which is 8 to 14 days, or null while today has no
- * calories. Today's total counts as it stands, so the number moves with every entry.
+ * The same interval with today added, or null while today has no calories. Today's total
+ * counts as it stands, so the number moves with every entry.
  */
-fun recentAverageWithToday(days: List<DaySummary>, today: LocalDate): CalorieAverage? {
+fun recentAverageWithToday(
+    days: List<DaySummary>,
+    today: LocalDate,
+    weeks: Int = DEFAULT_CALORIE_WEEKS,
+): CalorieAverage? {
     val todayKcal = days.firstOrNull { it.date == today }?.totalKcal ?: return null
-    val totals = listOf(todayKcal) + recentTotals(days, today)
+    val totals = listOf(todayKcal) + recentTotals(days, today, weeks)
     return CalorieAverage(totals.average().roundToInt(), totals.size)
 }
 
@@ -73,16 +83,21 @@ data class CalorieNeed(
     val leftKcal: Int get() = (neededKcal - eatenKcal).coerceAtLeast(0)
 }
 
-fun calorieNeed(days: List<DaySummary>, today: LocalDate, targetKcal: Int): CalorieNeed {
-    val earlier = recentTotals(days, today)
+fun calorieNeed(
+    days: List<DaySummary>,
+    today: LocalDate,
+    targetKcal: Int,
+    weeks: Int = DEFAULT_CALORIE_WEEKS,
+): CalorieNeed {
+    val earlier = recentTotals(days, today, weeks)
     val needed = targetKcal * (earlier.size + 1) - earlier.sum()
     val eaten = days.firstOrNull { it.date == today }?.totalKcal ?: 0
     return CalorieNeed(targetKcal, needed.coerceAtLeast(0), eaten, alreadyOver = needed < 0)
 }
 
 /** The totals of the days with calories from [recentStart] up to, not including, [today]. */
-private fun recentTotals(days: List<DaySummary>, today: LocalDate): List<Int> {
-    val start = recentStart(today)
+private fun recentTotals(days: List<DaySummary>, today: LocalDate, weeks: Int): List<Int> {
+    val start = recentStart(today, weeks)
     return days.filter { it.date >= start && it.date < today }.mapNotNull { it.totalKcal }
 }
 

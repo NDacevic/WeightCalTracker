@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,6 +28,11 @@ interface SettingsRepository {
 
     /** Sets the daily calorie target, or removes it with null. */
     suspend fun setCalorieTarget(value: Int?)
+
+    /** How many weeks before this one the calorie average starts. */
+    val calorieWeeks: Flow<Int>
+
+    suspend fun setCalorieWeeks(value: Int)
 }
 
 /** The range a daily calorie target can have. */
@@ -59,6 +66,12 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         }
     }
 
+    override val calorieWeeks: Flow<Int> = store.data.map { preferences ->
+        (preferences[CALORIE_WEEKS] ?: DEFAULT_CALORIE_WEEKS).coerceIn(CALORIE_WEEKS_RANGE)
+    }
+
+    override suspend fun setCalorieWeeks(value: Int) = write(CALORIE_WEEKS, value.coerceIn(CALORIE_WEEKS_RANGE))
+
     private suspend fun write(key: Preferences.Key<Int>, value: Int) {
         store.edit { it[key] = value }
     }
@@ -68,6 +81,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val PREDICTION = intPreferencesKey("prediction")
         val RECENT_WEIGHT = intPreferencesKey("recent_weight")
         val CALORIE_TARGET = intPreferencesKey("calorie_target")
+        val CALORIE_WEEKS = intPreferencesKey("calorie_weeks")
     }
 }
 

@@ -55,6 +55,8 @@ fun TodayScreen(
     onShowGoal: () -> Unit,
     /** The daily calorie target from Settings; null when none is set. */
     calorieTarget: Int? = null,
+    /** How many weeks before this one the calorie average starts; null while being read. */
+    calorieWeeks: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val days = state.days ?: return
@@ -64,10 +66,15 @@ fun TodayScreen(
     val trend = remember(days, state.today, settings) {
         settings?.let { trendChangeOver(weightValues(days, state.today), it, back = it.smoothing) }
     }
-    val average = remember(days, state.today) { recentAverage(days, state.today) }
-    val averageWithToday = remember(days, state.today) { recentAverageWithToday(days, state.today) }
-    val need = remember(days, state.today, calorieTarget) {
-        calorieTarget?.let { calorieNeed(days, state.today, it) }
+    val average = remember(days, state.today, calorieWeeks) {
+        calorieWeeks?.let { recentAverage(days, state.today, it) }
+    }
+    val averageWithToday = remember(days, state.today, calorieWeeks) {
+        calorieWeeks?.let { recentAverageWithToday(days, state.today, it) }
+    }
+    val need = remember(days, state.today, calorieTarget, calorieWeeks) {
+        if (calorieTarget == null || calorieWeeks == null) null
+        else calorieNeed(days, state.today, calorieTarget, calorieWeeks)
     }
     val progress = remember(days, state.today, settings, goals) {
         val goal = goals?.firstOrNull { it.active }

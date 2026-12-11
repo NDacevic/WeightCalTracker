@@ -17,6 +17,13 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
         target.value = value
     }
 
+    private val weeks = MutableStateFlow(1)
+    override val calorieWeeks: Flow<Int> = weeks
+
+    override suspend fun setCalorieWeeks(value: Int) {
+        weeks.value = value
+    }
+
     override suspend fun setSmoothing(value: Int) {
         current.value = current.value.copy(smoothing = value)
     }
