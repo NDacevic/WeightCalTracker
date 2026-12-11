@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.WeightCalTracker" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark only. The window has the app's background, so starting shows no white flash. -->
+    <style name="Theme.WeightCalTracker" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/abyss</item>
+    </style>
 </resources>

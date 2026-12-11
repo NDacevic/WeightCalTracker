@@ -428,7 +428,7 @@ class LoggingFlowTest {
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
 
         // Remembered when the screen is left and opened again
-        click(hasText("Today") and hasClickAction())
+        click(hasText("Home") and hasClickAction())
         click(hasText("Statistics") and hasClickAction())
         waitForText("Average of 3 weighed days")
     }
@@ -483,7 +483,7 @@ class LoggingFlowTest {
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
         waitForText("Average of 3 weighed days")
 
-        click(hasText("Today") and hasClickAction())
+        click(hasText("Home") and hasClickAction())
         waitForText("\u22120.3 kg (3 days)")
     }
 
@@ -501,7 +501,7 @@ class LoggingFlowTest {
         waitForText("Started at")
         waitForText("Reached as planned")
         screenshot("13-goal")
-        click(hasText("Today") and hasClickAction())
+        click(hasText("Home") and hasClickAction())
         waitFor(hasTestTag("goal card"))
         waitForText("Lose · ")
     }

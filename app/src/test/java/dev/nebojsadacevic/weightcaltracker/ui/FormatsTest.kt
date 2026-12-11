@@ -6,6 +6,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import org.junit.Assert.assertEquals
+import java.time.LocalDate
 import org.junit.Test
 
 class FormatsTest {
@@ -31,6 +32,22 @@ class FormatsTest {
         assertEquals("Avg 1850", Formats.averageKcal(earlier, null)?.en())
         assertEquals("Avg 1900 incl. today", Formats.averageKcal(null, withToday)?.en())
         assertEquals(null, Formats.averageKcal(null, null)?.en())
+    }
+
+    @Test
+    fun todayComparedWithTheAverage() {
+        val average = CalorieAverage(2375, 4)
+        assertEquals("1875 kcal below avg", Formats.kcalFromAverage(500, average).en())
+        assertEquals("125 kcal above avg", Formats.kcalFromAverage(2500, average).en())
+        assertEquals("At the avg", Formats.kcalFromAverage(2375, average).en())
+    }
+
+    @Test
+    fun weeksUntilAGoalAreRoundedUp() {
+        val today = LocalDate.parse("2026-12-11")
+        assertEquals("~16 wks", Formats.weeksUntil(today.plusDays(110), today).en())
+        assertEquals("~1 wk", Formats.weeksUntil(today.plusDays(3), today).en())
+        assertEquals("~1 wk", Formats.weeksUntil(today, today).en())
     }
 
     @Test

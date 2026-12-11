@@ -9,6 +9,8 @@
 
     <!-- Shared -->
     <string name="today">Today</string>
+    <!-- The tab that opens the Today screen. -->
+    <string name="home">Home</string>
     <string name="yesterday">Yesterday</string>
     <string name="kg_value">%1$s kg</string>
     <string name="kcal_value">%1$d kcal</string>
@@ -88,6 +90,16 @@
     <string name="need_eat">Eat %1$d</string>
     <string name="need_reached">%1$d reached</string>
     <string name="need_eat_left">Eat %1$d · %2$d left</string>
+    <string name="percent_of_kcal">%1$d%% of %2$d</string>
+    <string name="percent_of_average">%1$d%% of avg</string>
+    <string name="kcal_below_average">%1$d kcal below avg</string>
+    <string name="kcal_above_average">%1$d kcal above avg</string>
+    <string name="kcal_at_average">At the avg</string>
+    <string name="latest_weigh_in">Latest at %1$s</string>
+    <plurals name="weeks_estimate">
+        <item quantity="one">~%d wk</item>
+        <item quantity="other">~%d wks</item>
+    </plurals>
 
     <!-- Goals -->
     <string name="goal_lose_to">Lose to %1$s kg</string>

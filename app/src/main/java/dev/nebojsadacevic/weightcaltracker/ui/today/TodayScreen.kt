@@ -1,28 +1,47 @@
 package dev.nebojsadacevic.weightcaltracker.ui.today
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
-import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
-import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -30,10 +49,22 @@ import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.UiText
+import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
+import dev.nebojsadacevic.weightcaltracker.ui.components.OceanCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.Pill
+import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.theme.Headline
+import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
+import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import java.time.LocalDate
 
+/**
+ * Today (the Home tab): calories on a cobalt card at the top, weight and the goal below.
+ * The date sits in the top bar. Every card is tapped as a whole.
+ */
 @Composable
 fun TodayScreen(
     state: TodayUiState,
@@ -48,75 +79,12 @@ fun TodayScreen(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(Formats.date(state.today), style = MaterialTheme.typography.headlineSmall)
-        WeightCard(state.day, state.lastWeighed, state.trend, state.today, onAddWeight, onShowWeighIns)
         CaloriesCard(state.day, state.calories, onAddCalories, onShowCalories)
-        state.goal?.let { GoalCard(it, onShowGoal) }
-    }
-}
-
-@Composable
-private fun WeightCard(
-    day: DaySummary?,
-    lastWeighed: DaySummary?,
-    trend: TrendChange?,
-    today: LocalDate,
-    onAdd: () -> Unit,
-    onShowWeighIns: () -> Unit,
-) {
-    val weighIns = day?.weighIns.orEmpty()
-    val average = day?.averageGrams
-    AppCard(
-        title = stringResource(R.string.weight),
-        // The first weigh-in of the day is added at once; after that the card opens the list.
-        onClick = if (average != null) onShowWeighIns else onAdd,
-        onClickLabel = stringResource(if (average != null) R.string.show_weigh_ins else R.string.add_weigh_in),
-        modifier = Modifier.testTag("weight card"),
-        summary = trend?.let { { TrendSummary(it) } },
-    ) {
-        if (average != null) {
-            BigValue(Formats.kgText(average).resolve())
-            EntryCount(uiPlural(R.plurals.weigh_ins, weighIns.size))
-        } else {
-            NotLogged()
-            val previous = lastWeighed?.averageGrams
-            if (previous != null) {
-                Detail(Formats.lastWeight(previous, lastWeighed.date, today))
-            }
-            TapToLog()
-        }
-    }
-}
-
-/** Which way the trend weight is heading, and by how much. Sits on the card's title line. */
-@Composable
-private fun TrendSummary(trend: TrendChange) {
-    Row(
-        Modifier.semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TrendArrow(trend)
-        Detail(Formats.trend(trend))
-    }
-}
-
-/** How many entries make up the day's value. The chevron shows that the card opens them. */
-@Composable
-private fun EntryCount(count: UiText) {
-    Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            count.resolve(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Icon(
-            painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        WeightCard(state, onAddWeight, onShowWeighIns)
+        state.goal?.let { GoalCard(it, state.today, onShowGoal) }
     }
 }
 
@@ -128,78 +96,308 @@ private fun CaloriesCard(
     onShowDay: () -> Unit,
 ) {
     val total = day?.totalKcal
-    val need = calories.need
-    AppCard(
-        title = stringResource(R.string.calories),
+    val progress = calorieProgress(total ?: 0, calories)
+    OceanCard(
+        color = Ocean.Cobalt,
+        border = null,
         // The first entry of the day is added at once; after that the card opens the list.
         onClick = if (total != null) onShowDay else onAdd,
         onClickLabel = stringResource(if (total != null) R.string.show_entries else R.string.add_entry),
         modifier = Modifier.testTag("calories card"),
-        summary = Formats.averageKcal(calories.average, calories.withToday)?.let { { Detail(it) } },
     ) {
-        if (total != null) BigValue(stringResource(R.string.kcal_value, total)) else NotLogged()
-        // What to eat is on the same line as the entry count, or as "Tap to log".
+        CardHeader(R.drawable.ic_fire, stringResource(R.string.calories), Ocean.SkySoft) {
+            Formats.averageKcal(calories.average, calories.withToday)?.let {
+                Text(it.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
+            }
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (total != null) EntryCount(uiPlural(R.plurals.entries, day?.calories.orEmpty().size)) else TapToLog()
-            need?.let { Detail(Formats.calorieNeed(it), Modifier.testTag("calorie need")) }
+            if (total != null) {
+                HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
+            } else {
+                NotLogged(Ocean.SkySoft)
+            }
+            progress?.let {
+                Text(it.label.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
+            }
+        }
+        progress?.let { ProgressBar(it.fraction) }
+        Footer(Ocean.CobaltSoft) {
+            Pill(
+                text = if (total != null) {
+                    uiPlural(R.plurals.entries, day.calories.size).resolve()
+                } else {
+                    stringResource(R.string.tap_to_log)
+                },
+                container = Ocean.Ice,
+                content = Ocean.Cobalt,
+                chevron = true,
+            )
+            // What to eat today when a target is set; otherwise how today compares with the average.
+            val need = calories.need
+            val average = calories.average
+            when {
+                need != null -> FooterText(Formats.calorieNeed(need), Ocean.SkySoft, Modifier.testTag("calorie need"))
+                total != null && average != null -> FooterText(Formats.kcalFromAverage(total, average), Ocean.SkySoft)
+            }
         }
     }
 }
 
 @Composable
-private fun TapToLog() {
-    Text(
-        stringResource(R.string.tap_to_log),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp),
-    )
+private fun WeightCard(state: TodayUiState, onAdd: () -> Unit, onShowWeighIns: () -> Unit) {
+    val weighIns = state.day?.weighIns.orEmpty()
+    val average = state.day?.averageGrams
+    OceanCard(
+        // The first weigh-in of the day is added at once; after that the card opens the list.
+        onClick = if (average != null) onShowWeighIns else onAdd,
+        onClickLabel = stringResource(if (average != null) R.string.show_weigh_ins else R.string.add_weigh_in),
+        modifier = Modifier.testTag("weight card"),
+    ) {
+        CardHeader(R.drawable.ic_monitor_weight, stringResource(R.string.weight), Ocean.Sky) {
+            state.trend?.let { TrendPill(it) }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            if (average != null) HeroValue(Formats.kgText(average).resolve(), Ocean.Mist) else NotLogged(Ocean.Mist)
+            Sparkline(state.recentWeights)
+        }
+        Footer(Ocean.Border) {
+            Pill(
+                text = if (average != null) {
+                    uiPlural(R.plurals.weigh_ins, weighIns.size).resolve()
+                } else {
+                    stringResource(R.string.tap_to_log)
+                },
+                container = Ocean.Elevated,
+                content = Ocean.Sky,
+                border = Hairline,
+                chevron = true,
+            )
+            val latest = weighIns.maxByOrNull { it.measuredAt }
+            val previous = state.lastWeighed?.averageGrams
+            when {
+                latest != null -> FooterText(uiText(R.string.latest_weigh_in, Formats.time(latest.measuredAt)), Ocean.Mist)
+                previous != null -> FooterText(Formats.lastWeight(previous, state.lastWeighed.date, state.today), Ocean.Mist)
+            }
+        }
+    }
 }
 
+/** Which way the trend weight is heading, and by how much, in a tinted pill. */
 @Composable
-private fun BigValue(text: String) {
-    Text(text, style = MaterialTheme.typography.displayMedium)
-}
-
-@Composable
-private fun NotLogged() {
-    Text(
-        stringResource(R.string.not_logged_today),
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(vertical = 8.dp),
+private fun TrendPill(trend: TrendChange) {
+    Pill(
+        text = Formats.trend(trend).resolve(),
+        container = Ocean.CyanSoft,
+        content = Ocean.Sky,
+        horizontalPadding = 12.dp,
+        verticalPadding = 4.dp,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        leading = { TrendArrow(trend, tint = Ocean.Sky, size = 16.dp) },
     )
 }
 
 /** The active goal: how far to go, when it is reached, and how it is going. Opens the Goal screen. */
 @Composable
-private fun GoalCard(progress: GoalProgress, onShow: () -> Unit) {
+private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Unit) {
     val (distance, target) = Formats.goalDistance(progress)
-    AppCard(
-        title = stringResource(R.string.goal),
+    OceanCard(
+        color = Ocean.Elevated,
         onClick = onShow,
         onClickLabel = stringResource(R.string.show_goal),
         modifier = Modifier.testTag("goal card"),
-        summary = { Detail(Formats.goalSummary(progress)) },
     ) {
-        // The target sits on the figure's baseline, smaller and in the quieter colour.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                distance.resolve(),
-                style = MaterialTheme.typography.displayMedium,
-                modifier = Modifier.alignByBaseline(),
-            )
-            Text(
-                target.resolve(),
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline(),
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardTitle(R.drawable.ic_flag, stringResource(R.string.goal), Ocean.Sky)
+                // The target sits on the figure's baseline, smaller and in the quieter colour.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        distance.resolve(),
+                        style = OceanType.MetricMedium,
+                        color = Ocean.Ice,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Text(
+                        target.resolve(),
+                        style = OceanType.LabelMedium,
+                        color = Ocean.Mist,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+            PaceBadge(progress, today)
+        }
+        Footer(Ocean.Border) {
+            FooterText(Formats.goalSummary(progress), Ocean.Mist, end = false)
+            FooterText(Formats.goalStatusText(progress), Ocean.Mist)
+        }
+    }
+}
+
+/** About how long until the goal is reached, and the weekly rate. Left out when neither is known. */
+@Composable
+private fun PaceBadge(progress: GoalProgress, today: LocalDate) {
+    val date = (progress as? GoalProgress.Directional)?.progress
+        ?.takeUnless { it.reached }?.dateAtCurrentRate
+    val rate = Formats.displayedRate(progress)
+    if (date == null && rate == null) return
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Ocean.CyanSoft)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        date?.let { Text(Formats.weeksUntil(it, today).resolve(), style = OceanType.LabelMedium.copy(fontFamily = Headline), color = Ocean.Sky) }
+        rate?.let { Text(Formats.weeklyRate(it).resolve(), style = OceanType.LabelSmall, color = Ocean.Mist) }
+    }
+}
+
+/** A card's icon and name on the left, with [end] on the right. */
+@Composable
+private fun CardHeader(@DrawableRes icon: Int, title: String, color: Color, end: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    ) {
+        Box(Modifier.weight(1f)) { CardTitle(icon, title, color) }
+        end()
+    }
+}
+
+@Composable
+private fun CardTitle(@DrawableRes icon: Int, title: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = color)
+        Text(title, style = OceanType.LabelMedium, color = color)
+    }
+}
+
+/** A big figure with its unit after it, smaller and quieter: "500 kcal", "98.0 kg". */
+@Composable
+private fun HeroValue(text: String, unitColor: Color) {
+    // One text, so that the figure and its unit are read, and found, together.
+    val split = text.lastIndexOf(' ')
+    val styled = buildAnnotatedString {
+        if (split < 0) {
+            append(text)
+        } else {
+            append(text.substring(0, split))
+            withStyle(OceanType.TitleLarge.toSpanStyle().merge(SpanStyle(color = unitColor))) {
+                append(text.substring(split))
+            }
+        }
+    }
+    Text(styled, style = OceanType.DisplayHero, color = Ocean.Ice)
+}
+
+@Composable
+private fun NotLogged(color: Color) {
+    Text(
+        stringResource(R.string.not_logged_today),
+        style = OceanType.TitleLarge,
+        color = color,
+        modifier = Modifier.padding(vertical = 6.dp),
+    )
+}
+
+/** Today's calories against what they are measured against: ice on a lighter cobalt track. */
+@Composable
+private fun ProgressBar(fraction: Float) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .clip(CircleShape)
+            .background(Ocean.CobaltSoft),
+    ) {
+        if (fraction > 0f) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(Ocean.Ice),
             )
         }
-        Detail(Formats.goalStatus(progress), Modifier.padding(top = 8.dp))
+    }
+}
+
+/** The bottom of a card, under a divider: a pill or detail on the left, a detail on the right. */
+@Composable
+private fun Footer(dividerColor: Color, content: @Composable RowScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            content = content,
+        )
+    }
+}
+
+/** A detail in a footer. The one on the right keeps a gap to the left part and lines up at the end. */
+@Composable
+private fun FooterText(text: UiText, color: Color, modifier: Modifier = Modifier, end: Boolean = true) {
+    Text(
+        text.resolve(),
+        style = OceanType.LabelSmall,
+        color = color,
+        textAlign = if (end) TextAlign.End else TextAlign.Start,
+        modifier = if (end) modifier.padding(start = 12.dp) else modifier,
+    )
+}
+
+/**
+ * The last weighed days as a line with a soft fill under it, ending in a dot. Decorative:
+ * the trend pill says the same in words. Needs at least two days.
+ */
+@Composable
+private fun Sparkline(grams: List<Int>) {
+    if (grams.size < 2) return
+    Canvas(Modifier.size(112.dp, 40.dp).clearAndSetSemantics {}) {
+        val inset = 4.dp.toPx()
+        val low = grams.min()
+        val span = (grams.max() - low).toFloat()
+        val width = size.width - 2 * inset
+        val height = size.height - 2 * inset
+        val points = grams.mapIndexed { i, value ->
+            val y = if (span == 0f) 0.5f else 1f - (value - low) / span
+            Offset(inset + width * i / (grams.size - 1), inset + height * y)
+        }
+        val line = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+        val area = Path().apply {
+            addPath(line)
+            lineTo(points.last().x, size.height)
+            lineTo(points.first().x, size.height)
+            close()
+        }
+        drawPath(
+            area,
+            Brush.verticalGradient(listOf(Ocean.Sky.copy(alpha = 0.28f), Ocean.Sky.copy(alpha = 0f))),
+        )
+        drawPath(
+            line,
+            Ocean.Sky,
+            style = Stroke(width = 2.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        drawCircle(Ocean.Sky, radius = 3.5.dp.toPx(), center = points.last())
     }
 }

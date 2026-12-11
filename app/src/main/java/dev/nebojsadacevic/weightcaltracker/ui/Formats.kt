@@ -16,6 +16,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 
@@ -122,6 +123,22 @@ object Formats {
         need.eatenKcal == 0 -> uiText(R.string.need_eat, need.neededKcal)
         need.leftKcal == 0 -> uiText(R.string.need_reached, need.neededKcal)
         else -> uiText(R.string.need_eat_left, need.neededKcal, need.leftKcal)
+    }
+
+    /** How today's calories compare with the average of the days before, such as "1875 kcal below avg". */
+    fun kcalFromAverage(eaten: Int, average: CalorieAverage): UiText {
+        val difference = eaten - average.kcal
+        return when {
+            difference < 0 -> uiText(R.string.kcal_below_average, -difference)
+            difference > 0 -> uiText(R.string.kcal_above_average, difference)
+            else -> uiText(R.string.kcal_at_average)
+        }
+    }
+
+    /** About how many weeks until [date], such as "~16 wks"; at least one. */
+    fun weeksUntil(date: LocalDate, today: LocalDate): UiText {
+        val days = ChronoUnit.DAYS.between(today, date).coerceAtLeast(1)
+        return uiPlural(R.plurals.weeks_estimate, ((days + 6) / 7).toInt())
     }
 
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */

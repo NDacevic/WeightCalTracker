@@ -8,18 +8,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,6 +39,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.savedstate.read
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.ui.components.AppTopBar
+import dev.nebojsadacevic.weightcaltracker.ui.components.DatePill
+import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavBar
+import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavItem
+import dev.nebojsadacevic.weightcaltracker.ui.components.ScreenTitle
+import dev.nebojsadacevic.weightcaltracker.ui.components.SquareIconButton
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
@@ -65,11 +67,15 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
-    TODAY("today", R.string.today, R.drawable.ic_today),
-    HISTORY("history", R.string.history, R.drawable.ic_history),
-    STATISTICS("statistics", R.string.statistics, R.drawable.ic_statistics),
-    GOAL("goal", R.string.goal, R.drawable.ic_goal),
+    TODAY("today", R.string.home, R.drawable.ic_home),
+    HISTORY("history", R.string.history, R.drawable.ic_list),
+    STATISTICS("statistics", R.string.statistics, R.drawable.ic_bar_chart),
+    GOAL("goal", R.string.goal, R.drawable.ic_flag),
 }
+
+/** The tab's icon when it is selected: Home fills in, the others stay as they are. */
+private val Destination.selectedIcon: Int
+    get() = if (this == Destination.TODAY) R.drawable.ic_home_filled else icon
 
 /** Today's list of weigh-ins, reached from Today. */
 private const val WEIGH_INS_ROUTE = "weighins"
@@ -141,7 +147,6 @@ fun AppRoot(
  * The navigation and the screens. Each screen gets its own view model and watches only
  * its own state, so a change on one screen does not redraw the others.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreens(
     editorViewModel: EditorViewModel,
@@ -172,45 +177,56 @@ private fun MainScreens(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(detailTitle ?: stringResource(current.title)) },
-                navigationIcon = {
-                    if (route != null && detailTitle != null) {
-                        // Naming the screen makes a second tap harmless.
-                        IconButton(onClick = { navigation.popBackStack(route, inclusive = true) }) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+            val back: (() -> Unit)? = if (route != null && detailTitle != null) {
+                // Naming the screen makes a second tap harmless.
+                { navigation.popBackStack(route, inclusive = true) }
+            } else {
+                null
+            }
+            AppTopBar(
+                leading = {
+                    when {
+                        back != null -> {
+                            SquareIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), back)
+                            ScreenTitle(detailTitle.orEmpty())
                         }
+                        // Today has no title, only the date.
+                        current == Destination.TODAY -> DatePill(Formats.date(todayDate))
+                        else -> ScreenTitle(stringResource(current.title))
                     }
                 },
                 actions = {
                     if (detailTitle == null && current == Destination.HISTORY && hasEntries) {
-                        IconButton(onClick = { pickingMonth = true }) {
-                            Icon(painterResource(R.drawable.ic_calendar), stringResource(R.string.jump_to_month))
+                        SquareIconButton(R.drawable.ic_calendar, stringResource(R.string.jump_to_month)) {
+                            pickingMonth = true
                         }
                     }
                     if (detailTitle == null) {
-                        IconButton(
-                            onClick = {
-                                navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
-                            },
-                        ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
+                        SquareIconButton(R.drawable.ic_settings, stringResource(R.string.settings)) {
+                            navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+                        }
                     }
                 },
             )
         },
         bottomBar = {
-            if (detailTitle == null) NavigationBar {
+            if (detailTitle == null) FloatingNavBar {
                 Destination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = destination == current,
+                    val selected = destination == current
+                    FloatingNavItem(
+                        label = stringResource(destination.title),
+                        icon = if (selected) destination.selectedIcon else destination.icon,
+                        selected = selected,
                         onClick = { navigateToTab(navigation, destination) },
-                        icon = { Icon(painterResource(destination.icon), null) },
-                        label = { Text(stringResource(destination.title)) },
                     )
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(data, Modifier.widthIn(max = 350.dp), shape = CircleShape)
+            }
+        },
     ) { padding ->
         NavHost(
             navController = navigation,

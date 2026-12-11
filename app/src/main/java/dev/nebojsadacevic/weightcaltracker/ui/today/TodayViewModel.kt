@@ -37,7 +37,12 @@ data class TodayUiState(
     val calories: CalorieSummary,
     /** How the active goal is going; null without an active goal or a weigh-in. */
     val goal: GoalProgress?,
+    /** The last weighed days' weights in grams, oldest first, for the sparkline. */
+    val recentWeights: List<Int> = emptyList(),
 )
+
+/** How many weighed days the sparkline on the Weight card covers. */
+const val SPARKLINE_DAYS = 7
 
 class TodayViewModel(
     logStore: LogStore,
@@ -61,6 +66,7 @@ class TodayViewModel(
             trend = trendChangeOver(weightValues(days, date), stats, back = stats.smoothing),
             calories = calorieSummary(days, date, weeks, target),
             goal = allGoals.firstOrNull { it.active }?.let { goalProgress(it, days, date, stats) },
+            recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
