@@ -9,6 +9,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.describe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +34,7 @@ class DataViewModelTest {
     private val goals = FakeGoalRepository()
     private val repository = FakeRepository(goals)
     private val dispatcher = UnconfinedTestDispatcher()
+    private val undoMessages = UndoMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: DataViewModel
 
     private val libra = ("#Version: 6\n#Units: kg\n" +
@@ -42,7 +44,7 @@ class DataViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = DataViewModel(repository, { ZoneOffset.UTC }, dispatcher)
+        viewModel = DataViewModel(repository, undoMessages, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
@@ -65,7 +67,7 @@ class DataViewModelTest {
         viewModel.mergeLibra()
 
         assertEquals(listOf(96_000, 95_500), weights())
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertTrue(weights().isEmpty())
     }
 
@@ -93,7 +95,7 @@ class DataViewModelTest {
 
         assertEquals(listOf(96_000, 95_500), weights())
         assertEquals(calories, repository.calorieEntries.value)
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertEquals(listOf(95_000), weights())
     }
 
@@ -118,7 +120,7 @@ class DataViewModelTest {
         viewModel.replace()
 
         assertEquals(listOf(94_000), weights())
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertEquals(listOf(95_000), weights())
     }
 
@@ -173,7 +175,7 @@ class DataViewModelTest {
     fun replacingRestoresGoalsAndUndoBringsTheOldOnesBack() = runTest {
         goals.setGoal(Goal(type = GoalType.GAIN, startDate = java.time.LocalDate.parse("2026-10-01"), targetGrams = 99_000, weeklyRateGrams = 300), java.time.LocalDate.parse("2026-10-01"))
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { viewModel.messages.first() }
+        val message = async { undoMessages.messages.first() }
         viewModel.replace()
         assertEquals(listOf(80_000), goals.allGoals().map { it.targetGrams })
         message.await().undo()
@@ -207,7 +209,7 @@ class DataViewModelTest {
         givenWeight(94_000)
         val before = repository.snapshot()
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { viewModel.messages.first() }
+        val message = async { undoMessages.messages.first() }
 
         viewModel.merge()
         assertEquals(1, goals.allGoals().size)
@@ -222,7 +224,7 @@ class DataViewModelTest {
         goals.setGoal(Goal(type = GoalType.MAINTAIN, startDate = LocalDate.parse("2026-10-01"), targetGrams = 90_000), LocalDate.parse("2026-10-01"))
         val before = repository.snapshot()
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { viewModel.messages.first() }
+        val message = async { undoMessages.messages.first() }
 
         viewModel.replace()
         message.await().undo()

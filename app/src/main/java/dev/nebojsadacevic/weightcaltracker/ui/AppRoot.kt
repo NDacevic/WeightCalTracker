@@ -53,7 +53,6 @@ import dev.nebojsadacevic.weightcaltracker.ui.today.CalorieDayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayScreen
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInsScreen
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.merge
 import java.time.LocalDate
 
 private enum class Destination(val route: String, val title: String, val icon: Int) {
@@ -87,6 +86,7 @@ fun AppRoot(
     dataViewModel: DataViewModel,
     statsViewModel: StatsViewModel,
     goalViewModel: GoalViewModel,
+    undoMessages: UndoMessages,
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -96,15 +96,15 @@ fun AppRoot(
         onPauseOrDispose {}
     }
 
-    LaunchedEffect(editorViewModel, dataViewModel) {
+    LaunchedEffect(undoMessages) {
         // A newer change replaces the message of the one before it.
-        merge(editorViewModel.messages, dataViewModel.messages).collectLatest { message ->
+        undoMessages.messages.collectLatest { message ->
             val result = snackbar.showSnackbar(
                 message = message.text,
                 actionLabel = "Undo",
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) editorViewModel.undo(message)
+            if (result == SnackbarResult.ActionPerformed) undoMessages.undo(message)
         }
     }
 

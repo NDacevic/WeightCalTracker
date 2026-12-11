@@ -4,6 +4,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -28,12 +29,15 @@ class EditorViewModelTest {
     private val today = now.toLocalDate()
     private val yesterday = today.minusDays(1)
     private val repository = FakeRepository()
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val undoMessages = UndoMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: EditorViewModel
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = EditorViewModel(repository) { now }
+        Dispatchers.setMain(dispatcher)
+        val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
+        viewModel = EditorViewModel(repository, store, Today { today }, undoMessages) { now }
     }
 
     @After
@@ -97,7 +101,7 @@ class EditorViewModelTest {
         assertNull(saved.expression)
         assertNull(viewModel.state.value)
 
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertTrue(repository.weighIns.value.isEmpty())
     }
 
@@ -139,16 +143,17 @@ class EditorViewModelTest {
         type("95.6")
         viewModel.save()
         assertEquals(95_600, repository.weighIns.value.single().grams)
-        viewModel.messages.first()
+        undoMessages.messages.first()
 
         viewModel.editWeight(repository.weighIns.value.single())
         viewModel.delete()
         assertTrue(repository.weighIns.value.isEmpty())
 
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertEquals(95_600, repository.weighIns.value.single().grams)
     }
 
+    @Test
     fun newCalorieEntryStartsEmptyAndShowsTheDaysTotal() = runTest {
         givenCalories("450+620", 1070)
         givenCalories("999", 999, yesterday)
@@ -173,7 +178,7 @@ class EditorViewModelTest {
         assertEquals(listOf(1070, 350), saved.map { it.kcal })
         assertEquals("Pasta", saved.last().note)
 
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertEquals(listOf(1070), repository.calorieEntries.value.map { it.kcal })
     }
 
@@ -212,7 +217,7 @@ class EditorViewModelTest {
 
         assertEquals(listOf(300), repository.calorieEntries.value.map { it.kcal })
 
-        viewModel.undo(viewModel.messages.first())
+        undoMessages.undo(undoMessages.messages.first())
         assertEquals(2, repository.calorieEntries.value.size)
     }
 
@@ -242,5 +247,35 @@ class EditorViewModelTest {
             listOf(yesterday, yesterday),
             repository.calorieEntries.value.map { it.date },
         )
+    }
+
+    @Test
+    fun theLastWeightFollowsTheChosenTime() = runTest {
+        givenWeight(96_000, "2026-11-30T06:00")
+        givenWeight(95_300, "2026-11-30T07:00")
+        viewModel.addWeight()
+        assertEquals(95_300, weightEditor.previous?.grams)
+
+        viewModel.setTime(6, 30)
+
+        assertEquals(96_000, weightEditor.previous?.grams)
+    }
+
+    @Test
+    fun theEditorKnowsTheAppsToday() = runTest {
+        viewModel.addCalories(yesterday)
+
+        assertEquals(today, calorieEditor.today)
+        assertEquals(yesterday, calorieEditor.date)
+    }
+
+    @Test
+    fun anEditedEntryIsNotShownAgainstAnother() = runTest {
+        givenWeight(96_000, "2026-11-29T06:00")
+        givenWeight(95_300)
+
+        viewModel.editWeight(repository.weighIns.value.last())
+
+        assertNull(weightEditor.previous)
     }
 }

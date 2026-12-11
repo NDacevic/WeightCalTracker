@@ -170,7 +170,7 @@ private fun saveLabel(editor: EditorState): String = when (editor) {
 private fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
-    val today = LocalDate.now()
+    val today = editor.today
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(
@@ -288,7 +288,7 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
         "Changing the saved ${Formats.kg(original.grams)} kg"
     } else {
         editor.previous?.let {
-            Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), LocalDate.now())
+            Formats.lastWeight(it.grams, it.measuredAt.toLocalDate(), editor.today)
         }
     }
     reference?.let { ReferenceLine(it) }

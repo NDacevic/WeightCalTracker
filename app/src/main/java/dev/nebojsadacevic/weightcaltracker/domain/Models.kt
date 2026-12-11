@@ -64,12 +64,18 @@ fun summariseDays(weighIns: List<WeighIn>, calories: List<CalorieEntry>): List<D
         }
 }
 
+/** Every weigh-in of [this] days. */
+fun List<DaySummary>.allWeighIns(): List<WeighIn> = flatMap { it.weighIns }
+
+/** The latest weigh-in at or before [at], leaving out the one with [excludeId]; null if there is none. */
+fun latestUpTo(weighIns: List<WeighIn>, at: LocalDateTime, excludeId: Long = 0): WeighIn? =
+    weighIns.filter { (excludeId == 0L || it.id != excludeId) && it.measuredAt <= at }
+        .maxByOrNull { it.measuredAt }
+
 /** The weigh-in just before [at], or the first one after it if there is none before. */
-fun nearestWeighIn(weighIns: List<WeighIn>, at: LocalDateTime, excludeId: Long = 0): WeighIn? {
-    val others = weighIns.filter { excludeId == 0L || it.id != excludeId }
-    return others.filter { it.measuredAt <= at }.maxByOrNull { it.measuredAt }
-        ?: others.minByOrNull { it.measuredAt }
-}
+fun nearestWeighIn(weighIns: List<WeighIn>, at: LocalDateTime, excludeId: Long = 0): WeighIn? =
+    latestUpTo(weighIns, at, excludeId)
+        ?: weighIns.filter { excludeId == 0L || it.id != excludeId }.minByOrNull { it.measuredAt }
 
 /** A difference larger than this from the neighbouring weigh-in is probably a typo. */
 const val UNUSUAL_CHANGE_GRAMS = 3_000
