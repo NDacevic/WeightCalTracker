@@ -10,8 +10,10 @@ data class LogData(
 ) {
     val isEmpty: Boolean get() = weighIns.isEmpty() && calorieEntries.isEmpty() && goals.isEmpty()
 
-    private val dates: List<LocalDate>
-        get() = weighIns.map { it.measuredAt.toLocalDate() } + calorieEntries.map { it.date }
+    // Built once, on first use, rather than once for each of the two dates below.
+    private val dates: List<LocalDate> by lazy {
+        weighIns.map { it.measuredAt.toLocalDate() } + calorieEntries.map { it.date }
+    }
 
     val firstDate: LocalDate? get() = dates.minOrNull()
 

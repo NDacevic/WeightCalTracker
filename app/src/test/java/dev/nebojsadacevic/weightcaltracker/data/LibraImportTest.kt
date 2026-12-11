@@ -94,4 +94,20 @@ class LibraImportTest {
         assertEquals(emptyList<String>(), result.warnings)
         assertEquals(rows, result.weighIns.size)
     }
+
+    @Test
+    fun weightsOutsideTheWeightFieldsLimitsAreRefused() {
+        val result = LibraImport.parse(
+            file(
+                "2026-01-01T07:00:00.000Z;0.9;;;;;;",
+                "2026-01-02T07:00:00.000Z;1;;;;;;",
+                "2026-01-03T07:00:00.000Z;500;;;;;;",
+                "2026-01-04T07:00:00.000Z;500.1;;;;;;",
+            ),
+            zone,
+        )
+
+        assertEquals(listOf(1_000, 500_000), result.weighIns.map { it.grams })
+        assertEquals(listOf(5, 8), result.rejected.map { it.line })
+    }
 }

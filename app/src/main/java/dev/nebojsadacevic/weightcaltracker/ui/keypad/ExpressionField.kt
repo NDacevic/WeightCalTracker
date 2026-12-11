@@ -29,7 +29,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
-import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import java.math.RoundingMode
 
 /** A number field filled in with the in-app keypad, showing the result of what is typed. */
@@ -113,7 +112,7 @@ fun ExpressionField(
 @Composable
 private fun ResultLine(field: NumberField, input: ExpressionInput) {
     val value = field.parse(input.text)
-    val calculation = Formats.isCalculation(input.text)
+    val calculation = Expression.isCalculation(input.text)
     val preview = if (calculation) {
         Expression.preview(input.text)?.setScale(field.decimals, RoundingMode.HALF_UP)
     } else {

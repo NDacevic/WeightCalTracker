@@ -53,4 +53,21 @@ class GoalFormTest {
     fun aZeroRateIsRefused() {
         assertTrue(buildGoal(GoalType.LOSE, "80", "0", today) is GoalFormResult.Invalid)
     }
+
+    @Test
+    fun aRangeOverTenKgIsRefused() {
+        val result = buildGoal(GoalType.MAINTAIN, "80", "10.1", today) as GoalFormResult.Invalid
+        assertEquals("At most 10 kg", result.amountError)
+        assertTrue(buildGoal(GoalType.MAINTAIN, "80", "10", today) is GoalFormResult.Valid)
+    }
+
+    @Test
+    fun aRateOrRangeIsAtLeastOneTenth() {
+        listOf("0", "-1", "0.04").forEach {
+            val result = buildGoal(GoalType.MAINTAIN, "80", it, today) as GoalFormResult.Invalid
+            assertEquals(it, "Must be at least 0.1 kg", result.amountError)
+        }
+        // Rounded to one decimal before the limits are checked.
+        assertEquals(2_000, (buildGoal(GoalType.LOSE, "80", "2.04", today) as GoalFormResult.Valid).goal.weeklyRateGrams)
+    }
 }

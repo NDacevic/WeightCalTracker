@@ -8,8 +8,21 @@ import java.time.LocalDate
 class StatisticsTest {
     private val today = LocalDate.parse("2026-12-10")
 
+    /** The window Today used before the settings existed, and the default smoothing. */
+    private val window = 7
+
+    // The calorie card's figures, each taken from the one summary the screens use.
+    private fun recentAverage(days: List<DaySummary>, today: LocalDate, weeks: Int = DEFAULT_CALORIE_WEEKS) =
+        calorieSummary(days, today, weeks).average
+
+    private fun recentAverageWithToday(days: List<DaySummary>, today: LocalDate, weeks: Int = DEFAULT_CALORIE_WEEKS) =
+        calorieSummary(days, today, weeks).withToday
+
+    private fun calorieNeed(days: List<DaySummary>, today: LocalDate, target: Int, weeks: Int = DEFAULT_CALORIE_WEEKS) =
+        calorieSummary(days, today, weeks, target).need!!
+
     /** The change in trend weight over [window] weighed days, as Today shows it. */
-    private fun trendChange(days: List<DaySummary>, window: Int = DEFAULT_WINDOW, recentWeight: Int = 0): TrendChange? {
+    private fun trendChange(days: List<DaySummary>, window: Int = this.window, recentWeight: Int = 0): TrendChange? {
         val settings = StatSettings(smoothing = window, recentWeight = recentWeight)
         return trendChangeOver(weightValues(days, LocalDate.MAX), settings, back = settings.smoothing)
     }
@@ -33,13 +46,13 @@ class StatisticsTest {
             weightDay("2026-12-08", 90_000), // no calories: not counted
             kcalDay("2026-12-07", 2000),
         )
-        assertEquals(CalorieAverage(1750, 2), calorieAverage(days, today))
+        assertEquals(CalorieAverage(1750, 2), calorieAverage(days, today, window))
     }
 
     @Test
     fun aFastingDayLoggedAsZeroCounts() {
         val days = listOf(kcalDay("2026-12-09", 0), kcalDay("2026-12-08", 2000))
-        assertEquals(CalorieAverage(1000, 2), calorieAverage(days, today))
+        assertEquals(CalorieAverage(1000, 2), calorieAverage(days, today, window))
     }
 
     @Test
@@ -170,8 +183,8 @@ class StatisticsTest {
     @Test
     fun todayIsLeftOut() {
         val days = listOf(kcalDay("2026-12-10", 300), kcalDay("2026-12-09", 2000))
-        assertEquals(CalorieAverage(2000, 1), calorieAverage(days, today))
-        assertNull(calorieAverage(listOf(kcalDay("2026-12-10", 300)), today))
+        assertEquals(CalorieAverage(2000, 1), calorieAverage(days, today, window))
+        assertNull(calorieAverage(listOf(kcalDay("2026-12-10", 300)), today, window))
     }
 
     @Test
@@ -179,12 +192,12 @@ class StatisticsTest {
         val days = (1..9).map { kcalDay("2026-12-0$it", it * 100) }
             .sortedByDescending { it.date }
         // 900, 800, ... 300 are the newest seven
-        assertEquals(CalorieAverage(600, 7), calorieAverage(days, today))
+        assertEquals(CalorieAverage(600, 7), calorieAverage(days, today, window))
     }
 
     @Test
     fun noDataGivesNoAverage() {
-        assertNull(calorieAverage(emptyList(), today))
+        assertNull(calorieAverage(emptyList(), today, window))
     }
 
     @Test
@@ -217,19 +230,19 @@ class StatisticsTest {
     @Test
     fun daysAfterTodayAreNotAveraged() {
         val days = listOf(kcalDay("2026-12-11", 5000), kcalDay("2026-12-09", 1000))
-        assertEquals(CalorieAverage(1000, 1), calorieAverage(days, today))
+        assertEquals(CalorieAverage(1000, 1), calorieAverage(days, today, window))
     }
 
     @Test
     fun aGapBetweenLoggedDaysDoesNotShrinkTheWindow() {
         // Two logged days a month apart still make a two-day average.
         val days = listOf(kcalDay("2026-12-09", 1000), kcalDay("2026-11-01", 2000))
-        assertEquals(CalorieAverage(1500, 2), calorieAverage(days, today))
+        assertEquals(CalorieAverage(1500, 2), calorieAverage(days, today, window))
     }
 
     @Test
     fun anOnlyZeroDayAveragesZeroNotNothing() {
-        assertEquals(CalorieAverage(0, 1), calorieAverage(listOf(kcalDay("2026-12-09", 0)), today))
+        assertEquals(CalorieAverage(0, 1), calorieAverage(listOf(kcalDay("2026-12-09", 0)), today, window))
     }
 
     @Test

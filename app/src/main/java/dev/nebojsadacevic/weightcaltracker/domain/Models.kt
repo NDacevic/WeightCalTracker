@@ -35,14 +35,19 @@ data class DaySummary(
     /** Newest first. */
     val calories: List<CalorieEntry>,
 ) {
+    // Worked out once here, as they are read many times per screen. Being outside the
+    // constructor, they stay out of equals and copy.
+
     /** The day's weight: the average of its weigh-ins. */
-    val averageGrams: Int?
-        get() = if (weighIns.isEmpty()) null else weighIns.map { it.grams }.average().roundToInt()
+    val averageGrams: Int? =
+        if (weighIns.isEmpty()) null else weighIns.map { it.grams }.average().roundToInt()
 
     /** The day's calories, or null if none are logged. */
-    val totalKcal: Int?
-        get() = if (calories.isEmpty()) null else calories.sumOf { it.kcal }
+    val totalKcal: Int? = if (calories.isEmpty()) null else calories.sumOf { it.kcal }
 }
+
+/** The day with [date] among [this] days, or null if nothing is logged on it. */
+fun List<DaySummary>.on(date: LocalDate): DaySummary? = firstOrNull { it.date == date }
 
 /** Groups entries into days, newest first. Only days with data are included. */
 fun summariseDays(weighIns: List<WeighIn>, calories: List<CalorieEntry>): List<DaySummary> {

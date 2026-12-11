@@ -26,12 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.nebojsadacevic.weightcaltracker.domain.DirectionalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalFormResult
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
-import dev.nebojsadacevic.weightcaltracker.domain.MaintainProgress
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.buildGoal
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
@@ -174,8 +172,8 @@ private fun GoalCard(goal: Goal, progress: GoalProgress?, onChange: () -> Unit, 
         Detail("Since ${Formats.date(goal.startDate)}")
         when (progress) {
             null -> Detail("Log a weigh-in to see how it is going.")
-            is GoalProgress.Directional -> DirectionalDetails(goal, progress.progress)
-            is GoalProgress.Maintain -> MaintainDetails(progress.progress)
+            is GoalProgress.Directional -> DirectionalDetails(progress)
+            is GoalProgress.Maintain -> MaintainDetails(progress)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             OutlinedButton(onClick = onChange, modifier = Modifier.testTag("change goal")) { Text("Change goal") }
@@ -185,24 +183,16 @@ private fun GoalCard(goal: Goal, progress: GoalProgress?, onChange: () -> Unit, 
 }
 
 @Composable
-private fun DirectionalDetails(goal: Goal, p: DirectionalProgress) {
-    Text(
-        when {
-            p.reached -> "Target reached"
-            else -> p.status?.let(Formats::rateStatus) ?: "Needs more weigh-ins"
-        },
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.testTag("goal status"),
-    )
+private fun DirectionalDetails(progress: GoalProgress.Directional) {
+    val goal = progress.goal
+    val p = progress.progress
+    StatusHeadline(progress)
     Line("Started at", "${Formats.kg(p.startGrams)} kg")
     Line("Trend weight now", "${Formats.kg(p.trendGrams)} kg")
     Line("Planned for today", "${Formats.kg(p.plannedGrams)} kg")
     Line("Done", Formats.signedKg(p.doneGrams).removePrefix("+"))
     Line("Remaining", "${Formats.kg(p.remainingGrams)} kg")
-    p.actualGramsPerWeek?.let {
-        val signed = if (goal.type == GoalType.LOSE) -it else it
-        Line("Current rate", Formats.weeklyRate(signed))
-    }
+    Formats.displayedRate(progress)?.let { Line("Current rate", Formats.weeklyRate(it)) }
     Line("Planned rate", "${Formats.kg(goal.weeklyRateGrams)} kg/week")
     if (!p.reached) {
         Line("Reached at current rate", p.dateAtCurrentRate?.let(Formats::date) ?: "No estimate")
@@ -211,15 +201,22 @@ private fun DirectionalDetails(goal: Goal, p: DirectionalProgress) {
 }
 
 @Composable
-private fun MaintainDetails(p: MaintainProgress) {
-    Text(
-        if (p.inRange) "Inside the range" else "Outside the range",
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.testTag("goal status"),
-    )
+private fun MaintainDetails(progress: GoalProgress.Maintain) {
+    val p = progress.progress
+    StatusHeadline(progress)
     Line("Trend weight now", "${Formats.kg(p.trendGrams)} kg")
     Line("From the target", Formats.signedKg(p.offTargetGrams))
     if (p.headingOut) Detail("At the current rate the weight is heading further out of the range.")
+}
+
+/** How the goal is going, in the same words as Today's goal card. */
+@Composable
+private fun StatusHeadline(progress: GoalProgress) {
+    Text(
+        Formats.goalStatusText(progress),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.testTag("goal status"),
+    )
 }
 
 @Composable

@@ -36,9 +36,7 @@ import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
-import dev.nebojsadacevic.weightcaltracker.domain.calorieNeed
-import dev.nebojsadacevic.weightcaltracker.domain.recentAverage
-import dev.nebojsadacevic.weightcaltracker.domain.recentAverageWithToday
+import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
@@ -247,9 +245,8 @@ private fun CalorieTargetField(target: Int?, onChange: (Int?) -> Unit) {
 /** The calorie average the Today card shows, so the effect of the settings above can be seen. */
 @Composable
 private fun CalorieCard(days: List<DaySummary>, today: LocalDate, weeks: Int, target: Int?) {
-    val average = remember(days, today, weeks) { recentAverage(days, today, weeks) }
-    val withToday = remember(days, today, weeks) { recentAverageWithToday(days, today, weeks) }
-    val need = remember(days, today, weeks, target) { target?.let { calorieNeed(days, today, it, weeks) } }
+    val calories = remember(days, today, weeks, target) { calorieSummary(days, today, weeks, target) }
+    val (average, withToday, need) = calories
     StatCard("Calorie average", Modifier.testTag("calorie average card")) {
         val text = Formats.averageKcal(average, withToday)
         if (text == null) {
@@ -275,12 +272,11 @@ private fun AveragesCard(summary: StatsSummary) {
             Detail("Weight", Modifier.weight(1f))
             Detail("Calories", Modifier.weight(1f))
         }
-        summary.weightAverages.zip(summary.calorieAverages).forEach { (weight, calories) ->
-            val window = weight.first
+        summary.averages.forEach { row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                Text("$window", Modifier.weight(0.6f), style = MaterialTheme.typography.bodyLarge)
-                Text(weightText(weight.second, window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(calorieText(calories.second, window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("${row.window}", Modifier.weight(0.6f), style = MaterialTheme.typography.bodyLarge)
+                Text(weightText(row.weight, row.window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(calorieText(row.calories, row.window), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             }
         }
         Detail("Days without an entry are skipped. Calories leave out today. Where fewer days are logged than asked for, their number is in brackets.")

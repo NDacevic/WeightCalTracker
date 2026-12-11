@@ -9,6 +9,8 @@ import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.domain.tenthsToGrams
+import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.unusualChangeFrom
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.Job
@@ -91,7 +93,7 @@ class EditorViewModel(
             date = entry.date,
             input = ExpressionInput(
                 text = entry.expression,
-                selected = !Formats.isCalculation(entry.expression),
+                selected = !Expression.isCalculation(entry.expression),
             ),
             note = entry.note.orEmpty(),
         )
@@ -185,7 +187,7 @@ class EditorViewModel(
 
     private suspend fun saveWeight(editor: EditorState.Weight, confirmed: Boolean) {
         val tenths = (NumberField.WEIGHT.parse(editor.weight.text) as FieldValue.Valid).steps
-        val grams = tenths * 100
+        val grams = tenthsToGrams(tenths)
         val originalId = editor.original?.id ?: 0
         if (!confirmed && grams != editor.original?.grams) {
             val reference = unusualChangeFrom(
@@ -202,7 +204,7 @@ class EditorViewModel(
                 id = originalId,
                 measuredAt = editor.measuredAt,
                 grams = grams,
-                expression = editor.weight.text.takeIf(Formats::isCalculation),
+                expression = editor.weight.text.takeIf(Expression::isCalculation),
                 bodyFatTenths = (bodyFat as? FieldValue.Valid)?.steps,
                 note = editor.note?.trim()?.takeIf { it.isNotEmpty() },
             )

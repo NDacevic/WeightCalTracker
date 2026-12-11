@@ -3,8 +3,17 @@ package dev.nebojsadacevic.weightcaltracker.domain
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** The windows of the averages and of the change in trend weight, in values (PLAN 5.4). */
+/** The windows of the averages, in values (PLAN 5.4). */
 val AVERAGE_WINDOWS = listOf(7, 14, 30)
+
+/** The windows of the change in trend weight, in values (PLAN 5.4). */
+val CHANGE_WINDOWS = listOf(7, 30)
+
+/** The averages over one window. Null where there is nothing to average. */
+data class AverageRow(val window: Int, val weight: WeightAverage?, val calories: CalorieAverage?)
+
+/** The change in trend weight over one window; null with fewer than two values. */
+data class ChangeRow(val window: Int, val change: TrendChange?)
 
 /** Which weighed days the trend weight is made of. */
 data class TrendBasis(val from: LocalDate, val to: LocalDate, val values: Int)
@@ -14,12 +23,10 @@ data class StatsSummary(
     /** The trend weight in grams, or null before any weigh-in. */
     val trendGrams: Int?,
     val basis: TrendBasis?,
-    /** One entry per window; null if there is no weigh-in at all. */
-    val weightAverages: List<Pair<Int, WeightAverage?>>,
-    /** One entry per window; calories exclude today (PLAN 5.1). Null if no earlier day has any. */
-    val calorieAverages: List<Pair<Int, CalorieAverage?>>,
-    /** The trend weight now against that many values ago; null with fewer than two values. */
-    val changes: List<Pair<Int, TrendChange?>>,
+    /** One row per window in [AVERAGE_WINDOWS]. Calories leave out today (PLAN 5.1). */
+    val averages: List<AverageRow>,
+    /** One row per window in [CHANGE_WINDOWS]: the trend weight now against that many values ago. */
+    val changes: List<ChangeRow>,
     val rate: WeeklyRate?,
     val projections: List<Projection>,
     /** How many days have a weigh-in. */
@@ -34,9 +41,10 @@ fun statsSummary(days: List<DaySummary>, today: LocalDate, settings: StatSetting
     return StatsSummary(
         trendGrams = trendWeight(values, settings)?.roundToInt(),
         basis = used.takeIf { it.isNotEmpty() }?.let { TrendBasis(it.last().date, it.first().date, it.size) },
-        weightAverages = AVERAGE_WINDOWS.map { it to weightAverage(values, it) },
-        calorieAverages = AVERAGE_WINDOWS.map { it to calorieAverage(days, today, it) },
-        changes = AVERAGE_WINDOWS.filter { it != 14 }.map { it to trendChangeOver(values, settings, it) },
+        averages = AVERAGE_WINDOWS.map {
+            AverageRow(it, weightAverage(values, it), calorieAverage(days, today, it))
+        },
+        changes = CHANGE_WINDOWS.map { ChangeRow(it, trendChangeOver(values, settings, it)) },
         rate = rate,
         projections = rate?.projections().orEmpty(),
         weighedDays = values.size,
