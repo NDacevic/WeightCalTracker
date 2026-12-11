@@ -1,7 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
-import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -37,23 +36,3 @@ class RoomGoalRepository(database: AppDatabase) : GoalRepository {
 
     override suspend fun replaceAll(goals: List<Goal>) = dao.replaceAll(goals.map { it.toEntity() })
 }
-
-private fun GoalEntity.toModel() = Goal(
-    id = id,
-    type = GoalType.valueOf(type),
-    startDate = LocalDate.ofEpochDay(startDate),
-    endDate = endDate?.let(LocalDate::ofEpochDay),
-    targetGrams = targetGrams,
-    weeklyRateGrams = weeklyRateGrams,
-    rangeGrams = rangeGrams,
-)
-
-private fun Goal.toEntity() = GoalEntity(
-    id = id,
-    type = type.name,
-    startDate = startDate.toEpochDay(),
-    endDate = endDate?.toEpochDay(),
-    targetGrams = targetGrams,
-    weeklyRateGrams = weeklyRateGrams,
-    rangeGrams = rangeGrams,
-)

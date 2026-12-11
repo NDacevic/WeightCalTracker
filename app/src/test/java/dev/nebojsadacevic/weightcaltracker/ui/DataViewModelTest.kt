@@ -30,8 +30,8 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataViewModelTest {
-    private val repository = FakeRepository()
     private val goals = FakeGoalRepository()
+    private val repository = FakeRepository(goals)
     private val dispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: DataViewModel
 
@@ -42,7 +42,7 @@ class DataViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = DataViewModel(repository, goals, { ZoneOffset.UTC }, dispatcher)
+        viewModel = DataViewModel(repository, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
@@ -185,6 +185,49 @@ class DataViewModelTest {
         viewModel.openBackup { backupWithGoal(80_000) }
         viewModel.merge()
         assertEquals(listOf(80_000), goals.allGoals().map { it.targetGrams })
+    }
+
+    @Test
+    fun mergingAGoalKeepsTheIdsOfTheGoalsAlreadyThere() = runTest {
+        val start = LocalDate.parse("2026-10-01")
+        goals.setGoal(Goal(type = GoalType.GAIN, startDate = start, targetGrams = 99_000, weeklyRateGrams = 300), start)
+        goals.endGoal(start.plusDays(20))
+        val before = goals.allGoals()
+        viewModel.openBackup { backupWithGoal(80_000) }
+
+        viewModel.merge()
+
+        val after = goals.allGoals()
+        assertEquals(listOf(99_000, 80_000), after.map { it.targetGrams })
+        assertEquals(before.single(), after.first())
+    }
+
+    @Test
+    fun undoingAMergeRemovesTheAddedGoalAndEntries() = runTest {
+        givenWeight(94_000)
+        val before = repository.snapshot()
+        viewModel.openBackup { backupWithGoal(80_000) }
+        val message = async { viewModel.messages.first() }
+
+        viewModel.merge()
+        assertEquals(1, goals.allGoals().size)
+        message.await().undo()
+
+        assertEquals(before, repository.snapshot())
+    }
+
+    @Test
+    fun undoingARestorePutsBackExactlyWhatWasThere() = runTest {
+        givenWeight(94_000)
+        goals.setGoal(Goal(type = GoalType.MAINTAIN, startDate = LocalDate.parse("2026-10-01"), targetGrams = 90_000), LocalDate.parse("2026-10-01"))
+        val before = repository.snapshot()
+        viewModel.openBackup { backupWithGoal(80_000) }
+        val message = async { viewModel.messages.first() }
+
+        viewModel.replace()
+        message.await().undo()
+
+        assertEquals(before, repository.snapshot())
     }
 
     @Test

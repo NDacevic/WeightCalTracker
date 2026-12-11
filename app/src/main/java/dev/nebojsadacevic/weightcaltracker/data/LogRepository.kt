@@ -5,9 +5,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 
 /** Reverses the change that returned it. */
 typealias Undo = suspend () -> Unit
@@ -20,6 +17,9 @@ interface LogRepository {
 
     suspend fun allCalorieEntries(): List<CalorieEntry>
 
+    /** Every weigh-in, calorie entry and goal, read at one moment. */
+    suspend fun snapshot(): LogData
+
     /** Adds the weigh-in if its id is 0, otherwise replaces the one with that id. */
     suspend fun saveWeighIn(weighIn: WeighIn): Undo
 
@@ -30,10 +30,10 @@ interface LogRepository {
 
     suspend fun deleteCalorieEntry(id: Long): Undo
 
-    /** Adds all of [data] as new entries. */
+    /** Adds all of [data], goals included, as new entries in one step. */
     suspend fun add(data: LogData): Undo
 
-    /** Removes every entry and puts [data] in their place. */
+    /** Removes every weigh-in, calorie entry and goal and puts [data] in their place, in one step. */
     suspend fun replaceAll(data: LogData): Undo
 
     /** Like [replaceAll], but only for weigh-ins. */
@@ -56,20 +56,17 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
     override suspend fun allCalorieEntries(): List<CalorieEntry> =
         calorieDao.all().map { it.toModel() }
 
+    override suspend fun snapshot(): LogData = bulkDao.snapshot().toModel()
+
     override suspend fun add(data: LogData): Undo {
-        val (weightIds, calorieIds) = bulkDao.add(
-            data.weighIns.map { it.copy(id = 0).toEntity() },
-            data.calorieEntries.map { it.copy(id = 0).toEntity() },
-        )
-        return { bulkDao.remove(weightIds, calorieIds) }
+        val ids = bulkDao.add(data.toNewRows())
+        return { bulkDao.remove(ids) }
     }
 
     override suspend fun replaceAll(data: LogData): Undo {
-        val (weights, calories) = bulkDao.replaceAll(
-            data.weighIns.map { it.copy(id = 0).toEntity() },
-            data.calorieEntries.map { it.copy(id = 0).toEntity() },
-        )
-        return { bulkDao.replaceAll(weights, calories) }
+        // The rows from before keep their ids, so that undo puts back exactly what was there.
+        val before = bulkDao.replaceAll(data.toNewRows())
+        return { bulkDao.replaceAll(before) }
     }
 
     override suspend fun replaceWeighIns(weighIns: List<WeighIn>): Undo {
@@ -77,78 +74,48 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
         return { bulkDao.replaceWeights(before) }
     }
 
-    override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
-        if (weighIn.id == 0L) {
-            val id = weightDao.insert(weighIn.toEntity())
-            return { weightDao.delete(id) }
-        }
-        val previous = weightDao.find(weighIn.id)
+    override suspend fun saveWeighIn(weighIn: WeighIn): Undo = save(
+        weighIn.id, weighIn.toEntity(),
+        weightDao::find, weightDao::insert, weightDao::update, weightDao::delete,
+    )
+
+    override suspend fun deleteWeighIn(id: Long): Undo =
+        delete(id, weightDao::find, weightDao::delete, weightDao::insert)
+
+    override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo = save(
+        entry.id, entry.toEntity(),
+        calorieDao::find, calorieDao::insert, calorieDao::update, calorieDao::delete,
+    )
+
+    override suspend fun deleteCalorieEntry(id: Long): Undo =
+        delete(id, calorieDao::find, calorieDao::delete, calorieDao::insert)
+
+    /** Adds [entity] if [id] is 0 or no longer exists, otherwise replaces the saved one. */
+    private suspend fun <E> save(
+        id: Long,
+        entity: E,
+        find: suspend (Long) -> E?,
+        insert: suspend (E) -> Long,
+        update: suspend (E) -> Unit,
+        delete: suspend (Long) -> Unit,
+    ): Undo {
+        val previous = if (id == 0L) null else find(id)
         if (previous == null) {
-            weightDao.insert(weighIn.toEntity())
-            return { weightDao.delete(weighIn.id) }
+            val newId = insert(entity)
+            return { delete(newId) }
         }
-        weightDao.update(weighIn.toEntity())
-        return { weightDao.update(previous) }
+        update(entity)
+        return { update(previous) }
     }
 
-    override suspend fun deleteWeighIn(id: Long): Undo {
-        val previous = weightDao.find(id) ?: return {}
-        weightDao.delete(id)
-        return { weightDao.insert(previous) }
-    }
-
-    override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo {
-        if (entry.id == 0L) {
-            val id = calorieDao.insert(entry.toEntity())
-            return { calorieDao.delete(id) }
-        }
-        val previous = calorieDao.find(entry.id)
-        if (previous == null) {
-            calorieDao.insert(entry.toEntity())
-            return { calorieDao.delete(entry.id) }
-        }
-        calorieDao.update(entry.toEntity())
-        return { calorieDao.update(previous) }
-    }
-
-    override suspend fun deleteCalorieEntry(id: Long): Undo {
-        val previous = calorieDao.find(id) ?: return {}
-        calorieDao.delete(id)
-        return { calorieDao.insert(previous) }
+    private suspend fun <E> delete(
+        id: Long,
+        find: suspend (Long) -> E?,
+        delete: suspend (Long) -> Unit,
+        insert: suspend (E) -> Long,
+    ): Undo {
+        val previous = find(id) ?: return {}
+        delete(id)
+        return { insert(previous) }
     }
 }
-
-private fun WeightEntity.toModel() = WeighIn(
-    id = id,
-    measuredAt = LocalDateTime.ofEpochSecond(measuredAt, 0, ZoneOffset.UTC),
-    grams = weightGrams,
-    expression = expression,
-    bodyFatTenths = bodyFatTenths,
-    note = note,
-)
-
-private fun WeighIn.toEntity() = WeightEntity(
-    id = id,
-    measuredAt = measuredAt.toEpochSecond(ZoneOffset.UTC),
-    date = measuredAt.toLocalDate().toEpochDay(),
-    weightGrams = grams,
-    expression = expression,
-    bodyFatTenths = bodyFatTenths,
-    note = note,
-)
-
-private fun CalorieEntity.toModel() = CalorieEntry(
-    id = id,
-    date = LocalDate.ofEpochDay(date),
-    kcal = kcal,
-    expression = expression,
-    note = note,
-)
-
-private fun CalorieEntry.toEntity() = CalorieEntity(
-    id = id,
-    date = date.toEpochDay(),
-    kcal = kcal,
-    expression = expression,
-    note = note,
-)

@@ -27,13 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import java.io.IOException
 import java.time.LocalDate
-
-/** Far more than any history or backup needs; guards against picking the wrong file. */
-private const val MAX_FILE_BYTES = 20_000_000
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
@@ -226,8 +224,8 @@ private fun range(data: LogData): String {
 
 private fun Context.readFile(uri: Uri): ByteArray {
     val stream = contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
-    val bytes = stream.use { it.readNBytes(MAX_FILE_BYTES + 1) }
-    if (bytes.size > MAX_FILE_BYTES) throw IOException("The file is too large")
+    val bytes = stream.use { it.readNBytes(Backup.MAX_FILE_BYTES + 1) }
+    if (bytes.size > Backup.MAX_FILE_BYTES) throw IOException("The file is too large")
     return bytes
 }
 

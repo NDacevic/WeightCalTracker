@@ -56,12 +56,21 @@ data class GoalEntity(
     @ColumnInfo(name = "range_grams") val rangeGrams: Int,
 )
 
+/** Every goal, oldest first. */
+private const val ALL_GOALS = "SELECT * FROM goal ORDER BY start_date, id"
+
+/** Every weigh-in, oldest first. */
+private const val ALL_WEIGHTS = "SELECT * FROM weight_entry ORDER BY measured_at"
+
+/** Every calorie entry, in the order they were logged. */
+private const val ALL_CALORIES = "SELECT * FROM calorie_entry ORDER BY date, id"
+
 @Dao
 interface GoalDao {
-    @Query("SELECT * FROM goal ORDER BY start_date, id")
+    @Query(ALL_GOALS)
     fun observeAll(): Flow<List<GoalEntity>>
 
-    @Query("SELECT * FROM goal ORDER BY start_date, id")
+    @Query(ALL_GOALS)
     suspend fun all(): List<GoalEntity>
 
     @Insert
@@ -90,10 +99,10 @@ interface GoalDao {
 
 @Dao
 interface WeightDao {
-    @Query("SELECT * FROM weight_entry ORDER BY measured_at")
+    @Query(ALL_WEIGHTS)
     fun observeAll(): Flow<List<WeightEntity>>
 
-    @Query("SELECT * FROM weight_entry ORDER BY measured_at")
+    @Query(ALL_WEIGHTS)
     suspend fun all(): List<WeightEntity>
 
     @Query("SELECT * FROM weight_entry WHERE id = :id")
@@ -111,10 +120,10 @@ interface WeightDao {
 
 @Dao
 interface CalorieDao {
-    @Query("SELECT * FROM calorie_entry ORDER BY date, id")
+    @Query(ALL_CALORIES)
     fun observeAll(): Flow<List<CalorieEntity>>
 
-    @Query("SELECT * FROM calorie_entry ORDER BY date, id")
+    @Query(ALL_CALORIES)
     suspend fun all(): List<CalorieEntity>
 
     @Query("SELECT * FROM calorie_entry WHERE id = :id")
@@ -130,7 +139,24 @@ interface CalorieDao {
     suspend fun delete(id: Long)
 }
 
-/** Changes to many entries at once, each applied completely or not at all. */
+/** Rows of the three tables, as read or to be written together. */
+data class Rows(
+    val weights: List<WeightEntity> = emptyList(),
+    val calories: List<CalorieEntity> = emptyList(),
+    val goals: List<GoalEntity> = emptyList(),
+)
+
+/** The ids of rows added together, so that they can be removed together. */
+data class RowIds(
+    val weights: List<Long>,
+    val calories: List<Long>,
+    val goals: List<Long>,
+)
+
+/**
+ * Changes to many entries at once. Each change covers weigh-ins, calorie entries and
+ * goals in one transaction, so it is applied completely or not at all.
+ */
 @Dao
 interface BulkDao {
     @Insert
@@ -139,11 +165,17 @@ interface BulkDao {
     @Insert
     suspend fun insertCalories(entities: List<CalorieEntity>): List<Long>
 
+    @Insert
+    suspend fun insertGoals(entities: List<GoalEntity>): List<Long>
+
     @Query("DELETE FROM weight_entry WHERE id IN (:ids)")
     suspend fun deleteWeights(ids: List<Long>)
 
     @Query("DELETE FROM calorie_entry WHERE id IN (:ids)")
     suspend fun deleteCalories(ids: List<Long>)
+
+    @Query("DELETE FROM goal WHERE id IN (:ids)")
+    suspend fun deleteGoals(ids: List<Long>)
 
     @Query("DELETE FROM weight_entry")
     suspend fun clearWeights()
@@ -151,24 +183,33 @@ interface BulkDao {
     @Query("DELETE FROM calorie_entry")
     suspend fun clearCalories()
 
-    @Query("SELECT * FROM weight_entry")
+    @Query("DELETE FROM goal")
+    suspend fun clearGoals()
+
+    @Query(ALL_WEIGHTS)
     suspend fun weights(): List<WeightEntity>
 
-    @Query("SELECT * FROM calorie_entry")
+    @Query(ALL_CALORIES)
     suspend fun calories(): List<CalorieEntity>
+
+    @Query(ALL_GOALS)
+    suspend fun goals(): List<GoalEntity>
+
+    /** Everything, read at one moment. */
+    @Transaction
+    suspend fun snapshot(): Rows = Rows(weights(), calories(), goals())
 
     /** Returns the ids of the added rows. */
     @Transaction
-    suspend fun add(
-        weights: List<WeightEntity>,
-        calories: List<CalorieEntity>,
-    ): Pair<List<Long>, List<Long>> = insertWeights(weights) to insertCalories(calories)
+    suspend fun add(rows: Rows): RowIds =
+        RowIds(insertWeights(rows.weights), insertCalories(rows.calories), insertGoals(rows.goals))
 
     @Transaction
-    suspend fun remove(weightIds: List<Long>, calorieIds: List<Long>) {
+    suspend fun remove(ids: RowIds) {
         // A statement takes only a limited number of values.
-        weightIds.chunked(500).forEach { deleteWeights(it) }
-        calorieIds.chunked(500).forEach { deleteCalories(it) }
+        ids.weights.chunked(500).forEach { deleteWeights(it) }
+        ids.calories.chunked(500).forEach { deleteCalories(it) }
+        ids.goals.chunked(500).forEach { deleteGoals(it) }
     }
 
     /** Returns the weigh-ins that were there before. */
@@ -180,17 +221,14 @@ interface BulkDao {
         return before
     }
 
-    /** Returns what was there before. */
+    /** Puts [rows] in place of every row of the three tables. Returns what was there before. */
     @Transaction
-    suspend fun replaceAll(
-        weights: List<WeightEntity>,
-        calories: List<CalorieEntity>,
-    ): Pair<List<WeightEntity>, List<CalorieEntity>> {
-        val before = weights() to calories()
+    suspend fun replaceAll(rows: Rows): Rows {
+        val before = snapshot()
         clearWeights()
         clearCalories()
-        insertWeights(weights)
-        insertCalories(calories)
+        clearGoals()
+        add(rows)
         return before
     }
 }

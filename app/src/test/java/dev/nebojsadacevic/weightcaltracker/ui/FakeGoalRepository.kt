@@ -6,16 +6,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 
-/** Keeps the goals in memory. */
+/** Keeps the goals in memory. [FakeRepository] can share them, as both real repositories share one database. */
 class FakeGoalRepository : GoalRepository {
-    private val current = MutableStateFlow<List<Goal>>(emptyList())
+    val current = MutableStateFlow<List<Goal>>(emptyList())
     override val goals: Flow<List<Goal>> = current
+    private var nextId = 1L
+
+    /** An id no goal has had yet, like the database's autoincrement. */
+    fun newId() = nextId++
 
     override suspend fun allGoals(): List<Goal> = current.value
 
     override suspend fun setGoal(goal: Goal, today: LocalDate) {
         val ended = current.value.map { if (it.active) it.copy(endDate = today) else it }
-        current.value = ended + goal.copy(id = ended.size + 1L, endDate = null)
+        current.value = ended + goal.copy(id = newId(), endDate = null)
     }
 
     override suspend fun endGoal(today: LocalDate) {
@@ -23,6 +27,6 @@ class FakeGoalRepository : GoalRepository {
     }
 
     override suspend fun replaceAll(goals: List<Goal>) {
-        current.value = goals
+        current.value = goals.map { it.copy(id = newId()) }
     }
 }

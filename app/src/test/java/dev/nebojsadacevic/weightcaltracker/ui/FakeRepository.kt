@@ -7,8 +7,8 @@ import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Keeps entries in memory. */
-class FakeRepository : LogRepository {
+/** Keeps entries in memory, and the goals in [goals], like the one database both real repositories use. */
+class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : LogRepository {
     override val weighIns = MutableStateFlow(emptyList<WeighIn>())
     override val calorieEntries = MutableStateFlow(emptyList<CalorieEntry>())
     private var nextId = 1L
@@ -17,25 +17,27 @@ class FakeRepository : LogRepository {
 
     override suspend fun allCalorieEntries() = calorieEntries.value
 
+    override suspend fun snapshot() = LogData(weighIns.value, calorieEntries.value, goals.current.value)
+
     override suspend fun add(data: LogData): Undo {
-        val before = weighIns.value to calorieEntries.value
+        val before = snapshot()
         weighIns.value += data.weighIns.map { it.copy(id = nextId++) }
         calorieEntries.value += data.calorieEntries.map { it.copy(id = nextId++) }
-        return {
-            weighIns.value = before.first
-            calorieEntries.value = before.second
-        }
+        goals.current.value += data.goals.map { it.copy(id = goals.newId()) }
+        return { restore(before) }
     }
 
     override suspend fun replaceAll(data: LogData): Undo {
-        val before = weighIns.value to calorieEntries.value
-        weighIns.value = emptyList()
-        calorieEntries.value = emptyList()
+        val before = snapshot()
+        restore(LogData())
         add(data)
-        return {
-            weighIns.value = before.first
-            calorieEntries.value = before.second
-        }
+        return { restore(before) }
+    }
+
+    private fun restore(data: LogData) {
+        weighIns.value = data.weighIns
+        calorieEntries.value = data.calorieEntries
+        goals.current.value = data.goals
     }
 
     override suspend fun replaceWeighIns(weighIns: List<WeighIn>): Undo {
@@ -70,4 +72,3 @@ class FakeRepository : LogRepository {
         return { calorieEntries.value = before }
     }
 }
-

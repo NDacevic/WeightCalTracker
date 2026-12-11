@@ -37,8 +37,8 @@ object Backup {
         "type", "start_date", "end_date", "target_grams", "weekly_rate_grams", "range_grams",
     )
 
-    /** Far more than a lifetime of entries needs. */
-    private const val MAX_FILE_BYTES = 20_000_000
+    /** Far more than a lifetime of entries needs; also guards against picking the wrong file. */
+    internal const val MAX_FILE_BYTES = 20_000_000
 
     fun write(data: LogData): ByteArray {
         val weighIns = data.weighIns.sortedWith(compareBy({ it.measuredAt }, { it.id })).map {
