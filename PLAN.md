@@ -358,7 +358,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 
 ### 8.5 Chart view (M5) **(proposed)**
 The Statistics tab opens on charts instead of cards:
-- Weight chart: weigh-in dots, the trend line, the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
+- Weight chart: the trend line is the main line. Each weighed day has a vertical bar from the trend line to that day's weigh-ins, with a dot for each weigh-in, so the bar reaches above the line on heavier days and below it on lighter ones. Also the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
 - Daily calories chart below it, on the same time axis.
 - A range selector (for example 1M, 3M, 1Y, All), and the chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
 - A **Details** button opens what the Statistics screen shows today (trend basis, averages, change in trend weight, rate, projections).
@@ -522,7 +522,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [ ] Light theme (optional, when you decide to do it)
 - [ ] **M5 – Charts** (Statistics becomes the chart view, 8.5)
   - [x] Decide how the charts are drawn: Compose Canvas
-  - [ ] Chart data calculations (points, trend line, projection, goal line, calories per day)
+  - [x] Chart data calculations (points, trend line, projection, goal line, calories per day)
   - [ ] Chart gestures and axes on Canvas: drag to scroll, pinch to zoom, tick spacing that follows the zoom (days, weeks, months, years), touch readout
   - [ ] Weight chart on Statistics with a range selector
   - [ ] Daily calories chart sharing the time axis
@@ -571,3 +571,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-03 | Charts will be drawn with Compose Canvas, not a library, for freedom to customise. Scrolling and zooming are part of M5 |
 | 2026-12-11 | UI overhaul planned as the next milestone, before M5: a new look introduced one screen at a time, starting with Today (8.6) |
 | 2026-12-12 | Home built in the Deep Ocean design, with its colours, top bar, bottom navigation and snackbar on every screen, and a new app icon. Styling the other screens and a light theme stay open until you take them up |
+| 2026-12-12 | Chart data calculated (M5). The weight chart shows the trend line with a bar on each weighed day reaching to that day's weigh-ins, a dot per weigh-in |
