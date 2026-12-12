@@ -143,9 +143,9 @@
 
 ## 6. Adaptive App Icon Assets
 
-Two separated `1:1` layers are available in `images/` for Android Adaptive Icon (`mipmap-anydpi-v26`) configuration:
-- **Background Layer:** `images/logo_background_layer.jpg` — Circular cyan-to-cobalt blue gradient dial with bold scale measurement ticks.
-- **Foreground Layer:** `images/logo_foreground_layer.jpg` — Isolated white Android head and crossed chicken drumsticks on solid black (use as alpha/vector mask or trace to VectorDrawable).
+Two separated `1:1` layers (1024×1024 PNG) are in `art/app-icon/` for the Android Adaptive Icon (`mipmap-anydpi`) configuration:
+- **Background Layer:** `art/app-icon/background.png` — Circular cyan-to-cobalt blue gradient dial with bold scale measurement ticks, sized to the 66dp safe zone.
+- **Foreground Layer:** `art/app-icon/foreground.png` — White Android head and crossed chicken drumsticks on a transparent background.
 
 ---
 

@@ -367,8 +367,9 @@ The Statistics tab opens on charts instead of cards:
 
 ### 8.6 UI overhaul **(proposed)**
 The app gets a new look one screen at a time, starting with Today, which is designed already.
-- A new theme with its own components (cards, rows, details) is used only by the screens that have been redesigned. The others keep the current theme until their turn.
-- The top bar, bottom navigation, snackbar and the editor are shared by every screen, so they change at one point in the move, all together. When is decided with the Today build.
+- The Deep Ocean colours and card shape apply to every screen from the Today build on. Each remaining screen gets its own layout and styling when its design is supplied.
+- The top bar, bottom navigation and snackbar changed for every screen together with the Today build. The editor gets its styling with the other screens.
+- The app is dark only. A light theme may be added later; the colours are defined in one place, so it would be a second set of the same colour roles.
 - The test tags and texts that the UI tests look for are kept, or the tests change together with the screen.
 - Charts (M5) are built in the new design.
 - Once the last screen has moved, the old theme and components are deleted. Two looks side by side are kept for as short a time as possible.
@@ -511,12 +512,14 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Goal screen and Today card
   - [x] Goals in the backup (format version 2)
 - [ ] **UI overhaul** (next, before M5; 8.6): a new look, one screen at a time
-  - [x] Today designed
-  - [ ] New theme and components, used only by Today
-  - [ ] Today built in the new design
-  - [ ] Top bar, bottom navigation, snackbar and the editor moved to the new design
-  - [ ] The other screens moved one by one: Weigh-ins, Calorie day, History, Statistics, Goal, Settings
-  - [ ] Old theme and components removed
+  - [x] Today designed (Deep Ocean, see `ui_implementation_spec_coding_agent.md`)
+  - [x] Deep Ocean theme, dark only, with its colours on every screen
+  - [x] Today, now called Home, built in the new design
+  - [x] Top bar, bottom navigation and snackbar moved to the new design
+  - [x] App icon in the new design
+  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, History, Statistics, Goal, Settings, and the editor
+  - [ ] Old components removed once the last screen has moved
+  - [ ] Light theme (optional, when you decide to do it)
 - [ ] **M5 – Charts** (Statistics becomes the chart view, 8.5)
   - [x] Decide how the charts are drawn: Compose Canvas
   - [ ] Chart data calculations (points, trend line, projection, goal line, calories per day)
@@ -567,3 +570,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-03 | M5 planned: Statistics becomes the chart view with Details and Settings buttons (8.5). How the charts are drawn is an open decision to settle before any chart work |
 | 2026-12-03 | Charts will be drawn with Compose Canvas, not a library, for freedom to customise. Scrolling and zooming are part of M5 |
 | 2026-12-11 | UI overhaul planned as the next milestone, before M5: a new look introduced one screen at a time, starting with Today (8.6) |
+| 2026-12-12 | Home built in the Deep Ocean design, with its colours, top bar, bottom navigation and snackbar on every screen, and a new app icon. Styling the other screens and a light theme stay open until you take them up |
