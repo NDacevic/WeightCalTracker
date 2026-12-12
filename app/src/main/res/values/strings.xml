@@ -192,6 +192,15 @@
     <string name="weight_chart">Weight chart</string>
     <string name="weight_chart_hint">Drag sideways to move, pinch to zoom, tap a day to see its weigh-ins.</string>
     <string name="chart_trend">Trend %1$s kg</string>
+    <string name="weight_chart_window">Weight chart, %1$s to %2$s</string>
+    <string name="chart_range_1m">1M</string>
+    <string name="chart_range_3m">3M</string>
+    <string name="chart_range_1y">1Y</string>
+    <string name="chart_range_all">All</string>
+    <string name="chart_range_1m_description">Last month</string>
+    <string name="chart_range_3m_description">Last 3 months</string>
+    <string name="chart_range_1y_description">Last year</string>
+    <string name="chart_range_all_description">Everything</string>
     <string name="no_weigh_ins_yet">No weigh-ins yet</string>
     <string name="trend_basis">Average of %1$s, %2$s to %3$s</string>
     <plurals name="smoothing_more_than_logged">

@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -36,6 +38,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -477,6 +480,32 @@ class LoggingFlowTest {
         chart.performTouchInput { tap(center) }
         waitFor(hasTestTag("chart readout weigh-ins") and hasText(" kg", substring = true))
         waitFor(hasTestTag("chart readout trend") and hasText("Trend 9", substring = true))
+    }
+
+    @Test
+    fun theRangeButtonsMoveTheWeightChart() {
+        seedTenDays()
+        click(hasText("Statistics") and hasClickAction())
+        waitFor(hasTestTag("weight chart"))
+        // It opens on three months, which with ten days of data starts at the first one
+        app.onNodeWithTag("range three_months").assertIsSelected()
+        val firstDay = Formats.shortDate(LocalDate.now().minusDays(10))
+        waitFor(hasTestTag("weight chart") and hasContentDescription("Weight chart, $firstDay to", substring = true))
+
+        // A month from the first day: ten days of data and twenty of the projection
+        click(hasTestTag("range one_month"))
+        app.onNodeWithTag("range one_month").assertIsSelected()
+        app.onNodeWithTag("range three_months").assertIsNotSelected()
+        val monthLater = Formats.shortDate(LocalDate.now().plusDays(19))
+        waitFor(hasTestTag("weight chart") and hasContentDescription("Weight chart, $firstDay to $monthLater"))
+        screenshot("14-weight-chart-month")
+
+        // Moving the chart by hand lights no button; picking one again jumps back
+        app.onNodeWithTag("weight chart").performTouchInput { swipeLeft() }
+        app.onNodeWithTag("range one_month").assertIsNotSelected()
+        click(hasTestTag("range all"))
+        app.onNodeWithTag("range all").assertIsSelected()
+        waitFor(hasTestTag("weight chart") and hasContentDescription("Weight chart, $firstDay to", substring = true))
     }
 
     @Test

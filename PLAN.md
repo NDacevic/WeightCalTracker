@@ -360,7 +360,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 The Statistics tab opens on charts instead of cards:
 - Weight chart: the trend line is the main line. Each weighed day has a vertical bar from the trend line to that day's weigh-ins, with a dot for each weigh-in, so the bar reaches above the line on heavier days and below it on lighter ones. Also the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
 - Daily calories chart below it, on the same time axis.
-- A range selector (for example 1M, 3M, 1Y, All), and the chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
+- A range selector (1M, 3M and 1Y up to a little after today, so part of the projection shows, and All). The button stays lit until the chart is moved by hand. The chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
 - A **Details** button opens what the Statistics screen shows today (trend basis, averages, change in trend weight, rate, projections).
 - A **Settings** button opens smoothing, prediction and weighting, so that the lines can be watched while they change.
 - The Goal screen gets no chart.
@@ -524,7 +524,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Decide how the charts are drawn: Compose Canvas
   - [x] Chart data calculations (points, trend line, projection, goal line, calories per day)
   - [x] Chart gestures and axes on Canvas: drag to scroll, pinch to zoom, tick spacing that follows the zoom (days, weeks, months, years), touch readout
-  - [ ] Weight chart on Statistics with a range selector (the chart is on Statistics, above the cards; the range selector is still to do)
+  - [x] Weight chart on Statistics with a range selector (1M, 3M, 1Y, All)
   - [ ] Daily calories chart sharing the time axis
   - [ ] Details button (today's cards) and Settings button (smoothing, prediction, weighting; a sheet so the lines move while dragging)
 - [ ] **M6 – Extras:** picked from 3.2
@@ -573,3 +573,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-12 | Home built in the Deep Ocean design, with its colours, top bar, bottom navigation and snackbar on every screen, and a new app icon. Styling the other screens and a light theme stay open until you take them up |
 | 2026-12-12 | Chart data calculated (M5). The weight chart shows the trend line with a bar on each weighed day reaching to that day's weigh-ins, a dot per weigh-in |
 | 2026-12-12 | Weight chart drawn on Canvas at the top of Statistics: sideways drag moves it, pinch zooms, the weight axis fits what is on screen, and a tap shows a day's weigh-ins and trend above the chart. Opens on the last 90 days up to two weeks ahead |
+| 2026-12-12 | Range buttons above the weight chart: 1M, 3M, 1Y and All slide the chart to that window. It opens on 3M |

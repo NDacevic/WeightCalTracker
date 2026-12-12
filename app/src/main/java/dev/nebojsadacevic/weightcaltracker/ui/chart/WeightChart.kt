@@ -1,27 +1,39 @@
 package dev.nebojsadacevic.weightcaltracker.ui.chart
 
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -35,6 +47,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -49,9 +63,13 @@ import dev.nebojsadacevic.weightcaltracker.domain.ChartPoint
 import dev.nebojsadacevic.weightcaltracker.domain.Extent
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
+import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
+import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
@@ -76,14 +94,21 @@ private enum class Drag { UNDECIDED, MOVE, SCROLL }
  *
  * A sideways drag moves the chart and a pinch zooms it; an upward or downward drag is left
  * to the screen, so it still scrolls. A tap picks the nearest weighed day for the readout
- * above the chart. The weight axis fits what is on screen. [data] must have a weighed day.
+ * above the chart. The weight axis fits what is on screen. The range buttons above it slide
+ * the chart to the last month, three months, year or everything; it opens on three months.
+ * [data] must have a weighed day.
  */
 @Composable
 fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier) {
     val bounds = Viewport.bounds(data.firstDate ?: today, data.lastDate)
+    // The range last picked, until the chart is moved or zoomed by hand.
+    var picked by remember { mutableStateOf<ChartRange?>(ChartRange.THREE_MONTHS) }
     // Null until the chart is first moved, so it opens on the default window.
     var moved by remember { mutableStateOf<Viewport?>(null) }
-    val viewport = (moved ?: Viewport.opening(today, bounds)).within(bounds)
+    val viewport = (moved ?: Viewport.of(ChartRange.THREE_MONTHS, today, bounds)).within(bounds)
+    val scope = rememberCoroutineScope()
+    // The slide to a picked range, stopped when a finger touches the chart.
+    val slide = remember { mutableStateOf<Job?>(null) }
     var selected by remember { mutableStateOf<LocalDate?>(null) }
 
     val extent = data.weightExtent(viewport.firstDate, viewport.lastDate)
@@ -99,9 +124,23 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val currentDays by rememberUpdatedState(data.days)
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = Ocean.Mist)
-    val description = stringResource(R.string.weight_chart)
+    val description = stringResource(
+        R.string.weight_chart_window,
+        Formats.shortDate(viewport.firstWholeDate),
+        Formats.shortDate(viewport.lastWholeDate),
+    )
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RangeSelector(picked) { option ->
+            picked = option
+            val from = viewport
+            val to = Viewport.of(option, today, bounds)
+            slide.value?.cancel()
+            slide.value = scope.launch {
+                animate(0f, 1f, animationSpec = tween(350)) { fraction, _ -> moved = from.towards(to, fraction) }
+                moved = to
+            }
+        }
         Readout(readout)
         Canvas(
             Modifier
@@ -112,6 +151,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        slide.value?.cancel()
                         val plotLeft = PLOT_LEFT.toPx()
                         val plotWidth = size.width - plotLeft - PLOT_RIGHT.toPx()
                         // Kept here and not read back from the state, which only updates
@@ -125,6 +165,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                             val daysPerPx = shown.span / plotWidth
                             if (pressed.size >= 2 && drag != Drag.SCROLL) {
                                 drag = Drag.MOVE
+                                picked = null
                                 val zoom = event.calculateZoom()
                                 val focus = shown.start + (event.calculateCentroid().x - plotLeft) * daysPerPx
                                 shown = shown.pannedBy(-event.calculatePan().x * daysPerPx, currentBounds)
@@ -137,6 +178,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                                     travel += change.positionChange()
                                     if (travel.getDistance() > viewConfiguration.touchSlop) {
                                         drag = if (abs(travel.x) > abs(travel.y)) Drag.MOVE else Drag.SCROLL
+                                        if (drag == Drag.MOVE) picked = null
                                     }
                                 }
                                 if (drag == Drag.MOVE) {
@@ -156,6 +198,50 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
             drawChart(data, today, viewport, Extent(low.toDouble(), high.toDouble()), readout.date, measurer, labelStyle)
         }
         Detail(stringResource(R.string.weight_chart_hint))
+    }
+}
+
+/** The range buttons: 1M, 3M, 1Y and All, with [selected] lit, or none once the chart was moved. */
+@Composable
+private fun RangeSelector(selected: ChartRange?, onSelect: (ChartRange) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(Ocean.Abyss)
+            .border(Hairline, CircleShape)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ChartRange.entries.forEach { option ->
+            val on = option == selected
+            val (label, spoken) = when (option) {
+                ChartRange.ONE_MONTH -> R.string.chart_range_1m to R.string.chart_range_1m_description
+                ChartRange.THREE_MONTHS -> R.string.chart_range_3m to R.string.chart_range_3m_description
+                ChartRange.ONE_YEAR -> R.string.chart_range_1y to R.string.chart_range_1y_description
+                ChartRange.ALL -> R.string.chart_range_all to R.string.chart_range_all_description
+            }
+            val spokenText = stringResource(spoken)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 40.dp)
+                    .clip(CircleShape)
+                    .background(if (on) Ocean.CyanSoft else Color.Transparent)
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) })
+                    .semantics { contentDescription = spokenText }
+                    .testTag("range ${option.name.lowercase()}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label),
+                    style = OceanType.LabelSmall,
+                    color = if (on) Ocean.Sky else Ocean.Mist,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
     }
 }
 

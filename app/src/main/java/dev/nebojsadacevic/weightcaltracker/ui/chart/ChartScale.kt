@@ -14,9 +14,16 @@ import kotlin.math.max
 /** The fewest days the chart can zoom in to. */
 const val MIN_SPAN_DAYS = 7.0
 
-/** How many days the chart shows when it opens, ending [OPEN_DAYS_AHEAD] after today. */
-const val OPEN_SPAN_DAYS = 90.0
-const val OPEN_DAYS_AHEAD = 14.0
+/**
+ * The windows the range buttons jump to: [days] up to [daysAhead] after today, so part of
+ * the projection shows, or with null [days] everything there is. The chart opens on [THREE_MONTHS].
+ */
+enum class ChartRange(val days: Double?, val daysAhead: Double) {
+    ONE_MONTH(30.0, 7.0),
+    THREE_MONTHS(90.0, 14.0),
+    ONE_YEAR(365.0, 56.0),
+    ALL(null, 0.0),
+}
 
 /**
  * The days shown, from [start] to [end], in epoch days. They are fractional, so that the
@@ -49,9 +56,20 @@ data class Viewport(val start: Double, val end: Double) {
         return Viewport(start + shift, end + shift)
     }
 
+    /** Part of the way, [fraction] from 0 to 1, from this window to [other]. */
+    fun towards(other: Viewport, fraction: Float): Viewport =
+        Viewport(start + (other.start - start) * fraction, end + (other.end - end) * fraction)
+
     /** The first and last whole days that are at least partly shown. */
     val firstDate: LocalDate get() = LocalDate.ofEpochDay(floor(start).toLong())
     val lastDate: LocalDate get() = LocalDate.ofEpochDay(ceil(end).toLong())
+
+    /**
+     * The first and last days that are wholly shown, to describe the window. A day takes up
+     * half a day on each side of its point; the slack absorbs rounding while it animates.
+     */
+    val firstWholeDate: LocalDate get() = LocalDate.ofEpochDay(ceil(start + 0.5 - 1e-6).toLong())
+    val lastWholeDate: LocalDate get() = LocalDate.ofEpochDay(floor(end - 0.5 + 1e-6).toLong())
 
     companion object {
         /**
@@ -63,10 +81,11 @@ data class Viewport(val start: Double, val end: Double) {
             return Viewport(start, max(last.toEpochDay() + 0.5, start + MIN_SPAN_DAYS))
         }
 
-        /** The window the chart opens on: the last [OPEN_SPAN_DAYS] up to two weeks after [today]. */
-        fun opening(today: LocalDate, bounds: Viewport): Viewport {
-            val end = today.toEpochDay() + OPEN_DAYS_AHEAD + 0.5
-            return Viewport(end - OPEN_SPAN_DAYS, end).within(bounds)
+        /** The window for [range] around [today], kept inside [bounds]. */
+        fun of(range: ChartRange, today: LocalDate, bounds: Viewport): Viewport {
+            val days = range.days ?: return bounds
+            val end = today.toEpochDay() + range.daysAhead + 0.5
+            return Viewport(end - days, end).within(bounds)
         }
     }
 }

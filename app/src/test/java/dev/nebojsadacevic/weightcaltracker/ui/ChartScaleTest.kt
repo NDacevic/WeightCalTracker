@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.ChartDay
 import dev.nebojsadacevic.weightcaltracker.domain.Extent
+import dev.nebojsadacevic.weightcaltracker.ui.chart.ChartRange
 import dev.nebojsadacevic.weightcaltracker.ui.chart.MIN_SPAN_DAYS
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeStep
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeUnit
@@ -54,12 +55,42 @@ class ChartScaleTest {
     @Test
     fun opensOnTheLastThreeMonthsAndTwoWeeksAhead() {
         val today = day0.plusDays(200)
-        val opening = Viewport.opening(today, bounds)
+        val opening = Viewport.of(ChartRange.THREE_MONTHS, today, bounds)
         assertEquals(today.toEpochDay() + 14.5, opening.end, 1e-9)
         assertEquals(90.0, opening.span, 1e-9)
         // With little data it shows all of it.
         val small = Viewport.bounds(day0, day0.plusDays(20))
-        assertEquals(small, Viewport.opening(day0.plusDays(20), small))
+        assertEquals(small, Viewport.of(ChartRange.THREE_MONTHS, day0.plusDays(20), small))
+    }
+
+    @Test
+    fun eachRangeEndsALittleAfterTodayAndAllShowsEverything() {
+        val today = day0.plusDays(300)
+        val month = Viewport.of(ChartRange.ONE_MONTH, today, bounds)
+        assertEquals(today.toEpochDay() + 7.5, month.end, 1e-9)
+        assertEquals(30.0, month.span, 1e-9)
+        val year = Viewport.of(ChartRange.ONE_YEAR, day0.plusDays(364), Viewport.bounds(day0, day0.plusDays(800)))
+        assertEquals(day0.plusDays(364).toEpochDay() + 56.5, year.end, 1e-9)
+        assertEquals(365.0, year.span, 1e-9)
+        assertEquals(bounds, Viewport.of(ChartRange.ALL, today, bounds))
+        // A year near the end of the data is pushed back so it stays inside it.
+        val late = Viewport.of(ChartRange.ONE_YEAR, day0.plusDays(364), bounds)
+        assertEquals(bounds, late)
+    }
+
+    @Test
+    fun movingTowardsAnotherWindowAndTheWholeDaysShown() {
+        val a = Viewport(epoch(0) - 0.5, epoch(10) + 0.5)
+        val b = Viewport(epoch(20) - 0.5, epoch(40) + 0.5)
+        assertEquals(a, a.towards(b, 0f))
+        assertEquals(b, a.towards(b, 1f))
+        assertEquals(Viewport(epoch(10) - 0.5, epoch(25) + 0.5), a.towards(b, 0.5f))
+        assertEquals(day0, a.firstWholeDate)
+        assertEquals(day0.plusDays(10), a.lastWholeDate)
+        // A day cut in half at either edge is not wholly shown.
+        val cut = Viewport(epoch(0), epoch(10))
+        assertEquals(day0.plusDays(1), cut.firstWholeDate)
+        assertEquals(day0.plusDays(9), cut.lastWholeDate)
     }
 
     @Test
