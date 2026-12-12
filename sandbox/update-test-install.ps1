@@ -3,7 +3,9 @@
 #   1. fetches the commits made in the sandbox,
 #   2. merges them into the current branch, without asking and without showing them,
 #   3. runs the UI tests on the phone, and
-#   4. if they pass, installs the app.
+#   4. if they pass, installs the app, and
+#   5. pushes the current branch to its upstream (origin on GitHub).
+# A failed push only warns: by then the app is already installed.
 # Then it brings the sandbox's source copy up to date, so that "git pull origin
 # main" in the sandbox works.
 #
@@ -148,8 +150,18 @@ try {
         throw "Installing failed. Do not uninstall the app: that deletes its data. The details are in $log"
     }
 
-    Write-Log "`nDone: tests passed and the app is installed."
-    Write-Host "`nDone: tests passed and the app is installed." -ForegroundColor Green
+    # --- 5. Push --------------------------------------------------------------
+    Write-Host "`nPushing to GitHub..."
+    Write-Log "`n== Pushing =="
+    Invoke-Logged { git push }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Log "`nDone: tests passed and the app is installed, but pushing failed."
+        Write-Warning "Tests passed and the app is installed, but pushing failed. Run 'git push' yourself."
+        return
+    }
+
+    Write-Log "`nDone: tests passed, the app is installed and the commits are pushed."
+    Write-Host "`nDone: tests passed, the app is installed and the commits are pushed." -ForegroundColor Green
 } catch {
     Write-Log "`nSTOPPED: $($_.Exception.Message)"
     throw
