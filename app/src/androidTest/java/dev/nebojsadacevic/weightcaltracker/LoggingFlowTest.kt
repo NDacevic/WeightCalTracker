@@ -468,6 +468,9 @@ class LoggingFlowTest {
         waitFor(hasTestTag("chart readout trend") and hasText("Trend 90.3 kg"))
         waitFor(hasTestTag("chart readout weigh-ins") and hasText("90.0 kg"))
         screenshot("13-weight-chart")
+        // No calories logged, so no calorie chart and no calories in the readout
+        app.onAllNodes(hasTestTag("calorie chart")).assertCountEquals(0)
+        app.onAllNodes(hasTestTag("chart readout kcal")).assertCountEquals(0)
 
         val chart = app.onNodeWithTag("weight chart")
         chart.performTouchInput { swipeRight() }
@@ -480,6 +483,22 @@ class LoggingFlowTest {
         chart.performTouchInput { tap(center) }
         waitFor(hasTestTag("chart readout weigh-ins") and hasText(" kg", substring = true))
         waitFor(hasTestTag("chart readout trend") and hasText("Trend 9", substring = true))
+    }
+
+    @Test
+    fun theCalorieChartSitsUnderTheWeightChartAndTheReadoutShowsTheDaysCalories() {
+        seedTenDays()
+        seedCalories(1 to 1_800, 2 to 2_100, 0 to 600)
+        click(hasText("Statistics") and hasClickAction())
+        waitFor(hasTestTag("weight chart"))
+        waitFor(hasTestTag("calorie chart"))
+        // The readout is on yesterday, the latest weighed day, which had 1800 kcal
+        waitFor(hasTestTag("chart readout kcal") and hasText("1800 kcal"))
+        screenshot("15-calorie-chart")
+
+        // Moving the calorie chart moves both: the range button goes out
+        app.onNodeWithTag("calorie chart").performScrollTo().performTouchInput { swipeRight() }
+        app.onNodeWithTag("range three_months").assertIsNotSelected()
     }
 
     @Test

@@ -174,8 +174,21 @@ fun weightRange(extent: Extent): Extent {
 fun weightStep(range: Extent, maxTicks: Int): Int =
     WEIGHT_STEPS.firstOrNull { (range.max - range.min) / it <= maxTicks } ?: WEIGHT_STEPS.last()
 
-/** The weights of the gridlines inside [range], at multiples of [step]. */
-fun weightTicks(range: Extent, step: Int): List<Int> {
+/** The steps between calorie gridlines, in kcal. */
+private val CALORIE_STEPS = listOf(100, 200, 250, 500, 1_000, 2_000, 5_000)
+
+/** The lowest top of the calorie axis, so a few small days are not blown up. */
+const val MIN_CALORIE_TOP = 1_000
+
+/** The top of the calorie axis, which starts at zero: [max] with a little room above. */
+fun calorieTop(max: Int?): Double = max(max ?: 0, MIN_CALORIE_TOP) * 1.1
+
+/** The step between calorie gridlines that gives at most [maxTicks] of them up to [top]. */
+fun calorieStep(top: Double, maxTicks: Int): Int =
+    CALORIE_STEPS.firstOrNull { top / it <= maxTicks } ?: CALORIE_STEPS.last()
+
+/** The values of the gridlines inside [range], at multiples of [step]: weights or calories. */
+fun gridTicks(range: Extent, step: Int): List<Int> {
     val first = ceil(range.min / step).toLong()
     val last = floor(range.max / step).toLong()
     return (first..last).map { (it * step).toInt() }

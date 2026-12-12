@@ -193,6 +193,7 @@
     <string name="weight_chart_hint">Drag sideways to move, pinch to zoom, tap a day to see its weigh-ins.</string>
     <string name="chart_trend">Trend %1$s kg</string>
     <string name="weight_chart_window">Weight chart, %1$s to %2$s</string>
+    <string name="calorie_chart_window">Calories chart, %1$s to %2$s</string>
     <string name="chart_range_1m">1M</string>
     <string name="chart_range_3m">3M</string>
     <string name="chart_range_1y">1Y</string>

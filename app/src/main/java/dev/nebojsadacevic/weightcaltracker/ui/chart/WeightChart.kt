@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.domain.CalorieBar
 import dev.nebojsadacevic.weightcaltracker.domain.ChartData
 import dev.nebojsadacevic.weightcaltracker.domain.ChartDay
 import dev.nebojsadacevic.weightcaltracker.domain.ChartPoint
@@ -80,10 +82,16 @@ private val PLOT_LEFT = 40.dp
 private val PLOT_RIGHT = 4.dp
 private val PLOT_TOP = 8.dp
 private val PLOT_BOTTOM = 22.dp
+// The weight chart's bottom when the calorie chart below it carries the dates.
+private val PLOT_BOTTOM_PLAIN = 4.dp
+
+private val WEIGHT_HEIGHT = 240.dp
+private val CALORIE_HEIGHT = 140.dp
 
 /** How much room a label needs, which decides how many gridlines fit. */
 private val TIME_LABEL_ROOM = 64.dp
 private val WEIGHT_LABEL_ROOM = 36.dp
+private val CALORIE_LABEL_ROOM = 28.dp
 
 /** What a one-finger drag turned out to be once it passed the touch slop. */
 private enum class Drag { UNDECIDED, MOVE, SCROLL }
@@ -91,12 +99,14 @@ private enum class Drag { UNDECIDED, MOVE, SCROLL }
 /**
  * The weight chart (PLAN 8.5): the trend weight as the main line, and on each weighed day a
  * bar from it to that day's weigh-ins with a dot for each. Also the projection and the goal.
+ * Below it, once calories have been logged, a bar for each day's calories and the target,
+ * on the same time axis.
  *
- * A sideways drag moves the chart and a pinch zooms it; an upward or downward drag is left
- * to the screen, so it still scrolls. A tap picks the nearest weighed day for the readout
- * above the chart. The weight axis fits what is on screen. The range buttons above it slide
- * the chart to the last month, three months, year or everything; it opens on three months.
- * [data] must have a weighed day.
+ * A sideways drag on either chart moves both and a pinch zooms them; an upward or downward
+ * drag is left to the screen, so it still scrolls. A tap picks the nearest weighed day for
+ * the readout above the charts. Each vertical axis fits what is on screen. The range buttons
+ * slide the charts to the last month, three months, year or everything; they open on three
+ * months. [data] must have a weighed day.
  */
 @Composable
 fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier) {
@@ -117,6 +127,11 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val range = weightRange(extent)
     val low by animateFloatAsState(range.min.toFloat(), label = "chart low")
     val high by animateFloatAsState(range.max.toFloat(), label = "chart high")
+    val withCalories = data.calories.isNotEmpty()
+    val calorieTop by animateFloatAsState(
+        calorieTop(data.calorieMax(viewport.firstDate, viewport.lastDate)).toFloat(),
+        label = "calorie top",
+    )
 
     val readout = selected?.let { date -> data.days.firstOrNull { it.date == date } } ?: data.days.last()
     val currentViewport by rememberUpdatedState(viewport)
@@ -124,11 +139,58 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val currentDays by rememberUpdatedState(data.days)
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = Ocean.Mist)
-    val description = stringResource(
-        R.string.weight_chart_window,
-        Formats.shortDate(viewport.firstWholeDate),
-        Formats.shortDate(viewport.lastWholeDate),
-    )
+    val firstShown = Formats.shortDate(viewport.firstWholeDate)
+    val lastShown = Formats.shortDate(viewport.lastWholeDate)
+    val description = stringResource(R.string.weight_chart_window, firstShown, lastShown)
+    val calorieDescription = stringResource(R.string.calorie_chart_window, firstShown, lastShown)
+
+    // Shared by both charts, so either one moves, zooms and picks a day for both.
+    val gestures = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            slide.value?.cancel()
+            val plotLeft = PLOT_LEFT.toPx()
+            val plotWidth = size.width - plotLeft - PLOT_RIGHT.toPx()
+            // Kept here and not read back from the state, which only updates
+            // when the chart is drawn again, so no movement is lost.
+            var shown = currentViewport
+            var drag = Drag.UNDECIDED
+            var travel = Offset.Zero
+            do {
+                val event = awaitPointerEvent()
+                val pressed = event.changes.filter { it.pressed }
+                val daysPerPx = shown.span / plotWidth
+                if (pressed.size >= 2 && drag != Drag.SCROLL) {
+                    drag = Drag.MOVE
+                    picked = null
+                    val zoom = event.calculateZoom()
+                    val focus = shown.start + (event.calculateCentroid().x - plotLeft) * daysPerPx
+                    shown = shown.pannedBy(-event.calculatePan().x * daysPerPx, currentBounds)
+                        .zoomedBy(zoom.toDouble(), focus, currentBounds)
+                    moved = shown
+                    event.changes.forEach { it.consume() }
+                } else if (pressed.size == 1) {
+                    val change = pressed.first()
+                    if (drag == Drag.UNDECIDED) {
+                        travel += change.positionChange()
+                        if (travel.getDistance() > viewConfiguration.touchSlop) {
+                            drag = if (abs(travel.x) > abs(travel.y)) Drag.MOVE else Drag.SCROLL
+                            if (drag == Drag.MOVE) picked = null
+                        }
+                    }
+                    if (drag == Drag.MOVE) {
+                        shown = shown.pannedBy(-change.positionChange().x * daysPerPx, currentBounds)
+                        moved = shown
+                        change.consume()
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+            if (drag == Drag.UNDECIDED) {
+                val day = shown.start + (down.position.x - plotLeft) * (shown.span / plotWidth)
+                nearestDay(currentDays, day)?.let { selected = it.date }
+            }
+        }
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RangeSelector(picked) { option ->
@@ -141,61 +203,32 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                 moved = to
             }
         }
-        Readout(readout)
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(240.dp)
-                .testTag("weight chart")
-                .semantics { contentDescription = description }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        slide.value?.cancel()
-                        val plotLeft = PLOT_LEFT.toPx()
-                        val plotWidth = size.width - plotLeft - PLOT_RIGHT.toPx()
-                        // Kept here and not read back from the state, which only updates
-                        // when the chart is drawn again, so no movement is lost.
-                        var shown = currentViewport
-                        var drag = Drag.UNDECIDED
-                        var travel = Offset.Zero
-                        do {
-                            val event = awaitPointerEvent()
-                            val pressed = event.changes.filter { it.pressed }
-                            val daysPerPx = shown.span / plotWidth
-                            if (pressed.size >= 2 && drag != Drag.SCROLL) {
-                                drag = Drag.MOVE
-                                picked = null
-                                val zoom = event.calculateZoom()
-                                val focus = shown.start + (event.calculateCentroid().x - plotLeft) * daysPerPx
-                                shown = shown.pannedBy(-event.calculatePan().x * daysPerPx, currentBounds)
-                                    .zoomedBy(zoom.toDouble(), focus, currentBounds)
-                                moved = shown
-                                event.changes.forEach { it.consume() }
-                            } else if (pressed.size == 1) {
-                                val change = pressed.first()
-                                if (drag == Drag.UNDECIDED) {
-                                    travel += change.positionChange()
-                                    if (travel.getDistance() > viewConfiguration.touchSlop) {
-                                        drag = if (abs(travel.x) > abs(travel.y)) Drag.MOVE else Drag.SCROLL
-                                        if (drag == Drag.MOVE) picked = null
-                                    }
-                                }
-                                if (drag == Drag.MOVE) {
-                                    shown = shown.pannedBy(-change.positionChange().x * daysPerPx, currentBounds)
-                                    moved = shown
-                                    change.consume()
-                                }
-                            }
-                        } while (event.changes.any { it.pressed })
-                        if (drag == Drag.UNDECIDED) {
-                            val day = shown.start + (down.position.x - plotLeft) * (shown.span / plotWidth)
-                            nearestDay(currentDays, day)?.let { selected = it.date }
-                        }
-                    }
-                },
-        ) {
-            drawChart(data, today, viewport, Extent(low.toDouble(), high.toDouble()), readout.date, measurer, labelStyle)
+        Readout(readout, data.calories.firstOrNull { it.date == readout.date }?.kcal)
+        Column {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(WEIGHT_HEIGHT)
+                    .testTag("weight chart")
+                    .semantics { contentDescription = description }
+                    .then(gestures),
+            ) {
+                val weights = Extent(low.toDouble(), high.toDouble())
+                drawChart(data, today, viewport, weights, readout.date, !withCalories, measurer, labelStyle)
+            }
+            if (withCalories) {
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(CALORIE_HEIGHT)
+                        .testTag("calorie chart")
+                        .semantics { contentDescription = calorieDescription }
+                        .then(gestures),
+                ) {
+                    val kcal = Extent(0.0, calorieTop.toDouble())
+                    drawCalories(data, today, viewport, kcal, readout.date, measurer, labelStyle)
+                }
+            }
         }
         Detail(stringResource(R.string.weight_chart_hint))
     }
@@ -245,9 +278,9 @@ private fun RangeSelector(selected: ChartRange?, onSelect: (ChartRange) -> Unit)
     }
 }
 
-/** The picked day: its date, the trend that day and each weigh-in. */
+/** The picked day: its date, the trend that day, each weigh-in and the calories, if logged. */
 @Composable
-private fun Readout(day: ChartDay) {
+private fun Readout(day: ChartDay, kcal: Int?) {
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(Formats.date(day.date), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -258,16 +291,68 @@ private fun Readout(day: ChartDay) {
                 modifier = Modifier.testTag("chart readout trend"),
             )
         }
-        Text(
-            uiText(R.string.kg_value, day.weighIns.joinToString(", ") { Formats.kg(it) }).resolve(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Ocean.Mist,
-            modifier = Modifier.testTag("chart readout weigh-ins"),
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                uiText(R.string.kg_value, day.weighIns.joinToString(", ") { Formats.kg(it) }).resolve(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Ocean.Mist,
+                modifier = Modifier.weight(1f).testTag("chart readout weigh-ins"),
+            )
+            if (kcal != null) {
+                Text(
+                    uiText(R.string.kcal_value, kcal).resolve(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ocean.Mist,
+                    modifier = Modifier.testTag("chart readout kcal"),
+                )
+            }
+        }
     }
 }
 
 private fun DrawScope.drawChart(
+    data: ChartData,
+    today: LocalDate,
+    viewport: Viewport,
+    range: Extent,
+    selected: LocalDate,
+    timeLabels: Boolean,
+    measurer: TextMeasurer,
+    labelStyle: TextStyle,
+) {
+    val left = PLOT_LEFT.toPx()
+    val top = PLOT_TOP.toPx()
+    val right = size.width - PLOT_RIGHT.toPx()
+    val bottom = size.height - (if (timeLabels) PLOT_BOTTOM else PLOT_BOTTOM_PLAIN).toPx()
+    if (right <= left || bottom <= top || range.max <= range.min) return
+    val plot = Plot(left, top, right, bottom, viewport, range)
+    val hairline = 1.dp.toPx()
+
+    // Weight gridlines with their labels on the left.
+    val weightStep = weightStep(range, max(2, ((bottom - top) / WEIGHT_LABEL_ROOM.toPx()).toInt()))
+    gridTicks(range, weightStep).forEach { grams ->
+        val y = plot.y(grams.toDouble())
+        drawLine(Ocean.Border, Offset(left, y), Offset(right, y), hairline)
+        val label = measurer.measure(weightLabel(grams, weightStep), labelStyle)
+        drawText(label, topLeft = Offset(left - label.size.width - 6.dp.toPx(), y - label.size.height / 2f))
+    }
+
+    drawTimeAxis(plot, timeLabels, measurer, labelStyle)
+
+    clipRect(left, top, right, bottom) {
+        drawToday(plot, today)
+        drawGoal(data, plot)
+        drawSeries(data.projection, plot, Ocean.Sky.copy(alpha = 0.7f), 2.dp.toPx(), dashed = true)
+        drawDays(data.days, plot, selected)
+        drawSeries(visibleTrend(data, viewport), plot, Ocean.Sky, 2.5.dp.toPx(), dashed = false)
+    }
+}
+
+/**
+ * The calorie chart below the weight chart: a bar for each day's calories, today's paler as
+ * the day is not over, and the target as a dashed line. [range] runs from zero.
+ */
+private fun DrawScope.drawCalories(
     data: ChartData,
     today: LocalDate,
     viewport: Viewport,
@@ -284,38 +369,71 @@ private fun DrawScope.drawChart(
     val plot = Plot(left, top, right, bottom, viewport, range)
     val hairline = 1.dp.toPx()
 
-    // Weight gridlines with their labels on the left.
-    val weightStep = weightStep(range, max(2, ((bottom - top) / WEIGHT_LABEL_ROOM.toPx()).toInt()))
-    weightTicks(range, weightStep).forEach { grams ->
-        val y = plot.y(grams.toDouble())
+    // Calorie gridlines with their labels on the left.
+    val step = calorieStep(range.max, max(2, ((bottom - top) / CALORIE_LABEL_ROOM.toPx()).toInt()))
+    gridTicks(range, step).forEach { kcal ->
+        val y = plot.y(kcal.toDouble())
         drawLine(Ocean.Border, Offset(left, y), Offset(right, y), hairline)
-        val label = measurer.measure(weightLabel(grams, weightStep), labelStyle)
+        val label = measurer.measure(kcal.toString(), labelStyle)
         drawText(label, topLeft = Offset(left - label.size.width - 6.dp.toPx(), y - label.size.height / 2f))
     }
 
-    // Time gridlines with their labels below.
-    val timeStep = timeStep(viewport.span, max(2, ((right - left) / TIME_LABEL_ROOM.toPx()).toInt()))
-    timeTicks(viewport, timeStep).forEach { date ->
-        val x = plot.x(date)
-        drawLine(Ocean.Border.copy(alpha = 0.5f), Offset(x, top), Offset(x, bottom), hairline)
-        val label = measurer.measure(timeLabel(date, timeStep), labelStyle)
-        val labelLeft = x - label.size.width / 2f
-        if (labelLeft >= 0f && labelLeft + label.size.width <= size.width) {
-            drawText(label, topLeft = Offset(labelLeft, bottom + 4.dp.toPx()))
-        }
-    }
+    drawTimeAxis(plot, labels = true, measurer, labelStyle)
 
     clipRect(left, top, right, bottom) {
-        val todayX = plot.x(today)
-        drawLine(Ocean.Mist.copy(alpha = 0.35f), Offset(todayX, top), Offset(todayX, bottom), hairline)
-        drawGoal(data, plot)
-        drawSeries(data.projection, plot, Ocean.Sky.copy(alpha = 0.7f), 2.dp.toPx(), dashed = true)
-        drawDays(data.days, plot, selected)
-        drawSeries(visibleTrend(data, viewport), plot, Ocean.Sky, 2.5.dp.toPx(), dashed = false)
+        drawToday(plot, today)
+        val x = plot.x(selected)
+        drawLine(Ocean.Sky.copy(alpha = 0.35f), Offset(x, top), Offset(x, bottom), hairline)
+        drawCalorieBars(data.calories, plot)
+        data.calorieTargetKcal?.let { target ->
+            val y = plot.y(target.toDouble())
+            drawLine(
+                Ocean.Mist.copy(alpha = 0.8f), Offset(left, y), Offset(right, y), 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+            )
+        }
     }
 }
 
-/** Turns dates and weights into places on the canvas. */
+/** One bar a day from zero up to its calories, all in one colour. */
+private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, plot: Plot) {
+    val width = (plot.dayWidth * 0.6f).coerceIn(1.dp.toPx(), 14.dp.toPx())
+    val corner = CornerRadius(minOf(width / 2, 3.dp.toPx()))
+    val first = plot.viewport.firstDate
+    val last = plot.viewport.lastDate
+    bars.forEach { bar ->
+        if (bar.date < first || bar.date > last || bar.kcal <= 0) return@forEach
+        val x = plot.x(bar.date)
+        val y = plot.y(bar.kcal.toDouble())
+        drawRoundRect(
+            Ocean.CobaltSoft.copy(alpha = if (bar.partial) 0.4f else 0.85f),
+            Offset(x - width / 2, y), Size(width, plot.bottom - y), corner,
+        )
+    }
+}
+
+/** The time gridlines, and their labels below the plot when [labels] is true. */
+private fun DrawScope.drawTimeAxis(plot: Plot, labels: Boolean, measurer: TextMeasurer, labelStyle: TextStyle) {
+    val step = timeStep(plot.viewport.span, max(2, ((plot.right - plot.left) / TIME_LABEL_ROOM.toPx()).toInt()))
+    timeTicks(plot.viewport, step).forEach { date ->
+        val x = plot.x(date)
+        drawLine(Ocean.Border.copy(alpha = 0.5f), Offset(x, plot.top), Offset(x, plot.bottom), 1.dp.toPx())
+        if (!labels) return@forEach
+        val label = measurer.measure(timeLabel(date, step), labelStyle)
+        val labelLeft = x - label.size.width / 2f
+        if (labelLeft >= 0f && labelLeft + label.size.width <= size.width) {
+            drawText(label, topLeft = Offset(labelLeft, plot.bottom + 4.dp.toPx()))
+        }
+    }
+}
+
+/** A faint line through today. */
+private fun DrawScope.drawToday(plot: Plot, today: LocalDate) {
+    val x = plot.x(today)
+    drawLine(Ocean.Mist.copy(alpha = 0.35f), Offset(x, plot.top), Offset(x, plot.bottom), 1.dp.toPx())
+}
+
+/** Turns dates and weights or calories into places on the canvas. */
 private class Plot(
     val left: Float,
     val top: Float,

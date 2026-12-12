@@ -3,7 +3,10 @@ package dev.nebojsadacevic.weightcaltracker.ui
 import dev.nebojsadacevic.weightcaltracker.domain.ChartDay
 import dev.nebojsadacevic.weightcaltracker.domain.Extent
 import dev.nebojsadacevic.weightcaltracker.ui.chart.ChartRange
+import dev.nebojsadacevic.weightcaltracker.ui.chart.MIN_CALORIE_TOP
 import dev.nebojsadacevic.weightcaltracker.ui.chart.MIN_SPAN_DAYS
+import dev.nebojsadacevic.weightcaltracker.ui.chart.calorieStep
+import dev.nebojsadacevic.weightcaltracker.ui.chart.calorieTop
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeStep
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeUnit
 import dev.nebojsadacevic.weightcaltracker.ui.chart.Viewport
@@ -12,7 +15,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.chart.timeStep
 import dev.nebojsadacevic.weightcaltracker.ui.chart.timeTicks
 import dev.nebojsadacevic.weightcaltracker.ui.chart.weightRange
 import dev.nebojsadacevic.weightcaltracker.ui.chart.weightStep
-import dev.nebojsadacevic.weightcaltracker.ui.chart.weightTicks
+import dev.nebojsadacevic.weightcaltracker.ui.chart.gridTicks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -142,11 +145,21 @@ class ChartScaleTest {
     }
 
     @Test
-    fun weightTicksAreRoundSteps() {
+    fun gridTicksAreRoundSteps() {
         val range = Extent(79_300.0, 82_700.0)
         assertEquals(1_000, weightStep(range, 5))
-        assertEquals(listOf(80_000, 81_000, 82_000), weightTicks(range, 1_000))
+        assertEquals(listOf(80_000, 81_000, 82_000), gridTicks(range, 1_000))
         assertEquals(500, weightStep(Extent(80_000.0, 82_000.0), 5))
+    }
+
+    @Test
+    fun calorieAxisStartsAtZeroWithRoomAboveTheHighestBar() {
+        assertEquals(2_750.0, calorieTop(2_500), 1e-9)
+        assertEquals(MIN_CALORIE_TOP * 1.1, calorieTop(300), 1e-9)
+        assertEquals(MIN_CALORIE_TOP * 1.1, calorieTop(null), 1e-9)
+        assertEquals(1_000, calorieStep(2_750.0, 3))
+        assertEquals(500, calorieStep(2_750.0, 6))
+        assertEquals(listOf(0, 1_000, 2_000), gridTicks(Extent(0.0, 2_750.0), 1_000))
     }
 
     @Test
