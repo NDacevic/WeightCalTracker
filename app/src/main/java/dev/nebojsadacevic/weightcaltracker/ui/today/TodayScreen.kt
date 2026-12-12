@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -40,9 +39,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -121,11 +122,8 @@ private fun CaloriesCard(
             } else {
                 NotLogged(Ocean.SkySoft)
             }
-            progress?.let {
-                Text(it.label.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
-            }
+            progress?.let { ProgressRing(it) }
         }
-        progress?.let { ProgressBar(it.fraction, it.overFraction) }
         Footer(Ocean.CobaltSoft) {
             Pill(
                 text = if (total != null) {
@@ -327,34 +325,53 @@ private fun NotLogged(color: Color) {
     )
 }
 
-/** Today's calories against what they are measured against: ice on a lighter cobalt track. */
+/**
+ * How far today's calories have come, as a ring: light up to 100 %, then a second, red lap
+ * past the target. Inside, the percentage over a thin line over what it is measured against.
+ */
 @Composable
-private fun ProgressBar(fraction: Float, overFraction: Float) {
+private fun ProgressRing(progress: CalorieProgress) {
+    val description = progress.label.resolve()
     Box(
         Modifier
-            .fillMaxWidth()
-            .height(10.dp)
-            .clip(CircleShape)
-            .background(Ocean.CobaltSoft)
-            .testTag("calorie bar"),
+            .size(RING_SIZE)
+            .testTag("calorie ring")
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        BarFill(fraction, Ocean.Ice)
-        // Past the target the full bar fills again from the start, in red.
-        BarFill(overFraction, Ocean.Over, Modifier.testTag("calorie bar over"))
+        Canvas(Modifier.matchParentSize()) {
+            val stroke = RING_STROKE.toPx()
+            val inset = stroke / 2
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(inset, inset)
+            drawCircle(Ocean.CobaltSoft, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
+            listOf(progress.fraction to Ocean.Ice, progress.overFraction to Ocean.Over).forEach { (fraction, color) ->
+                if (fraction > 0f) {
+                    drawArc(
+                        color, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                stringResource(R.string.percent_value_tight, progress.percent),
+                style = OceanType.LabelMedium.copy(fontFamily = Headline, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 22.sp),
+                color = Ocean.Ice,
+            )
+            HorizontalDivider(Modifier.width(44.dp).padding(vertical = 3.dp), thickness = 1.dp, color = Ocean.SkySoft.copy(alpha = 0.6f))
+            Text(
+                stringResource(R.string.kcal_value, progress.referenceKcal),
+                style = OceanType.LabelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                color = Ocean.SkySoft,
+            )
+        }
     }
 }
 
-@Composable
-private fun BarFill(fraction: Float, color: Color, modifier: Modifier = Modifier) {
-    if (fraction <= 0f) return
-    Box(
-        modifier
-            .fillMaxWidth(fraction)
-            .fillMaxHeight()
-            .clip(CircleShape)
-            .background(color),
-    )
-}
+private val RING_SIZE = 88.dp
+private val RING_STROKE = 8.dp
 
 /** The bottom of a card, under a divider: a pill or detail on the left, a detail on the right. */
 @Composable

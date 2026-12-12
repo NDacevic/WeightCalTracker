@@ -16,6 +16,7 @@
     <string name="kcal_value">%1$d kcal</string>
     <string name="kg_per_week">%1$s kg/week</string>
     <string name="percent_value">%1$d %%</string>
+    <string name="percent_value_tight">%1$d%%</string>
     <string name="unit_kg">kg</string>
     <string name="unit_percent" formatted="false">%</string>
     <string name="unit_kcal">kcal</string>

@@ -19,6 +19,8 @@ class CalorieProgressTest {
         assertEquals(0.25f, progress.fraction, 0.001f)
         assertEquals(0f, progress.overFraction, 0f)
         assertEquals("25% of 2000", progress.label.en())
+        assertEquals(25, progress.percent)
+        assertEquals(2000, progress.referenceKcal)
     }
 
     @Test
@@ -28,6 +30,7 @@ class CalorieProgressTest {
         assertEquals(1f, progress.fraction, 0f)
         assertEquals(0.3f, progress.overFraction, 0.001f)
         assertEquals("130% of 2000", progress.label.en())
+        assertEquals(130, progress.percent)
     }
 
     @Test
@@ -51,6 +54,8 @@ class CalorieProgressTest {
         val progress = calorieProgress(500, CalorieSummary(average, null, null))!!
         assertEquals(500f / 2400, progress.fraction, 0.001f)
         assertEquals("21% of avg", progress.label.en())
+        assertEquals(21, progress.percent)
+        assertEquals(2400, progress.referenceKcal)
     }
 
     @Test
