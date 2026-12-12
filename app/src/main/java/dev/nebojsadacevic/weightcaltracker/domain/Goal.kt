@@ -65,8 +65,10 @@ data class MaintainProgress(
 )
 
 sealed interface GoalProgress {
-    data class Directional(val goal: Goal, val progress: DirectionalProgress) : GoalProgress
-    data class Maintain(val goal: Goal, val progress: MaintainProgress) : GoalProgress
+    val goal: Goal
+
+    data class Directional(override val goal: Goal, val progress: DirectionalProgress) : GoalProgress
+    data class Maintain(override val goal: Goal, val progress: MaintainProgress) : GoalProgress
 }
 
 /** Within this many grams per week of the plan counts as on track (PLAN 6.2). */

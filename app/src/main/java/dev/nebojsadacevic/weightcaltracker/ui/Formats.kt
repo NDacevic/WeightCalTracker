@@ -204,21 +204,13 @@ object Formats {
         }
     }
 
-    /** The big figure of the goal card with the words under it, such as "8.6 kg" and "to 80.0 kg". */
-    fun goalDistance(progress: GoalProgress): Pair<UiText, UiText> = when (progress) {
-        is GoalProgress.Directional ->
-            kgText(progress.progress.remainingGrams) to
-                uiText(R.string.goal_distance_to, kg(progress.goal.targetGrams))
-        is GoalProgress.Maintain -> {
-            val off = progress.progress.offTargetGrams
-            val target = kg(progress.goal.targetGrams)
-            val distance = kg(abs(off))
-            uiText(R.string.kg_value, distance) to when {
-                distance == "0.0" -> uiText(R.string.goal_distance_from, target)
-                off > 0 -> uiText(R.string.goal_distance_above, target)
-                else -> uiText(R.string.goal_distance_below, target)
-            }
-        }
+    /**
+     * The big figure on the Goal card: what is left to the target for lose and gain, and for
+     * maintain how far the trend is from the target, with a sign that says which side.
+     */
+    fun goalDistance(progress: GoalProgress): UiText = when (progress) {
+        is GoalProgress.Directional -> kgText(progress.progress.remainingGrams)
+        is GoalProgress.Maintain -> signedKg(progress.progress.offTargetGrams)
     }
 
     /** How the goal is going, such as "On track", "Target reached" or "In range". */

@@ -118,10 +118,7 @@
     <string name="goal_summary_reached">%1$s · reached</string>
     <string name="goal_summary_by">%1$s · by %2$s</string>
     <string name="goal_summary_no_estimate">%1$s · no estimate</string>
-    <string name="goal_distance_to">to %1$s kg</string>
-    <string name="goal_distance_from">from %1$s kg</string>
-    <string name="goal_distance_above">above %1$s kg</string>
-    <string name="goal_distance_below">below %1$s kg</string>
+    <string name="goal_target_weight">Target %1$s kg</string>
     <string name="goal_in_range">In range</string>
     <string name="goal_out_of_range">Out of range</string>
     <string name="goal_target_reached">Target reached</string>

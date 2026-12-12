@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -190,6 +191,23 @@ private fun WeightCard(state: TodayUiState, onAdd: () -> Unit, onShowWeighIns: (
     }
 }
 
+/** The goal's target weight in a tinted pill with a target icon, like the trend pill. */
+@Composable
+private fun TargetPill(grams: Int) {
+    val description = uiText(R.string.goal_target_weight, Formats.kg(grams)).resolve()
+    Pill(
+        text = Formats.kgText(grams).resolve(),
+        container = Ocean.CyanSoft,
+        content = Ocean.Sky,
+        horizontalPadding = 12.dp,
+        verticalPadding = 4.dp,
+        leadingIcon = R.drawable.ic_target,
+        modifier = Modifier
+            .testTag("goal target pill")
+            .clearAndSetSemantics { contentDescription = description },
+    )
+}
+
 /** Which way the trend weight is heading, and by how much, in a tinted pill. */
 @Composable
 private fun TrendPill(trend: TrendChange) {
@@ -207,7 +225,7 @@ private fun TrendPill(trend: TrendChange) {
 /** The active goal: how far to go, when it is reached, and how it is going. Opens the Goal screen. */
 @Composable
 private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Unit) {
-    val (distance, target) = Formats.goalDistance(progress)
+    val distance = Formats.goalDistance(progress)
     OceanCard(
         color = Ocean.Elevated,
         onClick = onShow,
@@ -216,7 +234,7 @@ private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Uni
     ) {
         // The target weight sits on the title line, as the other cards' summaries do.
         CardHeader(R.drawable.ic_flag, stringResource(R.string.goal), Ocean.Sky) {
-            Text(target.resolve(), style = OceanType.LabelMedium, color = Ocean.Mist)
+            TargetPill(progress.goal.targetGrams)
         }
         // How far to go is as big as the weight on the Weight card.
         Row(
