@@ -1,5 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
@@ -27,13 +29,14 @@ class StatisticsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeRepository()
     private val settings = FakeSettingsRepository()
+    private val goals = FakeGoalRepository()
     private lateinit var viewModel: StatisticsViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = StatisticsViewModel(store, Today { today }, settings, dispatcher)
+        viewModel = StatisticsViewModel(store, Today { today }, settings, goals, dispatcher)
     }
 
     @After
@@ -126,5 +129,23 @@ class StatisticsViewModelTest {
 
         assertEquals(100, stored().recentWeight)
         assertEquals(100, state.weighting)
+    }
+
+    @Test
+    fun theChartFollowsTheSliderAndShowsTheActiveGoalAndTarget() = runTest {
+        repository.givenWeighIns(today, count = 10)
+        settings.setCalorieTarget(2000)
+        goals.setGoal(Goal(type = GoalType.MAINTAIN, startDate = today.minusDays(5), targetGrams = 90_000), today)
+        watch(viewModel.state, dispatcher)
+
+        assertEquals(10, state.chart.days.size)
+        assertEquals(today, state.today)
+        assertEquals(90_000, state.chart.goal!!.targetGrams)
+        assertEquals(2000, state.chart.calorieTargetKcal)
+        val plain = state.chart.days.last().trendGrams
+
+        viewModel.dragWeighting(100)
+
+        assertNotEquals(plain, state.chart.days.last().trendGrams, 0.01)
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
+import dev.nebojsadacevic.weightcaltracker.ui.chart.WeightChart
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
@@ -65,12 +66,24 @@ fun StatisticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        ChartCard(state)
         TrendCard(state.summary, state.settings)
         SettingsCard(state, viewModel)
         CalorieCard(state)
         AveragesCard(state.summary)
         ChangeCard(state.summary)
         RateCard(state.summary)
+    }
+}
+
+@Composable
+private fun ChartCard(state: StatisticsUiState) {
+    AppCard(stringResource(R.string.weight_chart), Modifier.testTag("chart card")) {
+        if (state.chart.days.isEmpty()) {
+            Detail(stringResource(R.string.no_weigh_ins_yet))
+        } else {
+            WeightChart(state.chart, state.today, Modifier.padding(top = 8.dp))
+        }
     }
 }
 

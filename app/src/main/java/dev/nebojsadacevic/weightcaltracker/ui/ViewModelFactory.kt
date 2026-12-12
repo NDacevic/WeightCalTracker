@@ -21,7 +21,7 @@ val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     initializer { with(app()) { EditorViewModel(repository, logStore, today, undoMessages) } }
     initializer { with(app()) { TodayViewModel(logStore, today, settings, goals) } }
     initializer { with(app()) { HistoryViewModel(logStore) } }
-    initializer { with(app()) { StatisticsViewModel(logStore, today, settings) } }
+    initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals) } }
     initializer { with(app()) { GoalViewModel(goals, logStore, today, settings) } }
     initializer { with(app()) { SettingsViewModel(repository, undoMessages) } }
 }

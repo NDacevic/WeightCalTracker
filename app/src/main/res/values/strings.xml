@@ -191,6 +191,9 @@
 
     <!-- Statistics -->
     <string name="trend_weight">Trend weight</string>
+    <string name="weight_chart">Weight chart</string>
+    <string name="weight_chart_hint">Drag sideways to move, pinch to zoom, tap a day to see its weigh-ins.</string>
+    <string name="chart_trend">Trend %1$s kg</string>
     <string name="no_weigh_ins_yet">No weigh-ins yet</string>
     <string name="trend_basis">Average of %1$s, %2$s to %3$s</string>
     <plurals name="smoothing_more_than_logged">

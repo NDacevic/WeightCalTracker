@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -25,6 +26,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click as tap
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
@@ -442,6 +448,29 @@ class LoggingFlowTest {
         waitForText("100 %")
         // Newer values are lighter, so weighting them more lowers the trend
         waitForText("90.1 kg")
+    }
+
+    @Test
+    fun theWeightChartShowsTheLatestDayAndCanBeMovedZoomedAndTapped() {
+        seedTenDays()
+        click(hasText("Statistics") and hasClickAction())
+        waitFor(hasTestTag("weight chart"))
+        // The readout opens on the latest weighed day: yesterday's 90.0 kg, trend of 90.0 to 90.6
+        waitFor(hasTestTag("chart readout trend") and hasText("Trend 90.3 kg"))
+        waitFor(hasTestTag("chart readout weigh-ins") and hasText("90.0 kg"))
+        screenshot("13-weight-chart")
+
+        val chart = app.onNodeWithTag("weight chart")
+        chart.performTouchInput { swipeRight() }
+        chart.performTouchInput { swipeLeft() }
+        chart.performTouchInput {
+            val middle = center
+            pinch(middle - Offset(20f, 0f), middle - Offset(200f, 0f), middle + Offset(20f, 0f), middle + Offset(200f, 0f))
+        }
+        // A tap picks the nearest weighed day, so the readout still shows one
+        chart.performTouchInput { tap(center) }
+        waitFor(hasTestTag("chart readout weigh-ins") and hasText(" kg", substring = true))
+        waitFor(hasTestTag("chart readout trend") and hasText("Trend 9", substring = true))
     }
 
     @Test

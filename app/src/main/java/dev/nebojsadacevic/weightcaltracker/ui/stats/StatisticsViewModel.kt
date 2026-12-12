@@ -2,11 +2,16 @@ package dev.nebojsadacevic.weightcaltracker.ui.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.ChartData
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.chartData
 import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.domain.statsSummary
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
@@ -41,6 +46,9 @@ data class StatisticsUiState(
     /** The Monday the calorie average starts on. */
     val calorieStart: LocalDate,
     val calories: CalorieSummary,
+    /** What the weight chart draws, with the weighting the slider shows. */
+    val chart: ChartData,
+    val today: LocalDate,
 )
 
 /** How long typing has to pause before a typed setting is saved. */
@@ -51,6 +59,7 @@ class StatisticsViewModel(
     logStore: LogStore,
     today: Today,
     private val settings: SettingsRepository,
+    goals: GoalRepository,
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     /** The weighting while the slider is dragged, before it is saved; null otherwise. */
@@ -59,9 +68,13 @@ class StatisticsViewModel(
     private val days = logStore.days.filterNotNull()
 
     /** The part that follows the slider. Only the latest position is worked out. */
-    private val trend = combine(days, today.date, settings.settings, draggedWeighting) { days, date, stored, dragged ->
-        Triple(days, date, dragged?.let { stored.copy(recentWeight = it) } ?: stored)
-    }.mapLatest { (days, date, shown) -> shown to statsSummary(days, date, shown) }
+    private val trend = combine(
+        days, today.date, settings.settings, draggedWeighting, goals.goals,
+    ) { days, date, stored, dragged, allGoals ->
+        TrendInput(days, date, dragged?.let { stored.copy(recentWeight = it) } ?: stored, allGoals.firstOrNull { it.active })
+    }.mapLatest { (days, date, shown, goal) ->
+        TrendPart(shown, statsSummary(days, date, shown), chartData(days, date, shown, goal), date)
+    }
 
     /** The calorie part, which the slider does not affect. */
     private val calories = combine(days, today.date, settings.calorieSettings()) { days, date, (weeks, target) ->
@@ -70,15 +83,17 @@ class StatisticsViewModel(
 
     /** Null until everything has been read. */
     val state: StateFlow<StatisticsUiState?> =
-        combine(settings.settings, trend, calories) { stored, (shown, summary), calories ->
+        combine(settings.settings, trend, calories) { stored, trend, calories ->
             StatisticsUiState(
                 settings = stored,
-                weighting = shown.recentWeight,
-                summary = summary,
+                weighting = trend.shown.recentWeight,
+                summary = trend.summary,
                 calorieWeeks = calories.weeks,
                 calorieTarget = calories.target,
                 calorieStart = calories.start,
                 calories = calories.summary,
+                chart = trend.chart.copy(calorieTargetKcal = calories.target),
+                today = trend.date,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -131,6 +146,10 @@ class StatisticsViewModel(
             write()
         }
     }
+
+    private data class TrendInput(val days: List<DaySummary>, val date: LocalDate, val shown: StatSettings, val goal: Goal?)
+
+    private class TrendPart(val shown: StatSettings, val summary: StatsSummary, val chart: ChartData, val date: LocalDate)
 
     private class CaloriePart(val weeks: Int, val target: Int?, val start: LocalDate, val summary: CalorieSummary)
 
