@@ -1,7 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -139,7 +141,7 @@ class StatisticsTest {
     fun needIsTheTargetTotalLessTheEarlierDays() {
         val days = listOf(kcalDay("2026-12-09", 1800), kcalDay("2026-11-30", 2000))
         // Three days at 2000 is 6000, and 3800 is already eaten.
-        assertEquals(CalorieNeed(2000, 2200, 0, alreadyOver = false), calorieNeed(days, today, 2000))
+        assertEquals(CalorieNeed(2000, 2200, 0), calorieNeed(days, today, 2000))
     }
 
     @Test
@@ -165,13 +167,43 @@ class StatisticsTest {
     @Test
     fun needLeftIsZeroOnceReached() {
         val days = listOf(kcalDay("2026-12-10", 2500), kcalDay("2026-12-09", 1800))
-        assertEquals(0, calorieNeed(days, today, 2000).leftKcal)
+        val need = calorieNeed(days, today, 2000)
+        assertEquals(0, need.leftKcal)
+        // 2200 was needed, so eating 2500 puts the period 300 over.
+        assertEquals(300, need.overKcal)
+        assertFalse(need.alreadyOver)
+    }
+
+    @Test
+    fun notOverWhenExactlyOnTheTarget() {
+        val days = listOf(kcalDay("2026-12-10", 2200), kcalDay("2026-12-09", 1800))
+        assertEquals(0, calorieNeed(days, today, 2000).overKcal)
     }
 
     @Test
     fun needIsZeroAndFlaggedWhenEarlierDaysAreAlreadyOverTheTarget() {
         val days = listOf(kcalDay("2026-12-09", 5000))
-        assertEquals(CalorieNeed(2000, 0, 0, alreadyOver = true), calorieNeed(days, today, 2000))
+        // Two days at 2000 allow 4000, so 1000 over even eating nothing today.
+        val need = calorieNeed(days, today, 2000)
+        assertEquals(CalorieNeed(2000, 0, 0, surplusKcal = 1000), need)
+        assertTrue(need.alreadyOver)
+        assertEquals(1000, need.overKcal)
+    }
+
+    @Test
+    fun overGrowsWithWhatIsEatenToday() {
+        val days = listOf(kcalDay("2026-12-10", 300, 200), kcalDay("2026-12-09", 5000))
+        val need = calorieNeed(days, today, 2000)
+        assertEquals(1000, need.surplusKcal)
+        assertEquals(1500, need.overKcal)
+    }
+
+    @Test
+    fun notOverWhileTheTargetCanStillBeReached() {
+        val need = calorieNeed(listOf(kcalDay("2026-12-09", 1800)), today, 2000)
+        assertEquals(0, need.surplusKcal)
+        assertEquals(0, need.overKcal)
+        assertFalse(need.alreadyOver)
     }
 
     @Test

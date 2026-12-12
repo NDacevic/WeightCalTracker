@@ -86,7 +86,7 @@
     <string name="average_kcal_both">Avg %1$d → %2$d</string>
     <string name="average_kcal">Avg %1$d</string>
     <string name="average_kcal_with_today">Avg %1$d incl. today</string>
-    <string name="need_over_target">Over target</string>
+    <string name="need_over_target">%1$d over target</string>
     <string name="need_eat">Eat %1$d</string>
     <string name="need_reached">%1$d reached</string>
     <string name="need_eat_left">Eat %1$d · %2$d left</string>

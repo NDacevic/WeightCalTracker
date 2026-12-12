@@ -42,18 +42,29 @@ fun recentStart(today: LocalDate, weeks: Int = DEFAULT_CALORIE_WEEKS): LocalDate
  * daily target.
  *
  * [neededKcal] is the target times the days in the average, less the earlier days.
- * It is not limited upwards. Below zero it is [alreadyOver]: even eating nothing
- * leaves the average above the target, and [neededKcal] is then 0.
+ * It is not limited upwards. Below zero, even eating nothing leaves the average above
+ * the target: [neededKcal] is then 0 and [surplusKcal] says by how much.
  */
 data class CalorieNeed(
     val targetKcal: Int,
     val neededKcal: Int,
     /** Calories logged today so far. */
     val eatenKcal: Int,
-    val alreadyOver: Boolean,
+    /** How far the earlier days alone are above what the target allows; 0 when they are not. */
+    val surplusKcal: Int = 0,
 ) {
+    /** Even eating nothing today leaves the average above the target. */
+    val alreadyOver: Boolean get() = surplusKcal > 0
+
     /** What is left of [neededKcal] after what is logged; zero once it is reached. */
     val leftKcal: Int get() = (neededKcal - eatenKcal).coerceAtLeast(0)
+
+    /**
+     * How far the interval, with today as logged so far, is above what the target allows;
+     * 0 while it is not. It grows with every entry today, whether the earlier days were
+     * already over or today's entries went past [neededKcal].
+     */
+    val overKcal: Int get() = (surplusKcal + eatenKcal - neededKcal).coerceAtLeast(0)
 }
 
 /** What the calorie cards show for the interval from [recentStart] up to today. */
@@ -84,7 +95,7 @@ fun calorieSummary(
     val todayKcal = days.on(today)?.totalKcal
     val need = targetKcal?.let { target ->
         val needed = target * (earlier.size + 1) - earlier.sum()
-        CalorieNeed(target, needed.coerceAtLeast(0), todayKcal ?: 0, alreadyOver = needed < 0)
+        CalorieNeed(target, needed.coerceAtLeast(0), todayKcal ?: 0, surplusKcal = (-needed).coerceAtLeast(0))
     }
     return CalorieSummary(
         average = CalorieAverage.of(earlier),

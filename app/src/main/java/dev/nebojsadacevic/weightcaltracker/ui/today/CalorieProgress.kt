@@ -10,32 +10,41 @@ import kotlin.math.roundToInt
 data class CalorieProgress(
     /** How much of the bar is filled, 0 to 1. */
     val fraction: Float,
-    /** What the bar is measured against, such as "21% of 2600". */
+    /**
+     * How much of the bar is filled again, in red, past the daily target: 0 up to the
+     * target, 1 at twice the target and beyond. Always 0 without a target.
+     */
+    val overFraction: Float,
+    /** What the bar is measured against, such as "21% of 2000". */
     val label: UiText,
 )
 
 /**
- * The bar fills towards what to eat today when a daily target is set, and otherwise towards
- * the average of the days before today. Null when there is nothing to measure against: no
- * target and no earlier days, or a target the earlier days are already over.
+ * Only today counts. With a daily target the bar fills towards it, and past it fills again
+ * in red while the percentage goes on above 100. Without a target it fills towards the
+ * average of the days before today and stops when full, as the average is not a limit.
+ * Null when there is nothing to measure against: no target and no earlier days.
  */
 fun calorieProgress(eaten: Int, calories: CalorieSummary): CalorieProgress? {
-    val need = calories.need
+    val target = calories.need?.targetKcal
     val average = calories.average
-    val reference: Int
-    val label: (Int) -> UiText
-    when {
-        need != null -> {
-            if (need.alreadyOver || need.neededKcal <= 0) return null
-            reference = need.neededKcal
-            label = { percent -> uiText(R.string.percent_of_kcal, percent, need.neededKcal) }
+    return when {
+        target != null && target > 0 -> {
+            val ratio = eaten.toDouble() / target
+            CalorieProgress(
+                fraction = ratio.toFloat().coerceIn(0f, 1f),
+                overFraction = (ratio - 1).toFloat().coerceIn(0f, 1f),
+                label = uiText(R.string.percent_of_kcal, (ratio * 100).roundToInt(), target),
+            )
         }
         average != null && average.kcal > 0 -> {
-            reference = average.kcal
-            label = { percent -> uiText(R.string.percent_of_average, percent) }
+            val ratio = eaten.toDouble() / average.kcal
+            CalorieProgress(
+                fraction = ratio.toFloat().coerceIn(0f, 1f),
+                overFraction = 0f,
+                label = uiText(R.string.percent_of_average, (ratio * 100).roundToInt()),
+            )
         }
-        else -> return null
+        else -> null
     }
-    val ratio = eaten.toDouble() / reference
-    return CalorieProgress(ratio.toFloat().coerceIn(0f, 1f), label((ratio * 100).roundToInt()))
 }

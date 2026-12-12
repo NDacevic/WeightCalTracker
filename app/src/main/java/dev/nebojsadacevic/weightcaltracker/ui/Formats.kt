@@ -119,7 +119,7 @@ object Formats {
 
     /** What to eat today to reach the target average, and what is left of it. */
     fun calorieNeed(need: CalorieNeed): UiText = when {
-        need.alreadyOver -> uiText(R.string.need_over_target)
+        need.overKcal > 0 -> uiText(R.string.need_over_target, need.overKcal)
         need.eatenKcal == 0 -> uiText(R.string.need_eat, need.neededKcal)
         need.leftKcal == 0 -> uiText(R.string.need_reached, need.neededKcal)
         else -> uiText(R.string.need_eat_left, need.neededKcal, need.leftKcal)

@@ -124,7 +124,7 @@ private fun CaloriesCard(
                 Text(it.label.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
             }
         }
-        progress?.let { ProgressBar(it.fraction) }
+        progress?.let { ProgressBar(it.fraction, it.overFraction) }
         Footer(Ocean.CobaltSoft) {
             Pill(
                 text = if (total != null) {
@@ -311,24 +311,31 @@ private fun NotLogged(color: Color) {
 
 /** Today's calories against what they are measured against: ice on a lighter cobalt track. */
 @Composable
-private fun ProgressBar(fraction: Float) {
+private fun ProgressBar(fraction: Float, overFraction: Float) {
     Box(
         Modifier
             .fillMaxWidth()
             .height(10.dp)
             .clip(CircleShape)
-            .background(Ocean.CobaltSoft),
+            .background(Ocean.CobaltSoft)
+            .testTag("calorie bar"),
     ) {
-        if (fraction > 0f) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(Ocean.Ice),
-            )
-        }
+        BarFill(fraction, Ocean.Ice)
+        // Past the target the full bar fills again from the start, in red.
+        BarFill(overFraction, Ocean.Over, Modifier.testTag("calorie bar over"))
     }
+}
+
+@Composable
+private fun BarFill(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+    if (fraction <= 0f) return
+    Box(
+        modifier
+            .fillMaxWidth(fraction)
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .background(color),
+    )
 }
 
 /** The bottom of a card, under a divider: a pill or detail on the left, a detail on the right. */

@@ -52,10 +52,13 @@ class FormatsTest {
 
     @Test
     fun calorieNeedSaysWhatToEatAndWhatIsLeft() {
-        assertEquals("Eat 2600", Formats.calorieNeed(CalorieNeed(2000, 2600, 0, false)).en())
-        assertEquals("Eat 2600 \u00b7 1400 left", Formats.calorieNeed(CalorieNeed(2000, 2600, 1200, false)).en())
-        assertEquals("2600 reached", Formats.calorieNeed(CalorieNeed(2000, 2600, 2700, false)).en())
-        assertEquals("Over target", Formats.calorieNeed(CalorieNeed(2000, 0, 0, true)).en())
+        assertEquals("Eat 2600", Formats.calorieNeed(CalorieNeed(2000, 2600, 0)).en())
+        assertEquals("Eat 2600 \u00b7 1400 left", Formats.calorieNeed(CalorieNeed(2000, 2600, 1200)).en())
+        assertEquals("2600 reached", Formats.calorieNeed(CalorieNeed(2000, 2600, 2600)).en())
+        assertEquals("1000 over target", Formats.calorieNeed(CalorieNeed(2000, 0, 0, surplusKcal = 1000)).en())
+        assertEquals("1450 over target", Formats.calorieNeed(CalorieNeed(2000, 0, 450, surplusKcal = 1000)).en())
+        // Eating past what was left puts the period over the target as well.
+        assertEquals("100 over target", Formats.calorieNeed(CalorieNeed(2000, 2600, 2700)).en())
     }
 
     @Test

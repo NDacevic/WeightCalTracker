@@ -41,6 +41,9 @@ object Ocean {
     /** Quieter text: units, details, unselected tabs. */
     val Mist = Color(0xFF93AECA)
 
+    /** Past the daily target: the second, red fill of the Calories card's bar. */
+    val Over = Color(0xFFF87171)
+
     /** The snackbar, light so that it stands out. */
     val SnackSurface = Color(0xFFE6F2FF)
     val SnackInk = Color(0xFF081529)
