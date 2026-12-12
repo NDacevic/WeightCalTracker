@@ -229,18 +229,23 @@ private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Uni
         }
         Footer(Ocean.Border) {
             FooterText(Formats.goalSummary(progress), Ocean.Mist, end = false)
-            FooterText(Formats.goalStatusText(progress), Ocean.Mist)
+            // How it is going, unless the badge already says it in place of the weeks.
+            if (Formats.goalEstimate(progress) != null) {
+                FooterText(Formats.goalStatusText(progress), Ocean.Mist)
+            }
         }
     }
 }
 
-/** About how long until the goal is reached, and the weekly rate. Left out when neither is known. */
+/**
+ * About how long until the goal is reached, or why that cannot be said, over the weekly rate.
+ * Left out when neither is known.
+ */
 @Composable
 private fun PaceBadge(progress: GoalProgress, today: LocalDate) {
-    val date = (progress as? GoalProgress.Directional)?.progress
-        ?.takeUnless { it.reached }?.dateAtCurrentRate
+    val headline = Formats.paceHeadline(progress, today)
     val rate = Formats.displayedRate(progress)
-    if (date == null && rate == null) return
+    if (headline == null && rate == null) return
     Column(
         Modifier
             .clip(RoundedCornerShape(16.dp))
@@ -248,7 +253,9 @@ private fun PaceBadge(progress: GoalProgress, today: LocalDate) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        date?.let { Text(Formats.weeksUntil(it, today).resolve(), style = OceanType.LabelMedium.copy(fontFamily = Headline), color = Ocean.Sky) }
+        headline?.let {
+            Text(it.resolve(), style = OceanType.LabelMedium.copy(fontFamily = Headline), color = Ocean.Sky)
+        }
         rate?.let { Text(Formats.weeklyRate(it).resolve(), style = OceanType.LabelSmall, color = Ocean.Mist) }
     }
 }

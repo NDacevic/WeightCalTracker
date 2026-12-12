@@ -141,6 +141,33 @@ object Formats {
         return uiPlural(R.plurals.weeks_estimate, ((days + 6) / 7).toInt())
     }
 
+    /** When a lose or gain goal is reached at the current rate; null when there is no such date. */
+    fun goalEstimate(progress: GoalProgress): LocalDate? =
+        (progress as? GoalProgress.Directional)?.progress?.takeUnless { it.reached }?.dateAtCurrentRate
+
+    /**
+     * The top line of the goal card's pace badge: about how many weeks to go, or else why
+     * there are none ("Wrong way", "Stalled", "Target reached"; "In range" for maintain).
+     * Null while there are too few weigh-ins to tell.
+     */
+    fun paceHeadline(progress: GoalProgress, today: LocalDate): UiText? = when (progress) {
+        is GoalProgress.Maintain ->
+            uiText(if (progress.progress.inRange) R.string.goal_in_range else R.string.goal_out_of_range)
+        is GoalProgress.Directional -> {
+            val p = progress.progress
+            val date = goalEstimate(progress)
+            val rate = p.actualGramsPerWeek
+            when {
+                p.reached -> uiText(R.string.goal_target_reached)
+                date != null -> weeksUntil(date, today)
+                rate == null -> null
+                // The rate counts towards the target, so below zero the weight moves away from it.
+                rate < 0 -> uiText(R.string.pace_wrong_way)
+                else -> uiText(R.string.pace_stalled)
+            }
+        }
+    }
+
     /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */
     fun goal(goal: Goal): UiText = when (goal.type) {
         GoalType.LOSE -> uiText(R.string.goal_lose_to, kg(goal.targetGrams))

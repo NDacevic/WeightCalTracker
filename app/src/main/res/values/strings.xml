@@ -96,6 +96,9 @@
     <string name="kcal_above_average">%1$d kcal above avg</string>
     <string name="kcal_at_average">At the avg</string>
     <string name="latest_weigh_in">Latest at %1$s</string>
+    <!-- The goal card's pace badge when there are no weeks to count. -->
+    <string name="pace_wrong_way">Wrong way</string>
+    <string name="pace_stalled">Stalled</string>
     <plurals name="weeks_estimate">
         <item quantity="one">~%d wk</item>
         <item quantity="other">~%d wks</item>
