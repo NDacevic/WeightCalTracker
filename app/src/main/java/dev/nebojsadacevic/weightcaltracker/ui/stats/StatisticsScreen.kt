@@ -36,6 +36,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.components.TrendArrow
 import dev.nebojsadacevic.weightcaltracker.ui.chart.WeightChart
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalProgressCard
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalUiState
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
@@ -70,12 +72,13 @@ fun StatisticsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
 }
 
 /**
- * The figures behind the charts, opened from the Statistics top bar: the trend weight,
- * calorie average, averages, change in trend weight, rate and projections. Their settings
- * are on the Settings screen ([TrendSettings] and [CalorieSettings]).
+ * The figures behind the charts, opened from the Graph top bar and from Home's goal card:
+ * the trend weight, how the goal is going, calorie average, averages, change in trend
+ * weight, rate and projections. Their settings, and the goal, are
+ * set on the Settings screen. [goal] is null while it loads.
  */
 @Composable
-fun StatisticsDetailsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
+fun StatisticsDetailsScreen(state: StatisticsUiState, goal: GoalUiState?, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxSize()
@@ -84,6 +87,7 @@ fun StatisticsDetailsScreen(state: StatisticsUiState, modifier: Modifier = Modif
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TrendCard(state.summary, state.settings)
+        goal?.active?.let { GoalProgressCard(it, goal.progress) }
         CalorieCard(state)
         AveragesCard(state.summary)
         ChangeCard(state.summary)

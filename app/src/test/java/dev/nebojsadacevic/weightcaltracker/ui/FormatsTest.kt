@@ -180,9 +180,15 @@ class FormatsTest {
         assertEquals("Yesterday", Formats.relativeDate(today.minusDays(1), today).en())
         assertEquals("Last: 95.4 kg, Today", Formats.lastWeight(95_400, today, today).en())
         assertEquals(
-            "Maintain 90.0 kg ±1.0 kg",
+            "Maintain · 90.0 kg",
             Formats.goal(dev.nebojsadacevic.weightcaltracker.domain.Goal(
                 type = dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, startDate = today, targetGrams = 90_000,
+            )).en(),
+        )
+        assertEquals(
+            "Lose · 80.0 kg",
+            Formats.goal(dev.nebojsadacevic.weightcaltracker.domain.Goal(
+                type = dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, startDate = today, targetGrams = 80_000,
             )).en(),
         )
     }

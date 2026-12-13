@@ -224,7 +224,7 @@ private fun TrendPill(trend: TrendChange) {
     )
 }
 
-/** The active goal: how far to go, when it is reached, and how it is going. Opens the Goal screen. */
+/** The active goal: how far to go, when it is reached, and how it is going. Opens Details. */
 @Composable
 private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Unit) {
     val distance = Formats.goalDistance(progress)

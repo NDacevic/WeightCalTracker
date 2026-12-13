@@ -48,7 +48,6 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.SquareIconButton
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
-import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalScreen
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
@@ -70,7 +69,6 @@ import java.time.LocalDate
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
     TODAY("today", R.string.home, R.drawable.ic_home),
     STATISTICS("statistics", R.string.graph, R.drawable.ic_show_chart),
-    GOAL("goal", R.string.goal, R.drawable.ic_flag),
 }
 
 /** The tab's icon when it is selected: Home fills in, the others stay as they are. */
@@ -271,16 +269,20 @@ private fun MainScreens(
                         onShowCalories = {
                             navigation.navigate(calorieDayRoute(it.today)) { launchSingleTop = true }
                         },
-                        onShowGoal = { navigateToTab(navigation, Destination.GOAL) },
+                        onShowGoal = {
+                            navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
+                        },
                     )
                 }
             }
             composable(SETTINGS_ROUTE) {
                 val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
+                val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
+                val goal by goalViewModel.state.collectAsStateWithLifecycle()
                 val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
                 val stats by statsViewModel.state.collectAsStateWithLifecycle()
-                SettingsScreen(state, viewModel, stats, statsViewModel)
+                SettingsScreen(state, viewModel, goal, goalViewModel, stats, statsViewModel)
             }
             composable(WEIGH_INS_ROUTE) {
                 val viewModel = viewModel { DayViewModel(logStore, today, date = null) }
@@ -313,18 +315,9 @@ private fun MainScreens(
             composable(STATISTICS_DETAILS_ROUTE) {
                 val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let { StatisticsDetailsScreen(it) }
-            }
-            composable(Destination.GOAL.route) {
-                val viewModel: GoalViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let {
-                    GoalScreen(
-                        state = it,
-                        onSetGoal = viewModel::setGoal,
-                        onEndGoal = viewModel::endGoal,
-                    )
-                }
+                val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
+                val goal by goalViewModel.state.collectAsStateWithLifecycle()
+                state?.let { StatisticsDetailsScreen(it, goal) }
             }
             composable(HISTORY_ROUTE) {
                 val viewModel: HistoryViewModel = viewModel(factory = AppViewModels)

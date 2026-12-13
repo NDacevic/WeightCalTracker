@@ -168,12 +168,8 @@ object Formats {
         }
     }
 
-    /** What a goal is, such as "Lose to 80.0 kg" or "Maintain 90.0 kg ±1.0 kg". */
-    fun goal(goal: Goal): UiText = when (goal.type) {
-        GoalType.LOSE -> uiText(R.string.goal_lose_to, kg(goal.targetGrams))
-        GoalType.GAIN -> uiText(R.string.goal_gain_to, kg(goal.targetGrams))
-        GoalType.MAINTAIN -> uiText(R.string.goal_maintain_at, kg(goal.targetGrams), kg(goal.rangeGrams))
-    }
+    /** What a goal is: its kind, a dot and the target, such as "Lose · 80.0 kg" or "Maintain · 90.0 kg". */
+    fun goal(goal: Goal): UiText = uiText(R.string.goal_type_and_target, goalType(goal.type), kg(goal.targetGrams))
 
     /** The kind of goal on its own, such as "Lose". */
     fun goalType(type: GoalType): UiText = when (type) {

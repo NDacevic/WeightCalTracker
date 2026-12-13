@@ -598,58 +598,83 @@ class LoggingFlowTest {
         waitForText("\u22120.3 kg (3 days)")
     }
 
-    private fun openGoalTab() = click(hasText("Goal") and hasClickAction())
+    /** Settings, with the Goal card at the top. */
+    private fun openGoalSettings() {
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("goal settings"))
+    }
+
+    /** Opens the form in the Goal card and saves a goal to lose down to [kg]. */
+    private fun setLoseGoal(kg: String) {
+        click(hasTestTag("set goal"))
+        waitForText("Set a goal")
+        app.onNodeWithTag("goal target").performTextInput(kg)
+        click(hasTestTag("save goal"))
+    }
 
     @Test
-    fun aGoalCanBeSetAndItsProgressShowsOnTheGoalScreenAndOnToday() {
+    fun aGoalSetInSettingsShowsOnHomeAndItsProgressOnDetails() {
         seedTenDays()
-        openGoalTab()
-        waitForText("Set a goal")
-        app.onNodeWithTag("goal target").performTextInput("80")
-        click(hasTestTag("save goal"))
-        waitForText("Lose to 80.0 kg")
+        openGoalSettings()
+        waitForText("No goal set.")
+        setLoseGoal("80")
+        // Saving closes the form and shows the goal with its buttons
+        waitForText("Lose · 80.0 kg")
+        waitFor(hasTestTag("change goal"))
+        waitFor(hasTestTag("end goal"))
+        app.onAllNodes(hasTestTag("goal form")).assertCountEquals(0)
+        screenshot("13-goal-settings")
+        click(hasContentDescription("Back"))
+
+        // Home's goal card opens Details, where the progress is
+        waitFor(hasTestTag("goal card"))
+        waitForText("Lose · ")
+        click(hasTestTag("goal card"))
+        waitFor(hasTestTag("goal progress"))
         waitFor(hasTestTag("goal status"))
         waitForText("Started at")
         waitForText("Reached as planned")
-        screenshot("13-goal")
-        click(hasText("Home") and hasClickAction())
-        waitFor(hasTestTag("goal card"))
-        waitForText("Lose · ")
+        screenshot("13b-goal-details")
     }
 
     @Test
-    fun theGoalFormNamesTheFieldsThatAreWrong() {
-        openGoalTab()
-        waitForText("Set a goal")
+    fun theGoalFormNamesTheFieldsThatAreWrongAndCanBeCancelled() {
+        openGoalSettings()
+        click(hasTestTag("set goal"))
         click(hasTestTag("save goal"))
         waitForText("Required")
+        click(hasTestTag("cancel goal"))
+        waitFor(hasTestTag("set goal"))
+        app.onAllNodes(hasTestTag("goal form")).assertCountEquals(0)
     }
 
     @Test
-    fun changingTheGoalKeepsTheOldOneInTheHistory() {
+    fun changingTheGoalReplacesIt() {
         seedTenDays()
-        openGoalTab()
-        waitForText("Set a goal")
-        app.onNodeWithTag("goal target").performTextInput("80")
-        click(hasTestTag("save goal"))
-        waitFor(hasTestTag("change goal"))
+        openGoalSettings()
+        setLoseGoal("80")
         click(hasTestTag("change goal"))
         waitForText("Change goal")
         click(hasTestTag("type maintain"))
         app.onNodeWithTag("goal target").performTextReplacement("90")
         click(hasTestTag("save goal"))
-        waitForText("Maintain 90.0 kg", )
-        waitFor(hasTestTag("earlier goals"))
-        waitForText("Lose to 80.0 kg")
+        waitForText("Maintain · 90.0 kg")
+        waitForNoText("Lose · 80.0 kg")
+        click(hasContentDescription("Back"))
+
+        // Details shows how the new goal is going, and nothing of the old one
+        openStatisticsDetails()
+        waitFor(hasTestTag("goal progress"))
+        waitForText("Maintain · 90.0 kg")
+        waitForNoText("Lose · 80.0 kg")
     }
 
     @Test
-    fun endingTheGoalBringsBackTheForm() {
-        openGoalTab()
-        waitForText("Set a goal")
-        app.onNodeWithTag("goal target").performTextInput("80")
-        click(hasTestTag("save goal"))
+    fun endingTheGoalBringsBackSetGoal() {
+        openGoalSettings()
+        setLoseGoal("80")
         click(hasTestTag("end goal"))
-        waitForText("Set a goal")
+        waitFor(hasTestTag("set goal"))
+        waitForText("No goal set.")
     }
 }

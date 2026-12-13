@@ -1,14 +1,12 @@
 package dev.nebojsadacevic.weightcaltracker.ui.goal
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -38,9 +36,14 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.components.Line
 import java.time.LocalDate
 
-/** The active goal with how it is going, a form to set or change it, and the earlier goals. */
+/**
+ * The goal at the top of Settings: what it is, with Change goal and End goal, or Set goal
+ * without one. Setting or changing it opens the form in the card, which closes again once
+ * the goal is saved or the change is cancelled. How the goal is going is on Details
+ * ([GoalProgressCard]).
+ */
 @Composable
-fun GoalScreen(
+fun GoalSettings(
     state: GoalUiState,
     onSetGoal: (Goal) -> Unit,
     onEndGoal: () -> Unit,
@@ -48,15 +51,13 @@ fun GoalScreen(
 ) {
     val active = state.active
     var editing by rememberSaveable { mutableStateOf(false) }
-
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (active == null || editing) {
+    val title = when {
+        !editing -> R.string.goal
+        active == null -> R.string.set_a_goal
+        else -> R.string.change_goal
+    }
+    AppCard(stringResource(title), modifier.animateContentSize().testTag("goal settings"), spacing = 8.dp) {
+        if (editing) {
             GoalForm(
                 current = active,
                 today = state.today,
@@ -64,17 +65,31 @@ fun GoalScreen(
                     onSetGoal(it)
                     editing = false
                 },
-                onCancel = if (active != null) ({ editing = false }) else null,
+                onCancel = { editing = false },
             )
+        } else if (active == null) {
+            Detail(stringResource(R.string.no_goal_set))
+            Button(onClick = { editing = true }, modifier = Modifier.testTag("set goal")) {
+                Text(stringResource(R.string.set_goal))
+            }
         } else {
-            GoalCard(active, state.progress, onChange = { editing = true }, onEnd = onEndGoal)
+            Text(Formats.goal(active).resolve(), style = MaterialTheme.typography.titleMedium)
+            Detail(stringResource(R.string.since, Formats.date(active.startDate)))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("change goal")) {
+                    Text(stringResource(R.string.change_goal))
+                }
+                OutlinedButton(onClick = onEndGoal, modifier = Modifier.testTag("end goal")) {
+                    Text(stringResource(R.string.end_goal))
+                }
+            }
         }
-        if (state.earlier.isNotEmpty()) EarlierGoals(state.earlier)
     }
 }
 
+/** The fields of a new goal, inside [GoalSettings]. */
 @Composable
-private fun GoalForm(current: Goal?, today: LocalDate, onSave: (Goal) -> Unit, onCancel: (() -> Unit)?) {
+private fun GoalForm(current: Goal?, today: LocalDate, onSave: (Goal) -> Unit, onCancel: () -> Unit) {
     var type by rememberSaveable { mutableStateOf(current?.type ?: GoalType.LOSE) }
     var target by rememberSaveable { mutableStateOf(current?.let { Formats.kg(it.targetGrams) } ?: "") }
     var amount by rememberSaveable { mutableStateOf(current?.let { amountOf(it) } ?: defaultAmount(GoalType.LOSE)) }
@@ -82,11 +97,7 @@ private fun GoalForm(current: Goal?, today: LocalDate, onSave: (Goal) -> Unit, o
     val result = buildGoal(type, target, amount, today)
     val invalid = result as? GoalFormResult.Invalid
 
-    AppCard(
-        stringResource(if (current == null) R.string.set_a_goal else R.string.change_goal),
-        Modifier.testTag("goal form"),
-        spacing = 8.dp,
-    ) {
+    Column(Modifier.testTag("goal form"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(if (current == null) R.string.goal_form_intro_new else R.string.goal_form_intro_change),
             style = MaterialTheme.typography.bodyMedium,
@@ -137,7 +148,9 @@ private fun GoalForm(current: Goal?, today: LocalDate, onSave: (Goal) -> Unit, o
                 },
                 modifier = Modifier.testTag("save goal"),
             ) { Text(stringResource(R.string.save_goal)) }
-            if (onCancel != null) OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.testTag("cancel goal")) {
+                Text(stringResource(R.string.cancel))
+            }
         }
     }
 }
@@ -148,23 +161,16 @@ private fun defaultAmount(type: GoalType) =
 private fun amountOf(goal: Goal) =
     Formats.kg(if (goal.type == GoalType.MAINTAIN) goal.rangeGrams else goal.weeklyRateGrams)
 
+/** How the active goal is going, on Details. It is set, changed and ended in Settings. */
 @Composable
-private fun GoalCard(goal: Goal, progress: GoalProgress?, onChange: () -> Unit, onEnd: () -> Unit) {
-    AppCard(stringResource(R.string.goal), Modifier.testTag("goal progress"), spacing = 8.dp) {
+fun GoalProgressCard(goal: Goal, progress: GoalProgress?, modifier: Modifier = Modifier) {
+    AppCard(stringResource(R.string.goal), modifier.testTag("goal progress"), spacing = 8.dp) {
         Text(Formats.goal(goal).resolve(), style = MaterialTheme.typography.headlineSmall)
         Detail(stringResource(R.string.since, Formats.date(goal.startDate)))
         when (progress) {
             null -> Detail(stringResource(R.string.log_a_weigh_in))
             is GoalProgress.Directional -> DirectionalDetails(progress)
             is GoalProgress.Maintain -> MaintainDetails(progress)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            OutlinedButton(onClick = onChange, modifier = Modifier.testTag("change goal")) {
-                Text(stringResource(R.string.change_goal))
-            }
-            OutlinedButton(onClick = onEnd, modifier = Modifier.testTag("end goal")) {
-                Text(stringResource(R.string.end_goal))
-            }
         }
     }
 }
@@ -199,7 +205,7 @@ private fun MaintainDetails(progress: GoalProgress.Maintain) {
     if (p.headingOut) Detail(stringResource(R.string.heading_out))
 }
 
-/** How the goal is going, in the same words as Today's goal card. */
+/** How the goal is going, in the same words as Home's goal card. */
 @Composable
 private fun StatusHeadline(progress: GoalProgress) {
     Text(
@@ -207,14 +213,4 @@ private fun StatusHeadline(progress: GoalProgress) {
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.testTag("goal status"),
     )
-}
-
-@Composable
-private fun EarlierGoals(goals: List<Goal>) {
-    AppCard(stringResource(R.string.earlier_goals), Modifier.testTag("earlier goals"), spacing = 8.dp) {
-        goals.forEach { goal ->
-            val end = goal.endDate?.let(Formats::shortDate) ?: ""
-            Line(Formats.goal(goal).resolve(), stringResource(R.string.goal_period, Formats.shortDate(goal.startDate), end))
-        }
-    }
 }

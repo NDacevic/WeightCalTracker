@@ -109,9 +109,7 @@
     </plurals>
 
     <!-- Goals -->
-    <string name="goal_lose_to">Lose to %1$s kg</string>
-    <string name="goal_gain_to">Gain to %1$s kg</string>
-    <string name="goal_maintain_at">Maintain %1$s kg ±%2$s kg</string>
+    <string name="goal_type_and_target">%1$s · %2$s kg</string>
     <string name="goal_type_lose">Lose</string>
     <string name="goal_type_maintain">Maintain</string>
     <string name="goal_type_gain">Gain</string>
@@ -245,10 +243,12 @@
 
     <!-- Goal screen -->
     <string name="set_a_goal">Set a goal</string>
+    <string name="set_goal">Set goal</string>
+    <string name="no_goal_set">No goal set.</string>
     <string name="change_goal">Change goal</string>
     <string name="end_goal">End goal</string>
     <string name="goal_form_intro_new">Choose what you are working towards.</string>
-    <string name="goal_form_intro_change">Saving starts a new goal today and keeps the old one in the history.</string>
+    <string name="goal_form_intro_change">Saving starts a new goal from today.</string>
     <string name="target_weight_label">Target weight (kg)</string>
     <string name="allowed_range_label">Allowed range ± (kg)</string>
     <string name="planned_rate_label">Planned rate (kg per week)</string>
@@ -267,8 +267,6 @@
     <string name="no_estimate">No estimate</string>
     <string name="from_the_target">From the target</string>
     <string name="heading_out">At the current rate the weight is heading further out of the range.</string>
-    <string name="earlier_goals">Earlier goals</string>
-    <string name="goal_period">%1$s – %2$s</string>
 
     <!-- Settings -->
     <string name="import_from_libra">Import from Libra</string>

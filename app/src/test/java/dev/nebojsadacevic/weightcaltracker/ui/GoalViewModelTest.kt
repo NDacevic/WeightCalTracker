@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -58,12 +59,14 @@ class GoalViewModelTest {
         viewModel.setGoal(goal(75_000))
 
         assertEquals(75_000, state.active?.targetGrams)
-        assertEquals(listOf(80_000), state.earlier.map { it.targetGrams })
-        assertEquals(clock, state.earlier.single().endDate)
+        // The old goal is kept, though no longer shown, ended today.
+        val ended = goals.goals.first().filter { !it.active }
+        assertEquals(listOf(80_000), ended.map { it.targetGrams })
+        assertEquals(clock, ended.single().endDate)
     }
 
     @Test
-    fun endingAGoalKeepsItInTheHistoryNewestFirst() = runTest {
+    fun endingAGoalKeepsItStored() = runTest {
         watch(viewModel.state, dispatcher)
         viewModel.setGoal(goal(80_000))
         viewModel.setGoal(goal(75_000))
@@ -71,7 +74,8 @@ class GoalViewModelTest {
         viewModel.endGoal()
 
         assertNull(state.active)
-        assertEquals(listOf(75_000, 80_000), state.earlier.map { it.targetGrams })
+        assertEquals(listOf(80_000, 75_000), goals.goals.first().map { it.targetGrams })
+        assertTrue(goals.goals.first().none { it.active })
     }
 
     @Test

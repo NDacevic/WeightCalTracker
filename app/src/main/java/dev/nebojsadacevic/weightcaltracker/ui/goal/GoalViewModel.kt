@@ -20,18 +20,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Everything the Goal screen shows. */
+/** The goal as Settings and Details show it. */
 data class GoalUiState(
     val today: LocalDate,
     /** The goal being worked towards; null if there is none. */
     val active: Goal?,
     /** How [active] is going; null without an active goal or a weigh-in. */
     val progress: GoalProgress?,
-    /** The goals that have ended, newest first. */
-    val earlier: List<Goal>,
 )
 
-/** The goals behind the Goal screen. */
+/** The goals behind the Goal card in Settings and the goal cards on Details. */
 class GoalViewModel(
     private val repository: GoalRepository,
     logStore: LogStore,
@@ -51,7 +49,6 @@ class GoalViewModel(
             today = date,
             active = active,
             progress = active?.let { goalProgress(it, days, date, stats) },
-            earlier = goals.filter { !it.active }.asReversed(),
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

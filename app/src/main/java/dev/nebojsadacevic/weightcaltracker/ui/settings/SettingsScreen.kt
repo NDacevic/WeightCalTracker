@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalSettings
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalUiState
+import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.CalorieSettings
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsUiState
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
@@ -52,13 +55,15 @@ import java.time.LocalDate
 private const val LISTED_REJECTIONS = 5
 
 /**
- * The settings: the trend and calorie settings behind Statistics and Home (null [stats]
- * while they load), then importing, backing up and restoring the data.
+ * The settings: the goal, the trend and calorie settings behind Graph and Home (null [goal]
+ * and [stats] while they load), then importing, backing up and restoring the data.
  */
 @Composable
 fun SettingsScreen(
     state: DataState,
     viewModel: SettingsViewModel,
+    goal: GoalUiState?,
+    goalViewModel: GoalViewModel,
     stats: StatisticsUiState?,
     statsViewModel: StatisticsViewModel,
     modifier: Modifier = Modifier,
@@ -81,6 +86,12 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
+        goal?.let {
+            GoalSettings(
+                it, goalViewModel::setGoal, goalViewModel::endGoal,
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+        }
         if (stats != null) {
             SectionHeading(R.string.trend)
             TrendSettings(stats, statsViewModel, Modifier.padding(horizontal = 16.dp))

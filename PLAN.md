@@ -68,6 +68,7 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Health Connect integration (read weight from a smart scale)
 - Automatic scheduled backup
 - Calculators for calorie values (8.4)
+- Past goals on the weight chart: each ended goal's target line (and planned path, or range for maintain) drawn over the dates it was active, so the history shows what you were aiming for at the time (6.1)
 
 ## 4. Math input
 
@@ -175,7 +176,7 @@ The period runs from `earlier` to `latest` (5.5), and the intake is the average 
 | **Maintain** | target weight, allowed range (default ±1 kg) |
 
 - One active goal at a time, with a start date. The starting weight is the trend weight on that date.
-- Earlier goals are kept, so changing intention does not rewrite history **(proposed)**.
+- Earlier goals are kept in the database and backups, so changing intention does not rewrite history. They are not shown yet; the idea is to draw them on the weight chart later (3.2).
 
 ### 6.2 Comparing progress **(proposed)**
 
@@ -262,9 +263,9 @@ The data only exists on the phone, so:
 | **Calculators** | Calorie calculators (8.4), later |
 | **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
 | **History** | Days listed newest first; tap to edit. Opened from Graph's top bar, not a tab of its own |
-| **Details** | Trend weight, calorie average, averages, change in trend weight, rate and projections. Opened from Graph's top bar |
-| **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card (title line: kind and estimated date; large figure: kg to go; then the target and "status · rate") that opens this screen |
-| **Settings** | Trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
+| **Details** | Trend weight, goal progress, calorie average, averages, change in trend weight, rate and projections. Opened from Graph's top bar and Home's goal card |
+| **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
+| **Settings** | The goal card, then trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
 
 Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
@@ -579,3 +580,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | M5 complete: Statistics shows only the charts, with a Details icon in the top bar opening the figures. The trend and calorie settings moved to the Settings screen |
 | 2026-12-13 | Statistics renamed Graph, with a line-graph icon. The charts fill the screen without a card; the gesture hint was dropped |
 | 2026-12-13 | History moved off the bottom navigation: it opens from a button in Graph's top bar, between Details and Settings. The bottom navigation is now Home, Graph and Goal |
+| 2026-12-13 | Goal tab removed; the bottom navigation is Home and Graph. The goal is set, changed and ended in a card at the top of Settings, and its progress moved to Details, which Home's goal card now opens. Goals read "Lose · 80.0 kg", without the maintain range. Earlier goals are no longer shown, though still stored |
