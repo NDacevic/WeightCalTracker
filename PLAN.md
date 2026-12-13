@@ -357,7 +357,7 @@ Not built yet. A third button in the bottom navigation, *Calculators*, between *
 - To decide before building: which values each calculator takes, which can be filled in from the logged calories, and, for the target average, which days the average covers.
 
 ### 8.5 Chart view (M5) **(proposed)**
-The Statistics tab opens on charts instead of cards:
+The Statistics tab, now called Graph, shows only the charts, without a card, filling the screen between the top bar and the floating navigation:
 - Weight chart: the trend line is the main line. Each weighed day has a vertical bar from the trend line to that day's weigh-ins, with a dot for each weigh-in, so the bar reaches above the line on heavier days and below it on lighter ones. Also the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
 - Daily calories chart below it, on the same time axis, shown once calories have been logged: one bar a day in a single colour, today's paler as the day is not over, and the target as a dashed line. Dragging, pinching or a range button moves both charts. A tap picks a weighed day, and the readout shows that day's calories as well.
 - A range selector (1M, 3M and 1Y up to a little after today, so part of the projection shows, and All). The button stays lit until the chart is moved by hand. The chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
@@ -576,3 +576,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-12 | Range buttons above the weight chart: 1M, 3M, 1Y and All slide the chart to that window. It opens on 3M |
 | 2026-12-12 | Daily calories chart under the weight chart, sharing its time axis and gestures; bars in one colour with the target as a dashed line. The readout adds the picked day's calories |
 | 2026-12-13 | M5 complete: Statistics shows only the charts, with a Details icon in the top bar opening the figures. The trend and calorie settings moved to the Settings screen |
+| 2026-12-13 | Statistics renamed Graph, with a line-graph icon. The charts fill the screen without a card; the gesture hint was dropped |

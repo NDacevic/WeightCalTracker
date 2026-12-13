@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui.stats
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,17 +50,22 @@ import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 
-/** The charts (PLAN 8.5). The figures behind them are on [StatisticsDetailsScreen]. */
+/**
+ * The charts (PLAN 8.5), filling the screen without a card. The figures behind them are on
+ * [StatisticsDetailsScreen].
+ */
 @Composable
 fun StatisticsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        ChartCard(state)
+    if (state.chart.days.isEmpty()) {
+        Box(modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+            Detail(stringResource(R.string.no_weigh_ins_yet))
+        }
+    } else {
+        WeightChart(
+            state.chart,
+            state.today,
+            modifier.fillMaxSize().padding(bottom = 8.dp).testTag("charts"),
+        )
     }
 }
 
@@ -82,17 +88,6 @@ fun StatisticsDetailsScreen(state: StatisticsUiState, modifier: Modifier = Modif
         AveragesCard(state.summary)
         ChangeCard(state.summary)
         RateCard(state.summary)
-    }
-}
-
-@Composable
-private fun ChartCard(state: StatisticsUiState) {
-    AppCard(stringResource(R.string.weight_chart), Modifier.testTag("chart card")) {
-        if (state.chart.days.isEmpty()) {
-            Detail(stringResource(R.string.no_weigh_ins_yet))
-        } else {
-            WeightChart(state.chart, state.today, Modifier.padding(top = 8.dp))
-        }
     }
 }
 

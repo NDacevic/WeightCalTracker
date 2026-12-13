@@ -76,7 +76,7 @@
 
     <!-- Navigation -->
     <string name="history">History</string>
-    <string name="statistics">Statistics</string>
+    <string name="graph">Graph</string>
     <string name="todays_weigh_ins">Today\'s weigh-ins</string>
     <string name="todays_calories">Today\'s calories</string>
     <string name="jump_to_month">Jump to month</string>
@@ -192,8 +192,6 @@
 
     <!-- Statistics -->
     <string name="trend_weight">Trend weight</string>
-    <string name="weight_chart">Weight chart</string>
-    <string name="weight_chart_hint">Drag sideways to move, pinch to zoom, tap a day to see its weigh-ins.</string>
     <string name="chart_trend">Trend %1$s kg</string>
     <string name="weight_chart_window">Weight chart, %1$s to %2$s</string>
     <string name="calorie_chart_window">Calories chart, %1$s to %2$s</string>

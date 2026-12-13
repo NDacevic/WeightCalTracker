@@ -404,16 +404,16 @@ class LoggingFlowTest {
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
     private fun seedTenDays() = seedWeights(*Array(10) { (it + 1) to 90_000 + it * 100 })
 
-    /** Statistics, then its Details screen with the figures behind the charts. */
+    /** The Graph tab, then its Details screen with the figures behind the charts. */
     private fun openStatisticsDetails() {
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         click(hasContentDescription("Details"))
     }
 
     @Test
     fun statisticsScreenShowsTheTrendAverageAndRate() {
         seedTenDays()
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         waitFor(hasTestTag("weight chart"))
         // Only the charts: the figures are behind the Details button
         app.onAllNodes(hasText("Trend weight")).assertCountEquals(0)
@@ -432,7 +432,7 @@ class LoggingFlowTest {
 
     @Test
     fun statisticsScreenWithoutWeighInsSaysSo() {
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         waitForText("No weigh-ins yet")
         click(hasContentDescription("Details"))
         waitForText("Needs at least 2 weighed days")
@@ -486,7 +486,7 @@ class LoggingFlowTest {
     @Test
     fun theWeightChartShowsTheLatestDayAndCanBeMovedZoomedAndTapped() {
         seedTenDays()
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         waitFor(hasTestTag("weight chart"))
         // The readout opens on the latest weighed day: yesterday's 90.0 kg, trend of 90.0 to 90.6
         waitFor(hasTestTag("chart readout trend") and hasText("Trend 90.3 kg"))
@@ -513,7 +513,7 @@ class LoggingFlowTest {
     fun theCalorieChartSitsUnderTheWeightChartAndTheReadoutShowsTheDaysCalories() {
         seedTenDays()
         seedCalories(1 to 1_800, 2 to 2_100, 0 to 600)
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         waitFor(hasTestTag("weight chart"))
         waitFor(hasTestTag("calorie chart"))
         // The readout is on yesterday, the latest weighed day, which had 1800 kcal
@@ -521,14 +521,14 @@ class LoggingFlowTest {
         screenshot("15-calorie-chart")
 
         // Moving the calorie chart moves both: the range button goes out
-        app.onNodeWithTag("calorie chart").performScrollTo().performTouchInput { swipeRight() }
+        app.onNodeWithTag("calorie chart").performTouchInput { swipeRight() }
         app.onNodeWithTag("range three_months").assertIsNotSelected()
     }
 
     @Test
     fun theRangeButtonsMoveTheWeightChart() {
         seedTenDays()
-        click(hasText("Statistics") and hasClickAction())
+        click(hasText("Graph") and hasClickAction())
         waitFor(hasTestTag("weight chart"))
         // It opens on three months, which with ten days of data starts at the first one
         app.onNodeWithTag("range three_months").assertIsSelected()

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieBar
@@ -64,7 +65,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.ChartDay
 import dev.nebojsadacevic.weightcaltracker.domain.ChartPoint
 import dev.nebojsadacevic.weightcaltracker.domain.Extent
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
@@ -79,14 +79,15 @@ import kotlin.math.roundToInt
 
 // Room around the plot for the axis labels.
 private val PLOT_LEFT = 40.dp
-private val PLOT_RIGHT = 4.dp
+private val PLOT_RIGHT = 12.dp
 private val PLOT_TOP = 8.dp
 private val PLOT_BOTTOM = 22.dp
 // The weight chart's bottom when the calorie chart below it carries the dates.
 private val PLOT_BOTTOM_PLAIN = 4.dp
 
-private val WEIGHT_HEIGHT = 240.dp
-private val CALORIE_HEIGHT = 140.dp
+/** The weight chart's share of the height when the calorie chart is shown below it. */
+private const val WEIGHT_SHARE = 0.65f
+private const val CALORIE_SHARE = 1f - WEIGHT_SHARE
 
 /** How much room a label needs, which decides how many gridlines fit. */
 private val TIME_LABEL_ROOM = 64.dp
@@ -106,10 +107,12 @@ private enum class Drag { UNDECIDED, MOVE, SCROLL }
  * drag is left to the screen, so it still scrolls. A tap picks the nearest weighed day for
  * the readout above the charts. Each vertical axis fits what is on screen. The range buttons
  * slide the charts to the last month, three months, year or everything; they open on three
- * months. [data] must have a weighed day.
+ * months. The charts share whatever height [modifier] gives, which must be bounded; the range
+ * buttons and readout keep [sidePadding] from the edges, while the charts run edge to edge.
+ * [data] must have a weighed day.
  */
 @Composable
-fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier) {
+fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier, sidePadding: Dp = 16.dp) {
     val bounds = Viewport.bounds(data.firstDate ?: today, data.lastDate)
     // The range last picked, until the chart is moved or zoomed by hand.
     var picked by remember { mutableStateOf<ChartRange?>(ChartRange.THREE_MONTHS) }
@@ -193,7 +196,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        RangeSelector(picked) { option ->
+        RangeSelector(picked, Modifier.padding(horizontal = sidePadding)) { option ->
             picked = option
             val from = viewport
             val to = Viewport.of(option, today, bounds)
@@ -203,12 +206,15 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                 moved = to
             }
         }
-        Readout(readout, data.calories.firstOrNull { it.date == readout.date }?.kcal)
-        Column {
+        Readout(
+            readout, data.calories.firstOrNull { it.date == readout.date }?.kcal,
+            Modifier.padding(horizontal = sidePadding),
+        )
+        Column(Modifier.fillMaxWidth().weight(1f)) {
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .height(WEIGHT_HEIGHT)
+                    .weight(if (withCalories) WEIGHT_SHARE else 1f)
                     .testTag("weight chart")
                     .semantics { contentDescription = description }
                     .then(gestures),
@@ -220,7 +226,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                 Canvas(
                     Modifier
                         .fillMaxWidth()
-                        .height(CALORIE_HEIGHT)
+                        .weight(CALORIE_SHARE)
                         .testTag("calorie chart")
                         .semantics { contentDescription = calorieDescription }
                         .then(gestures),
@@ -230,15 +236,14 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                 }
             }
         }
-        Detail(stringResource(R.string.weight_chart_hint))
     }
 }
 
 /** The range buttons: 1M, 3M, 1Y and All, with [selected] lit, or none once the chart was moved. */
 @Composable
-private fun RangeSelector(selected: ChartRange?, onSelect: (ChartRange) -> Unit) {
+private fun RangeSelector(selected: ChartRange?, modifier: Modifier, onSelect: (ChartRange) -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .background(Ocean.Abyss)
@@ -280,8 +285,8 @@ private fun RangeSelector(selected: ChartRange?, onSelect: (ChartRange) -> Unit)
 
 /** The picked day: its date, the trend that day, each weigh-in and the calories, if logged. */
 @Composable
-private fun Readout(day: ChartDay, kcal: Int?) {
-    Column {
+private fun Readout(day: ChartDay, kcal: Int?, modifier: Modifier) {
+    Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(Formats.date(day.date), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(

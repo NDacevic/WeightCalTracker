@@ -70,7 +70,7 @@ import java.time.LocalDate
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
     TODAY("today", R.string.home, R.drawable.ic_home),
     HISTORY("history", R.string.history, R.drawable.ic_list),
-    STATISTICS("statistics", R.string.statistics, R.drawable.ic_bar_chart),
+    STATISTICS("statistics", R.string.graph, R.drawable.ic_show_chart),
     GOAL("goal", R.string.goal, R.drawable.ic_flag),
 }
 
