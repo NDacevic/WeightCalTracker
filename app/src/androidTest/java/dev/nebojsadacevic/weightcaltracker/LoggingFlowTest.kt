@@ -151,7 +151,7 @@ class LoggingFlowTest {
 
     @Test
     fun logEditAndDelete() {
-        waitForText("Not logged today")
+        waitFor(hasContentDescription("Not logged today"))
         screenshot("1-today-empty")
 
         // Weight
@@ -218,7 +218,7 @@ class LoggingFlowTest {
         waitForText("Restore backup")
         screenshot("11-settings")
         click(hasContentDescription("Back"))
-        waitForText("Not logged today")
+        waitFor(hasContentDescription("Not logged today"))
     }
 
     @Test
@@ -324,7 +324,7 @@ class LoggingFlowTest {
     @Test
     fun calorieCardShowsTheAverageOfLoggedDays() {
         // Nothing logged: no average yet
-        waitForText("Not logged today")
+        waitFor(hasContentDescription("Not logged today"))
         app.onAllNodes(hasText("Avg", substring = true)).assertCountEquals(0)
 
         // A fasting day (0) counts; the day in between has no entry and does not
@@ -529,7 +529,7 @@ class LoggingFlowTest {
 
     @Test
     fun cardsAddTheFirstEntryAndThenOpenTheList() {
-        waitForText("Not logged today")
+        waitFor(hasContentDescription("Not logged today"))
 
         // Weight: an empty day goes straight to a new weigh-in, then the card opens the list
         click(hasTestTag("weight card"))

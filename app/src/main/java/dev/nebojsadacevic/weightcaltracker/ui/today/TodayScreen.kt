@@ -115,12 +115,14 @@ private fun CaloriesCard(
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (total != null) {
-                HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
-            } else {
-                NotLogged(Ocean.SkySoft)
+            Box(Modifier.weight(1f)) {
+                if (total != null) {
+                    HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
+                } else {
+                    NotLogged(Ocean.SkySoft)
+                }
             }
             progress?.let { ProgressRing(it) }
         }
@@ -162,9 +164,11 @@ private fun WeightCard(state: TodayUiState, onAdd: () -> Unit, onShowWeighIns: (
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (average != null) HeroValue(Formats.kgText(average).resolve(), Ocean.Mist) else NotLogged(Ocean.Mist)
+            Box(Modifier.weight(1f)) {
+                if (average != null) HeroValue(Formats.kgText(average).resolve(), Ocean.Mist) else NotLogged(Ocean.Mist)
+            }
             Sparkline(state.recentWeights)
         }
         Footer(Ocean.Border) {
@@ -315,13 +319,15 @@ private fun HeroValue(text: String, unitColor: Color) {
     Text(styled, style = OceanType.DisplayHero, color = Ocean.Ice)
 }
 
+/** A dash where the figure goes, which screen readers read as "Not logged today". */
 @Composable
 private fun NotLogged(color: Color) {
+    val description = stringResource(R.string.not_logged_today)
     Text(
-        stringResource(R.string.not_logged_today),
-        style = OceanType.TitleLarge,
+        "—",
+        style = OceanType.DisplayHero,
         color = color,
-        modifier = Modifier.padding(vertical = 6.dp),
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
     )
 }
 
