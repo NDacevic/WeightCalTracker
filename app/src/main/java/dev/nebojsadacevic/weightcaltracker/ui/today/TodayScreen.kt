@@ -193,21 +193,20 @@ private fun WeightCard(state: TodayUiState, onAdd: () -> Unit, onShowWeighIns: (
     }
 }
 
-/** The goal's target weight in a tinted pill with a target icon, like the trend pill. */
+/** The goal's target weight after a target icon, plain on the card without a pill. */
 @Composable
-private fun TargetPill(grams: Int) {
+private fun TargetWeight(grams: Int) {
     val description = uiText(R.string.goal_target_weight, Formats.kg(grams)).resolve()
-    Pill(
-        text = Formats.kgText(grams).resolve(),
-        container = Ocean.CyanSoft,
-        content = Ocean.Sky,
-        horizontalPadding = 12.dp,
-        verticalPadding = 4.dp,
-        leadingIcon = R.drawable.ic_target,
-        modifier = Modifier
-            .testTag("goal target pill")
+    Row(
+        Modifier
+            .testTag("goal target weight")
             .clearAndSetSemantics { contentDescription = description },
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_target), null, Modifier.size(16.dp), tint = Ocean.Sky)
+        Text(Formats.kgText(grams).resolve(), style = OceanType.LabelSmall, color = Ocean.Sky)
+    }
 }
 
 /** Which way the trend weight is heading, and by how much, in a tinted pill. */
@@ -236,7 +235,7 @@ private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Uni
     ) {
         // The target weight sits on the title line, as the other cards' summaries do.
         CardHeader(R.drawable.ic_flag, stringResource(R.string.goal), Ocean.Sky) {
-            TargetPill(progress.goal.targetGrams)
+            TargetWeight(progress.goal.targetGrams)
         }
         // How far to go is as big as the weight on the Weight card.
         Row(
