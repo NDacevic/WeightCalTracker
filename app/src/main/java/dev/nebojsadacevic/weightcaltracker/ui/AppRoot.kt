@@ -69,7 +69,6 @@ import java.time.LocalDate
 
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
     TODAY("today", R.string.home, R.drawable.ic_home),
-    HISTORY("history", R.string.history, R.drawable.ic_list),
     STATISTICS("statistics", R.string.graph, R.drawable.ic_show_chart),
     GOAL("goal", R.string.goal, R.drawable.ic_flag),
 }
@@ -83,7 +82,10 @@ private const val WEIGH_INS_ROUTE = "weighins"
 
 private const val SETTINGS_ROUTE = "settings"
 
-/** The figures behind the charts, reached from Statistics. */
+/** Every day's weigh-ins and calories, reached from Graph. */
+private const val HISTORY_ROUTE = "history"
+
+/** The figures behind the charts, reached from Graph. */
 private const val STATISTICS_DETAILS_ROUTE = "statistics/details"
 
 /** One day's calorie entries, reached from Today and History. */
@@ -172,6 +174,7 @@ private fun MainScreens(
     val detailTitle = when (route) {
         SETTINGS_ROUTE -> stringResource(R.string.settings)
         STATISTICS_DETAILS_ROUTE -> stringResource(R.string.details)
+        HISTORY_ROUTE -> stringResource(R.string.history)
         WEIGH_INS_ROUTE -> stringResource(R.string.todays_weigh_ins)
         CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
             if (it == todayDate) stringResource(R.string.todays_calories) else Formats.date(it)
@@ -201,7 +204,7 @@ private fun MainScreens(
                     }
                 },
                 actions = {
-                    if (detailTitle == null && current == Destination.HISTORY && hasEntries) {
+                    if (route == HISTORY_ROUTE && hasEntries) {
                         SquareIconButton(R.drawable.ic_calendar, stringResource(R.string.jump_to_month)) {
                             pickingMonth = true
                         }
@@ -209,6 +212,9 @@ private fun MainScreens(
                     if (detailTitle == null && current == Destination.STATISTICS) {
                         SquareIconButton(R.drawable.ic_details, stringResource(R.string.details)) {
                             navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
+                        }
+                        SquareIconButton(R.drawable.ic_list, stringResource(R.string.history)) {
+                            navigation.navigate(HISTORY_ROUTE) { launchSingleTop = true }
                         }
                     }
                     if (detailTitle == null) {
@@ -320,7 +326,7 @@ private fun MainScreens(
                     )
                 }
             }
-            composable(Destination.HISTORY.route) {
+            composable(HISTORY_ROUTE) {
                 val viewModel: HistoryViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 state?.let {

@@ -195,7 +195,7 @@ class LoggingFlowTest {
         screenshot("4-today-logged")
 
         // History, then delete and undo
-        click(hasText("History"))
+        openHistory()
         waitForText("1420 kcal")
         screenshot("5-history")
         click(hasText("1420 kcal"))
@@ -282,7 +282,7 @@ class LoggingFlowTest {
         click(hasContentDescription("Close without saving"))
         click(hasContentDescription("Back"))
 
-        click(hasText("History"))
+        openHistory()
         waitForText("Salty dinner")
         screenshot("9-history-details")
         click(hasContentDescription("Jump to month"))
@@ -381,7 +381,7 @@ class LoggingFlowTest {
                 repository.saveWeighIn(WeighIn(measuredAt = LocalDate.parse(it).atTime(7, 0), grams = 90_000))
             }
         }
-        click(hasText("History"))
+        openHistory()
         waitForText("Thu")
 
         fun bounds(text: String) = app.onNode(hasText(text), useUnmergedTree = true)
@@ -403,6 +403,12 @@ class LoggingFlowTest {
 
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
     private fun seedTenDays() = seedWeights(*Array(10) { (it + 1) to 90_000 + it * 100 })
+
+    /** History, opened from the Graph tab's top bar. */
+    private fun openHistory() {
+        click(hasText("Graph") and hasClickAction())
+        click(hasContentDescription("History"))
+    }
 
     /** The Graph tab, then its Details screen with the figures behind the charts. */
     private fun openStatisticsDetails() {

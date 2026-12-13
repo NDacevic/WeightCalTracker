@@ -260,10 +260,11 @@ The data only exists on the phone, so:
 | **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
 | **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
 | **Calculators** | Calorie calculators (8.4), later |
-| **History** | Days listed newest first; tap to edit |
-| **Statistics** | Today: smoothing, prediction and weighting controls, averages, rate of change, projections. With M5 it becomes the chart view (8.5), and these move behind a Settings button and a Details button |
+| **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
+| **History** | Days listed newest first; tap to edit. Opened from Graph's top bar, not a tab of its own |
+| **Details** | Trend weight, calorie average, averages, change in trend weight, rate and projections. Opened from Graph's top bar |
 | **Goal** | Set or change the goal (lose, maintain or gain), progress against the plan (6.2), earlier goals. Today shows a card (title line: kind and estimated date; large figure: kg to go; then the target and "status · rate") that opens this screen |
-| **Settings** | Libra import, backup export and restore; later smoothing, prediction and weighting |
+| **Settings** | Trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
 
 Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
@@ -345,7 +346,7 @@ In History, tapping a calorie value works on that day:
 
 ### 8.4 Calculators (later)
 
-Not built yet. A third button in the bottom navigation, *Calculators*, between *Today* and *History*, opens a view with calculators for calorie values. More will be added to the list over time.
+Not built yet. A button in the bottom navigation, *Calculators*, after *Home*, opens a view with calculators for calorie values. More will be added to the list over time.
 
 | Calculator | What it works out |
 |---|---|
@@ -577,3 +578,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-12 | Daily calories chart under the weight chart, sharing its time axis and gestures; bars in one colour with the target as a dashed line. The readout adds the picked day's calories |
 | 2026-12-13 | M5 complete: Statistics shows only the charts, with a Details icon in the top bar opening the figures. The trend and calorie settings moved to the Settings screen |
 | 2026-12-13 | Statistics renamed Graph, with a line-graph icon. The charts fill the screen without a card; the gesture hint was dropped |
+| 2026-12-13 | History moved off the bottom navigation: it opens from a button in Graph's top bar, between Details and Settings. The bottom navigation is now Home, Graph and Goal |
