@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.chart.MIN_CALORIE_TOP
 import dev.nebojsadacevic.weightcaltracker.ui.chart.MIN_SPAN_DAYS
 import dev.nebojsadacevic.weightcaltracker.ui.chart.calorieStep
 import dev.nebojsadacevic.weightcaltracker.ui.chart.calorieTop
+import dev.nebojsadacevic.weightcaltracker.ui.chart.dayDetailAlpha
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeStep
 import dev.nebojsadacevic.weightcaltracker.ui.chart.TimeUnit
 import dev.nebojsadacevic.weightcaltracker.ui.chart.Viewport
@@ -171,5 +172,15 @@ class ChartScaleTest {
         assertEquals(day0.plusDays(5), nearestDay(days, epoch(4))!!.date)
         assertEquals(day0.plusDays(6), nearestDay(days, epoch(6) + 0.4)!!.date)
         assertEquals(day0.plusDays(6), nearestDay(days, epoch(50))!!.date)
+    }
+
+    @Test
+    fun barsAndDotsFadeInAsADayGetsWider() {
+        // 360 dp phone: about 308 dp of plot, so 90 days is 3,4 dp a day and 30 days 10 dp.
+        assertEquals(0f, dayDetailAlpha(308f / 90), 1e-6f)
+        assertEquals(0f, dayDetailAlpha(4f), 1e-6f)
+        assertEquals(0.5f, dayDetailAlpha(5.5f), 1e-6f)
+        assertEquals(1f, dayDetailAlpha(7f), 1e-6f)
+        assertEquals(1f, dayDetailAlpha(308f / 30), 1e-6f)
     }
 }

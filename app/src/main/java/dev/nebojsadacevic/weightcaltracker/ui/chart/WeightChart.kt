@@ -1,6 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.ui.chart
 
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.splineBasedDecay
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -46,6 +49,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -159,12 +164,16 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
             var shown = currentViewport
             var drag = Drag.UNDECIDED
             var travel = Offset.Zero
+            // How fast a one-finger drag goes, to let the chart glide on once it is let go.
+            val velocity = VelocityTracker()
+            var pinched = false
             do {
                 val event = awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
                 val daysPerPx = shown.span / plotWidth
                 if (pressed.size >= 2 && drag != Drag.SCROLL) {
                     drag = Drag.MOVE
+                    pinched = true
                     picked = null
                     val zoom = event.calculateZoom()
                     val focus = shown.start + (event.calculateCentroid().x - plotLeft) * daysPerPx
@@ -181,6 +190,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                             if (drag == Drag.MOVE) picked = null
                         }
                     }
+                    velocity.addPointerInputChange(change)
                     if (drag == Drag.MOVE) {
                         shown = shown.pannedBy(-change.positionChange().x * daysPerPx, currentBounds)
                         moved = shown
@@ -188,6 +198,24 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                     }
                 }
             } while (event.changes.any { it.pressed })
+            // A flick: the chart glides on and slows down, until a finger stops it or it
+            // reaches the end of the data. Not after a pinch, where the speed is the zoom's.
+            if (drag == Drag.MOVE && !pinched) {
+                val pxPerSecond = velocity.calculateVelocity().x
+                val daysPerPx = shown.span / plotWidth
+                val decay = splineBasedDecay<Float>(this@pointerInput)
+                var glided = shown
+                slide.value = scope.launch {
+                    var last = 0f
+                    AnimationState(0f, pxPerSecond).animateDecay(decay) {
+                        val next = glided.pannedBy(-(value - last) * daysPerPx, currentBounds)
+                        last = value
+                        if (next == glided) cancelAnimation()
+                        glided = next
+                        moved = next
+                    }
+                }
+            }
             if (drag == Drag.UNDECIDED) {
                 val day = shown.start + (down.position.x - plotLeft) * (shown.span / plotWidth)
                 nearestDay(currentDays, day)?.let { selected = it.date }
@@ -389,7 +417,7 @@ private fun DrawScope.drawCalories(
         drawToday(plot, today)
         val x = plot.x(selected)
         drawLine(Ocean.Sky.copy(alpha = 0.35f), Offset(x, top), Offset(x, bottom), hairline)
-        drawCalorieBars(data.calories, plot)
+        drawCalorieBars(data.calories, data.calorieAverageFrom, plot)
         data.calorieTargetKcal?.let { target ->
             val y = plot.y(target.toDouble())
             drawLine(
@@ -400,8 +428,12 @@ private fun DrawScope.drawCalories(
     }
 }
 
-/** One bar a day from zero up to its calories, all in one colour. */
-private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, plot: Plot) {
+/**
+ * One bar a day from zero up to its calories: sky blue, like the trend line, for the days
+ * in the calorie average from [averageFrom] on, and a dimmer blue for the days before.
+ * Today's is paler, as the day is not over.
+ */
+private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, averageFrom: LocalDate?, plot: Plot) {
     val width = (plot.dayWidth * 0.6f).coerceIn(1.dp.toPx(), 14.dp.toPx())
     val corner = CornerRadius(minOf(width / 2, 3.dp.toPx()))
     val first = plot.viewport.firstDate
@@ -410,8 +442,10 @@ private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, plot: Plot) {
         if (bar.date < first || bar.date > last || bar.kcal <= 0) return@forEach
         val x = plot.x(bar.date)
         val y = plot.y(bar.kcal.toDouble())
+        val inAverage = averageFrom != null && bar.date >= averageFrom
+        val color = if (inAverage) Ocean.Sky else Ocean.CobaltSoft
         drawRoundRect(
-            Ocean.CobaltSoft.copy(alpha = if (bar.partial) 0.4f else 0.85f),
+            color.copy(alpha = if (bar.partial) 0.45f else if (inAverage) 0.9f else 0.55f),
             Offset(x - width / 2, y), Size(width, plot.bottom - y), corner,
         )
     }
@@ -472,26 +506,32 @@ private fun DrawScope.drawGoal(data: ChartData, plot: Plot) {
     )
 }
 
-/** The bar from the trend to each day's weigh-ins, and a dot for each weigh-in. */
+/**
+ * The bar from the trend to each day's weigh-ins, and a dot for each weigh-in. They fade
+ * in as the chart is zoomed in ([dayDetailAlpha]); the picked day always shows.
+ */
 private fun DrawScope.drawDays(days: List<ChartDay>, plot: Plot, selected: LocalDate) {
     val radius = (plot.dayWidth * 0.3f).coerceIn(1.5.dp.toPx(), 3.5.dp.toPx())
     val barWidth = (radius * 0.7f).coerceAtLeast(1.dp.toPx())
+    val detail = dayDetailAlpha(plot.dayWidth.toDp().value)
     val first = plot.viewport.firstDate
     val last = plot.viewport.lastDate
     days.forEach { day ->
         if (day.date < first || day.date > last) return@forEach
-        val x = plot.x(day.date)
         val picked = day.date == selected
+        val alpha = if (picked) 1f else detail
+        if (alpha <= 0f) return@forEach
+        val x = plot.x(day.date)
         if (picked) {
             drawLine(Ocean.Sky.copy(alpha = 0.35f), Offset(x, plot.top), Offset(x, plot.bottom), 1.dp.toPx())
         }
         drawLine(
-            Ocean.Mist.copy(alpha = if (picked) 0.9f else 0.5f),
+            Ocean.Mist.copy(alpha = if (picked) 0.9f else 0.5f * alpha),
             Offset(x, plot.y(day.lowGrams)), Offset(x, plot.y(day.highGrams)), barWidth, cap = StrokeCap.Round,
         )
         day.weighIns.forEach { grams ->
             val center = Offset(x, plot.y(grams.toDouble()))
-            drawCircle(Ocean.Ice, if (picked) radius * 1.4f else radius, center)
+            drawCircle(Ocean.Ice.copy(alpha = alpha), if (picked) radius * 1.4f else radius, center)
             if (picked) drawCircle(Ocean.Sky, radius * 1.4f, center, style = Stroke(1.5.dp.toPx()))
         }
     }

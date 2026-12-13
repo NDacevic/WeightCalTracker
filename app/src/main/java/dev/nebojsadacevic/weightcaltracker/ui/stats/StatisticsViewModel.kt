@@ -102,7 +102,7 @@ class StatisticsViewModel(
                 calorieTarget = calories.target,
                 calorieStart = calories.start,
                 calories = calories.summary,
-                chart = trend.chart.copy(calorieTargetKcal = calories.target),
+                chart = trend.chart.copy(calorieTargetKcal = calories.target, calorieAverageFrom = calories.start),
                 today = trend.date,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

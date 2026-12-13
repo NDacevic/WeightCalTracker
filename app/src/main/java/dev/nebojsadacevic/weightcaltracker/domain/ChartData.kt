@@ -70,6 +70,8 @@ data class ChartData(
     val calories: List<CalorieBar>,
     /** The daily calorie target, drawn as a line on the calorie chart; null if not set. */
     val calorieTargetKcal: Int?,
+    /** The first day of the calorie average; its bars are coloured. Null when not known. */
+    val calorieAverageFrom: LocalDate? = null,
     /** The first day of the time axis: the oldest day with data. Null without any data. */
     val firstDate: LocalDate?,
     /** The last day of the time axis: today, or the end of the projection if later. */

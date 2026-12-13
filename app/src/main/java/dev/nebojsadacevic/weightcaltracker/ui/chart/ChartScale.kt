@@ -156,6 +156,19 @@ fun timeTicks(viewport: Viewport, step: TimeStep): List<LocalDate> {
 /** Weeks since the Monday 5 January 1970, for every-other-week ticks. */
 private fun weekIndex(monday: LocalDate): Long = ChronoUnit.WEEKS.between(LocalDate.of(1970, 1, 5), monday)
 
+/** Below this width of a day on screen, in dp, the days' bars and dots are hidden. */
+const val DAY_DETAIL_HIDDEN_DP = 4f
+
+/** From this width of a day on screen, in dp, they are fully shown; in between they fade. */
+const val DAY_DETAIL_SHOWN_DP = 7f
+
+/**
+ * How visible the bars and dots of the weighed days are when a day is [dayWidthDp] wide:
+ * 0 when zoomed out so far that they would smear together, 1 when zoomed in.
+ */
+fun dayDetailAlpha(dayWidthDp: Float): Float =
+    ((dayWidthDp - DAY_DETAIL_HIDDEN_DP) / (DAY_DETAIL_SHOWN_DP - DAY_DETAIL_HIDDEN_DP)).coerceIn(0f, 1f)
+
 /** The steps between weight gridlines, in grams. */
 private val WEIGHT_STEPS = listOf(100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000)
 
