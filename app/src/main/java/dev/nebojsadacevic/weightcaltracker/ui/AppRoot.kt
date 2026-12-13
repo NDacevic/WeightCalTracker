@@ -53,6 +53,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryScreen
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsDetailsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsScreen
@@ -81,6 +82,9 @@ private val Destination.selectedIcon: Int
 private const val WEIGH_INS_ROUTE = "weighins"
 
 private const val SETTINGS_ROUTE = "settings"
+
+/** The figures behind the charts, reached from Statistics. */
+private const val STATISTICS_DETAILS_ROUTE = "statistics/details"
 
 /** One day's calorie entries, reached from Today and History. */
 private const val CALORIE_DAY_ROUTE = "calories/{date}"
@@ -167,6 +171,7 @@ private fun MainScreens(
     // Set on the screens opened on top of a main screen.
     val detailTitle = when (route) {
         SETTINGS_ROUTE -> stringResource(R.string.settings)
+        STATISTICS_DETAILS_ROUTE -> stringResource(R.string.details)
         WEIGH_INS_ROUTE -> stringResource(R.string.todays_weigh_ins)
         CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
             if (it == todayDate) stringResource(R.string.todays_calories) else Formats.date(it)
@@ -199,6 +204,11 @@ private fun MainScreens(
                     if (detailTitle == null && current == Destination.HISTORY && hasEntries) {
                         SquareIconButton(R.drawable.ic_calendar, stringResource(R.string.jump_to_month)) {
                             pickingMonth = true
+                        }
+                    }
+                    if (detailTitle == null && current == Destination.STATISTICS) {
+                        SquareIconButton(R.drawable.ic_details, stringResource(R.string.details)) {
+                            navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
                         }
                     }
                     if (detailTitle == null) {
@@ -262,7 +272,9 @@ private fun MainScreens(
             composable(SETTINGS_ROUTE) {
                 val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                SettingsScreen(state, viewModel)
+                val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+                val stats by statsViewModel.state.collectAsStateWithLifecycle()
+                SettingsScreen(state, viewModel, stats, statsViewModel)
             }
             composable(WEIGH_INS_ROUTE) {
                 val viewModel = viewModel { DayViewModel(logStore, today, date = null) }
@@ -290,7 +302,12 @@ private fun MainScreens(
             composable(Destination.STATISTICS.route) {
                 val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let { StatisticsScreen(it, viewModel) }
+                state?.let { StatisticsScreen(it) }
+            }
+            composable(STATISTICS_DETAILS_ROUTE) {
+                val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                state?.let { StatisticsDetailsScreen(it) }
             }
             composable(Destination.GOAL.route) {
                 val viewModel: GoalViewModel = viewModel(factory = AppViewModels)

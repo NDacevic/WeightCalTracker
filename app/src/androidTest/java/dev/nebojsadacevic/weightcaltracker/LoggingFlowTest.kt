@@ -404,10 +404,20 @@ class LoggingFlowTest {
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
     private fun seedTenDays() = seedWeights(*Array(10) { (it + 1) to 90_000 + it * 100 })
 
+    /** Statistics, then its Details screen with the figures behind the charts. */
+    private fun openStatisticsDetails() {
+        click(hasText("Statistics") and hasClickAction())
+        click(hasContentDescription("Details"))
+    }
+
     @Test
     fun statisticsScreenShowsTheTrendAverageAndRate() {
         seedTenDays()
         click(hasText("Statistics") and hasClickAction())
+        waitFor(hasTestTag("weight chart"))
+        // Only the charts: the figures are behind the Details button
+        app.onAllNodes(hasText("Trend weight")).assertCountEquals(0)
+        click(hasContentDescription("Details"))
         waitForText("Trend weight")
         // Seven days of 90.0 to 90.6 kg
         waitForText("90.3 kg")
@@ -424,38 +434,52 @@ class LoggingFlowTest {
     fun statisticsScreenWithoutWeighInsSaysSo() {
         click(hasText("Statistics") and hasClickAction())
         waitForText("No weigh-ins yet")
+        click(hasContentDescription("Details"))
         waitForText("Needs at least 2 weighed days")
     }
 
     @Test
     fun steppingSmoothingChangesTheTrendAndIsRemembered() {
         seedTenDays()
-        click(hasText("Statistics") and hasClickAction())
+        openStatisticsDetails()
         waitForText("Average of 7 weighed days")
+        click(hasContentDescription("Back"))
+
+        // The settings are on the Settings screen
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("trend settings"))
         click(hasTestTag("smoothing plus"))
-        waitForText("Average of 8 weighed days")
+        waitFor(hasTestTag("smoothing value") and hasText("8"))
         // Typing works as well as the buttons
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
-        waitForText("Average of 3 weighed days")
         // A value out of range is refused and says so
         app.onNodeWithTag("smoothing value").performTextReplacement("0")
         waitForText("1 to 60")
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
+        screenshot("11b-settings-statistics")
+        click(hasContentDescription("Back"))
 
-        // Remembered when the screen is left and opened again
-        click(hasText("Home") and hasClickAction())
-        click(hasText("Statistics") and hasClickAction())
+        // Used by the figures, and remembered when Settings is opened again
+        click(hasContentDescription("Details"))
         waitForText("Average of 3 weighed days")
+        click(hasContentDescription("Back"))
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("smoothing value") and hasText("3"))
     }
 
     @Test
     fun theWeightingSliderChangesTheTrend() {
         seedTenDays()
-        click(hasText("Statistics") and hasClickAction())
+        openStatisticsDetails()
         waitForText("90.3 kg")
+        click(hasContentDescription("Back"))
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("weighting slider"))
         app.onNodeWithTag("weighting slider").performSemanticsAction(SemanticsActions.SetProgress) { it(100f) }
         waitForText("100 %")
+        click(hasContentDescription("Back"))
         // Newer values are lighter, so weighting them more lowers the trend
+        click(hasContentDescription("Details"))
         waitForText("90.1 kg")
     }
 
@@ -561,12 +585,10 @@ class LoggingFlowTest {
         // Newest values are the lightest, so the trend is falling
         waitForText("\u22120.5 kg (7 days)")
 
-        click(hasText("Statistics") and hasClickAction())
-        waitForText("Trend weight")
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("smoothing value"))
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
-        waitForText("Average of 3 weighed days")
-
-        click(hasText("Home") and hasClickAction())
+        click(hasContentDescription("Back"))
         waitForText("\u22120.3 kg (3 days)")
     }
 

@@ -39,16 +39,28 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
+import dev.nebojsadacevic.weightcaltracker.ui.stats.CalorieSettings
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsUiState
+import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettings
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import java.io.IOException
 import java.time.LocalDate
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
 
+/**
+ * The settings: the trend and calorie settings behind Statistics and Home (null [stats]
+ * while they load), then importing, backing up and restoring the data.
+ */
 @Composable
 fun SettingsScreen(
     state: DataState,
     viewModel: SettingsViewModel,
+    stats: StatisticsUiState?,
+    statsViewModel: StatisticsViewModel,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -69,6 +81,13 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
+        if (stats != null) {
+            SectionHeading(R.string.trend)
+            TrendSettings(stats, statsViewModel, Modifier.padding(horizontal = 16.dp))
+            SectionHeading(R.string.calories)
+            CalorieSettings(stats, statsViewModel, Modifier.padding(horizontal = 16.dp))
+        }
+        SectionHeading(R.string.data)
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         // File types are reported differently by each file app, so any file can be picked.
         Action(R.string.import_from_libra, R.string.import_from_libra_detail, !state.busy) {
@@ -102,6 +121,19 @@ fun SettingsScreen(
         )
         null -> Unit
     }
+}
+
+/** The title over a group of settings. */
+@Composable
+private fun SectionHeading(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+            .semantics { heading() },
+    )
 }
 
 @Composable

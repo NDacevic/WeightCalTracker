@@ -361,8 +361,8 @@ The Statistics tab opens on charts instead of cards:
 - Weight chart: the trend line is the main line. Each weighed day has a vertical bar from the trend line to that day's weigh-ins, with a dot for each weigh-in, so the bar reaches above the line on heavier days and below it on lighter ones. Also the projection as a dashed line to the right, and the goal (target or range, and for lose and gain the planned path).
 - Daily calories chart below it, on the same time axis, shown once calories have been logged: one bar a day in a single colour, today's paler as the day is not over, and the target as a dashed line. Dragging, pinching or a range button moves both charts. A tap picks a weighed day, and the readout shows that day's calories as well.
 - A range selector (1M, 3M and 1Y up to a little after today, so part of the projection shows, and All). The button stays lit until the chart is moved by hand. The chart scrolls sideways by dragging and zooms by pinching. Axis ticks follow the zoom.
-- A **Details** button opens what the Statistics screen shows today (trend basis, averages, change in trend weight, rate, projections).
-- A **Settings** button opens smoothing, prediction and weighting, so that the lines can be watched while they change.
+- A **Details** icon in the top bar, beside the settings gear, opens the figures on their own screen: trend weight and its basis, calorie average, averages, change in trend weight, rate and projections.
+- Smoothing, prediction, weighting, the calorie weeks and the daily target are on the Settings screen, under Trend and Calories, above Data. (Decided against a sheet beside the charts; a live preview in Settings can be added if it is missed.)
 - The Goal screen gets no chart.
 
 ### 8.6 UI overhaul **(proposed)**
@@ -520,13 +520,13 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, History, Statistics, Goal, Settings, and the editor
   - [ ] Old components removed once the last screen has moved
   - [ ] Light theme (optional, when you decide to do it)
-- [ ] **M5 – Charts** (Statistics becomes the chart view, 8.5)
+- [x] **M5 – Charts** (Statistics becomes the chart view, 8.5)
   - [x] Decide how the charts are drawn: Compose Canvas
   - [x] Chart data calculations (points, trend line, projection, goal line, calories per day)
   - [x] Chart gestures and axes on Canvas: drag to scroll, pinch to zoom, tick spacing that follows the zoom (days, weeks, months, years), touch readout
   - [x] Weight chart on Statistics with a range selector (1M, 3M, 1Y, All)
   - [x] Daily calories chart sharing the time axis
-  - [ ] Details button (today's cards) and Settings button (smoothing, prediction, weighting; a sheet so the lines move while dragging)
+  - [x] Details button in the Statistics top bar, opening the figures on their own screen; the statistics settings moved to the Settings screen
 - [ ] **M6 – Extras:** picked from 3.2
 - [ ] **Calculators** (8.4): when to build it is not decided
 
@@ -575,3 +575,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-12 | Weight chart drawn on Canvas at the top of Statistics: sideways drag moves it, pinch zooms, the weight axis fits what is on screen, and a tap shows a day's weigh-ins and trend above the chart. Opens on the last 90 days up to two weeks ahead |
 | 2026-12-12 | Range buttons above the weight chart: 1M, 3M, 1Y and All slide the chart to that window. It opens on 3M |
 | 2026-12-12 | Daily calories chart under the weight chart, sharing its time axis and gestures; bars in one colour with the target as a dashed line. The readout adds the picked day's calories |
+| 2026-12-13 | M5 complete: Statistics shows only the charts, with a Details icon in the top bar opening the figures. The trend and calorie settings moved to the Settings screen |

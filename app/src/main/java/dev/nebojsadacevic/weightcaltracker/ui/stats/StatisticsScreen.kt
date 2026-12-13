@@ -49,16 +49,9 @@ import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 
-/**
- * The trend weight and the settings behind it, averages, rate of change and projections.
- * Everything updates as the settings change, including while the slider is dragged.
- */
+/** The charts (PLAN 8.5). The figures behind them are on [StatisticsDetailsScreen]. */
 @Composable
-fun StatisticsScreen(
-    state: StatisticsUiState,
-    viewModel: StatisticsViewModel,
-    modifier: Modifier = Modifier,
-) {
+fun StatisticsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxSize()
@@ -67,8 +60,24 @@ fun StatisticsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ChartCard(state)
+    }
+}
+
+/**
+ * The figures behind the charts, opened from the Statistics top bar: the trend weight,
+ * calorie average, averages, change in trend weight, rate and projections. Their settings
+ * are on the Settings screen ([TrendSettings] and [CalorieSettings]).
+ */
+@Composable
+fun StatisticsDetailsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         TrendCard(state.summary, state.settings)
-        SettingsCard(state, viewModel)
         CalorieCard(state)
         AveragesCard(state.summary)
         ChangeCard(state.summary)
@@ -107,13 +116,14 @@ private fun TrendCard(summary: StatsSummary, settings: StatSettings) {
     }
 }
 
+/** Smoothing, prediction and weighting, for the Settings screen. */
 @Composable
-private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewModel) {
+fun TrendSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
     // Where the thumb is while it is dragged, so that it follows the finger at once while the
     // statistics are worked out again for each position.
     var dragging by remember { mutableStateOf<Int?>(null) }
     val weighting = dragging ?: state.weighting
-    AppCard(stringResource(R.string.settings), Modifier.testTag("settings card"), spacing = 4.dp) {
+    Column(modifier.testTag("trend settings"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Stepper(
             stringResource(R.string.smoothing), stringResource(R.string.smoothing_hint), state.settings.smoothing,
             viewModel::stepSmoothing, viewModel::typeSmoothing, "smoothing",
@@ -145,12 +155,13 @@ private fun SettingsCard(state: StatisticsUiState, viewModel: StatisticsViewMode
                 .testTag("weighting slider")
                 .semantics { contentDescription = sliderDescription },
         )
-        Text(
-            stringResource(R.string.calories),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+    }
+}
+
+/** The weeks the calorie average covers and the daily target, for the Settings screen. */
+@Composable
+fun CalorieSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
+    Column(modifier.testTag("calorie settings"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Stepper(
             stringResource(R.string.weeks), stringResource(R.string.weeks_hint), state.calorieWeeks,
             viewModel::stepCalorieWeeks, viewModel::typeCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
@@ -227,7 +238,7 @@ private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
     )
 }
 
-/** The calorie average the Today card shows, so the effect of the settings above can be seen. */
+/** The calorie average the Home card shows, with what its settings make of it. */
 @Composable
 private fun CalorieCard(state: StatisticsUiState) {
     val (average, withToday, need) = state.calories

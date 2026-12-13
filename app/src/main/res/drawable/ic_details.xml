@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A page with lines of text, drawn for this app in the style of Material Symbols Outlined. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:autoMirrored="true">
+  <path
+      android:fillColor="@android:color/white"
+      android:fillType="evenOdd"
+      android:pathData="M200,120L760,120Q840,120 840,200L840,760Q840,840 760,840L200,840Q120,840 120,760L120,200Q120,120 200,120ZM200,200L200,760L760,760L760,200ZM280,280L680,280L680,360L280,360ZM280,440L680,440L680,520L280,520ZM280,600L560,600L560,680L280,680Z"/>
+</vector>
