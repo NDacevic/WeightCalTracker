@@ -11,6 +11,9 @@ import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
+import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.calorieTarget
 import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.on
@@ -63,21 +66,32 @@ class TodayViewModel(
         settings.settings,
         settings.calorieSettings(),
         goals.goals,
-    ) { days, date, stats, (weeks, target), allGoals ->
+    ) { days, date, stats, calorieSettings, allGoals ->
+        val goal = allGoals.firstOrNull { it.active }
+        val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
+        val target = calorieSettings.targetWith(burn, goal)
         TodayUiState(
             today = date,
             day = days.on(date),
             lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= date },
             trend = trendChangeOver(weightValues(days, date), stats, back = stats.smoothing),
-            calories = calorieSummary(days, date, weeks, target),
-            goal = allGoals.firstOrNull { it.active }?.let { goalProgress(it, days, date, stats) },
+            calories = calorieSummary(days, date, calorieSettings.weeks, target),
+            goal = goal?.let { goalProgress(it, days, date, stats) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
-            burn = estimatedBurn(days, date),
+            burn = burn,
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-/** The weeks the calorie average reaches back over, and the daily target if one is set. */
-internal data class CalorieSettings(val weeks: Int, val target: Int?)
+/**
+ * The weeks the calorie average reaches back over, the daily target set by hand if any,
+ * whether the target follows the estimated burn, and how many weeks the burn averages.
+ */
+internal data class CalorieSettings(val weeks: Int, val target: Int?, val autoAdjust: Boolean, val burnWeeks: Int) {
+    /** The target in use: the one set by hand, or with auto-adjust the one from [burn] (PLAN 5.6). */
+    fun targetWith(burn: Burn, goal: Goal?): Int? =
+        calorieTarget(target, autoAdjust, burn, goal)?.coerceIn(CALORIE_TARGET_RANGE)
+}
 
-internal fun SettingsRepository.calorieSettings() = combine(calorieWeeks, calorieTarget, ::CalorieSettings)
+internal fun SettingsRepository.calorieSettings() =
+    combine(calorieWeeks, calorieTarget, autoAdjustTarget, burnWeeks, ::CalorieSettings)

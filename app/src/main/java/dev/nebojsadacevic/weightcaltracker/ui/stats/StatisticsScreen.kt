@@ -21,6 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -97,7 +101,10 @@ fun TrendSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modi
     }
 }
 
-/** The weeks the calorie average covers and the daily target, for the Settings screen. */
+/**
+ * The weeks the calorie average covers, the daily target, whether it follows the estimated
+ * burn, and how many weeks the burn averages (PLAN 5.6), for the Settings screen.
+ */
 @Composable
 fun CalorieSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
     Column(modifier.testTag("calorie settings"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -105,7 +112,39 @@ fun CalorieSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, mo
             stringResource(R.string.weeks), stringResource(R.string.weeks_hint), state.calorieWeeks,
             viewModel::stepCalorieWeeks, viewModel::typeCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
         )
-        CalorieTargetField(state.calorieTarget, viewModel::typeCalorieTarget)
+        CalorieTargetField(state.calorieTarget, state.targetIsAuto, viewModel::typeCalorieTarget)
+        AutoAdjustRow(state.autoAdjust, state.targetIsAuto, viewModel::setAutoAdjust)
+        Stepper(
+            stringResource(R.string.burn_weeks), stringResource(R.string.burn_weeks_hint), state.burnWeeks,
+            viewModel::stepBurnWeeks, viewModel::typeBurnWeeks, "burn weeks", BURN_WEEKS_RANGE,
+        )
+    }
+}
+
+/** The auto-adjust checkbox, with a line saying what it does now. */
+@Composable
+private fun AutoAdjustRow(on: Boolean, active: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = 4.dp)
+            .testTag("auto adjust"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = on, onCheckedChange = null)
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(stringResource(R.string.auto_adjust_target), style = MaterialTheme.typography.bodyLarge)
+            Detail(
+                stringResource(
+                    when {
+                        active -> R.string.auto_adjust_on_hint
+                        on -> R.string.auto_adjust_waiting_hint
+                        else -> R.string.auto_adjust_off_hint
+                    },
+                ),
+            )
+        }
     }
 }
 
@@ -157,9 +196,12 @@ private fun Stepper(
     }
 }
 
-/** The calories to eat per day, typed in; empty means no target. */
+/**
+ * The calories to eat per day, typed in; empty means no target. While auto-adjust sets it,
+ * it shows that value and cannot be typed in.
+ */
 @Composable
-private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
+private fun CalorieTargetField(target: Int?, auto: Boolean, onType: (Int?) -> Unit) {
     var text by remember(target) { mutableStateOf(target?.toString() ?: "") }
     OutlinedTextField(
         value = text,
@@ -170,7 +212,10 @@ private fun CalorieTargetField(target: Int?, onType: (Int?) -> Unit) {
         },
         label = { Text(stringResource(R.string.daily_calorie_target)) },
         suffix = { Text(stringResource(R.string.unit_kcal)) },
-        supportingText = { Text(stringResource(R.string.calorie_target_hint)) },
+        supportingText = {
+            Text(stringResource(if (auto) R.string.calorie_target_auto_hint else R.string.calorie_target_hint))
+        },
+        enabled = !auto,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("calorie target field"),

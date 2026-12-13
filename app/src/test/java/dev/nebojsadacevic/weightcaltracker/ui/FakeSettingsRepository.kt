@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,20 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
 
     override suspend fun setCalorieWeeks(value: Int) {
         weeks.value = value
+    }
+
+    private val autoAdjust = MutableStateFlow(false)
+    override val autoAdjustTarget: Flow<Boolean> = autoAdjust
+
+    override suspend fun setAutoAdjustTarget(value: Boolean) {
+        autoAdjust.value = value
+    }
+
+    private val burn = MutableStateFlow(DEFAULT_BURN_WEEKS)
+    override val burnWeeks: Flow<Int> = burn
+
+    override suspend fun setBurnWeeks(value: Int) {
+        burn.value = value
     }
 
     override suspend fun setSmoothing(value: Int) {

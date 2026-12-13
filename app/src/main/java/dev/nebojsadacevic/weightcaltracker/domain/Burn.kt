@@ -11,6 +11,9 @@ const val KCAL_PER_KG = 7716.17
 /** How many weeks the estimated burn averages, unless set otherwise. */
 const val DEFAULT_BURN_WEEKS = 12
 
+/** How many weeks it can be set to average. */
+val BURN_WEEKS_RANGE = 2..52
+
 /** A week counts with calories on at least this many days, */
 const val BURN_MIN_CALORIE_DAYS = 4
 
@@ -75,6 +78,17 @@ fun goalIntake(burnKcal: Int, goal: Goal): Int {
         GoalType.MAINTAIN -> burnKcal.toDouble()
     }
     return (intake / 5).roundToInt() * 5
+}
+
+/**
+ * The daily calorie target in use. With [autoAdjust] on and an estimated [burn], it follows
+ * the burn: the intake for [goal] (PLAN 5.6), or the burn itself without a goal. Otherwise,
+ * and until there is an estimate, it is the target set by hand, [stored].
+ */
+fun calorieTarget(stored: Int?, autoAdjust: Boolean, burn: Burn, goal: Goal?): Int? {
+    if (!autoAdjust || burn !is Burn.Estimated) return stored
+    val kcal = burn.estimate.kcal
+    return goal?.let { goalIntake(kcal, it) } ?: kcal
 }
 
 /** A week's average calories and weight, over the days that have them. */

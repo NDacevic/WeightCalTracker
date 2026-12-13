@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.ChartData
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
@@ -55,6 +56,12 @@ data class StatisticsUiState(
     val today: LocalDate,
     /** What the body burns per day (PLAN 5.6), or how many more weeks that needs. */
     val burn: Burn = Burn.NeedsWeeks(BURN_MIN_WEEKS),
+    /** Whether the target is set to follow the estimated burn. */
+    val autoAdjust: Boolean = false,
+    /** Whether [calorieTarget] comes from the estimated burn now, rather than from Settings. */
+    val targetIsAuto: Boolean = false,
+    /** How many weeks the estimated burn averages. */
+    val burnWeeks: Int = DEFAULT_BURN_WEEKS,
 )
 
 /** How long typing has to pause before a typed setting is saved. */
@@ -92,8 +99,18 @@ class StatisticsViewModel(
     }
 
     /** The calorie part, which the slider does not affect. */
-    private val calories = combine(days, today.date, settings.calorieSettings()) { days, date, (weeks, target) ->
-        CaloriePart(weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target), estimatedBurn(days, date))
+    private val calories = combine(
+        days, today.date, settings.calorieSettings(), goals.goals,
+    ) { days, date, calorieSettings, allGoals ->
+        val weeks = calorieSettings.weeks
+        val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
+        val target = calorieSettings.targetWith(burn, allGoals.firstOrNull { it.active })
+        CaloriePart(
+            weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target), burn,
+            autoAdjust = calorieSettings.autoAdjust,
+            targetIsAuto = calorieSettings.autoAdjust && burn is Burn.Estimated,
+            burnWeeks = calorieSettings.burnWeeks,
+        )
     }
 
     /** Null until everything has been read. */
@@ -110,6 +127,9 @@ class StatisticsViewModel(
                 chart = trend.chart.copy(calorieTargetKcal = calories.target, calorieAverageFrom = calories.start),
                 today = trend.date,
                 burn = calories.burn,
+                autoAdjust = calories.autoAdjust,
+                targetIsAuto = calories.targetIsAuto,
+                burnWeeks = calories.burnWeeks,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -131,6 +151,23 @@ class StatisticsViewModel(
 
     /** A typed daily target; null, from an empty field, removes the target. */
     fun typeCalorieTarget(value: Int?) = writeWhenTypingPauses(TARGET) { settings.setCalorieTarget(value) }
+
+    /**
+     * Turns auto-adjust on or off (PLAN 5.6). Turned off while it sets the target, the
+     * target it set stays, as if typed in, so nothing jumps back to an older value.
+     */
+    fun setAutoAdjust(on: Boolean) {
+        typing.remove(TARGET)?.cancel()
+        val shown = state.value
+        saves.launch {
+            if (!on && shown != null && shown.targetIsAuto) settings.setCalorieTarget(shown.calorieTarget)
+            settings.setAutoAdjustTarget(on)
+        }
+    }
+
+    fun stepBurnWeeks(value: Int) = writeNow(BURN_WEEKS) { settings.setBurnWeeks(value) }
+
+    fun typeBurnWeeks(value: Int?) = writeWhenTypingPauses(BURN_WEEKS, value?.let { { settings.setBurnWeeks(it) } })
 
     /** Shows the statistics with [value] while the slider is dragged, without saving it. */
     fun dragWeighting(value: Int) {
@@ -173,6 +210,9 @@ class StatisticsViewModel(
         val start: LocalDate,
         val summary: CalorieSummary,
         val burn: Burn,
+        val autoAdjust: Boolean,
+        val targetIsAuto: Boolean,
+        val burnWeeks: Int,
     )
 
     private companion object {
@@ -180,5 +220,6 @@ class StatisticsViewModel(
         const val PREDICTION = "prediction"
         const val WEEKS = "weeks"
         const val TARGET = "target"
+        const val BURN_WEEKS = "burn weeks"
     }
 }

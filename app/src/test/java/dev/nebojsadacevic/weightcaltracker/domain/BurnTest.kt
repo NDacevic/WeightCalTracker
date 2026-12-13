@@ -115,4 +115,17 @@ class BurnTest {
         assertEquals(2900, goalIntake(2350, Goal(type = GoalType.GAIN, startDate = start, targetGrams = 95_000, weeklyRateGrams = 500)))
         assertEquals(2350, goalIntake(2350, Goal(type = GoalType.MAINTAIN, startDate = start, targetGrams = 90_000)))
     }
+
+    @Test
+    fun theTargetInUse() {
+        val burn = Burn.Estimated(BurnEstimate(2350, 4, monday, monday.plusDays(6)))
+        val lose = Goal(type = GoalType.LOSE, startDate = monday, targetGrams = 85_000, weeklyRateGrams = 500)
+        // Auto-adjust off: the target set by hand, even with an estimate.
+        assertEquals(2500, calorieTarget(2500, autoAdjust = false, burn = burn, goal = lose))
+        // On: the intake for the goal, or the burn without one.
+        assertEquals(1800, calorieTarget(2500, autoAdjust = true, burn = burn, goal = lose))
+        assertEquals(2350, calorieTarget(null, autoAdjust = true, burn = burn, goal = null))
+        // On, but no estimate yet: still the target set by hand.
+        assertEquals(2500, calorieTarget(2500, autoAdjust = true, burn = Burn.NeedsWeeks(1), goal = lose))
+    }
 }

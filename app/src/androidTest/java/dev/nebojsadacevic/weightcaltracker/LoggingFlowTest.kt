@@ -457,6 +457,28 @@ class LoggingFlowTest {
     }
 
     @Test
+    fun autoAdjustSetsTheTargetFromTheEstimatedBurn() {
+        val past = 8..35
+        seedWeights(*past.map { it to 90_000 }.toTypedArray())
+        seedCalories(*past.map { it to 2000 }.toTypedArray())
+        click(hasContentDescription("Settings"))
+        waitFor(hasTestTag("auto adjust"))
+        click(hasTestTag("auto adjust"))
+        // The target follows the burn of 2000 and cannot be typed in meanwhile
+        waitFor(hasTestTag("calorie target field") and hasText("2000", substring = true))
+        waitForText("Set by auto-adjust")
+        screenshot("11c-settings-auto-adjust")
+        click(hasContentDescription("Back"))
+        waitFor(hasTestTag("calorie need") and hasText("Eat 2000"))
+
+        // Turned off, the target it set stays and can be typed in again
+        click(hasContentDescription("Settings"))
+        click(hasTestTag("auto adjust"))
+        waitForNoText("Set by auto-adjust")
+        waitFor(hasTestTag("calorie target field") and hasText("2000", substring = true))
+    }
+
+    @Test
     fun theEstimatedBurnSaysHowManyWeeksItNeeds() {
         click(hasText("Graph") and hasClickAction())
         click(hasContentDescription("Details"))

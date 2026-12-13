@@ -59,7 +59,6 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Compare actual progress with the goal
 
 ### 3.2 Later / ideas
-- Auto-adjust of the daily calorie target from the estimated burn (5.6), and the number of weeks it averages as a setting. The estimate itself is built
 - Weekly and monthly summaries, for example every four weeks: "From 3 Aug to 31 Aug you lost 2,0 kg, at 0,5 kg/week. 6,0 kg to go"
 - Body fat trend and statistics
 - Body fat from tape measurements (US Navy method): log waist, neck and, for women, hip; sex and height in Settings. Men: 86,010 × log₁₀(waist − neck) − 70,041 × log₁₀(height) + 36,76; women: 163,205 × log₁₀(waist + hip − neck) − 97,684 × log₁₀(height) − 78,387 (inches). Shown beside the body fat logged by hand, with a trend
@@ -171,12 +170,12 @@ Decided after analysing the "TDEE variant with bf 3.06" spreadsheet (2026-12-13)
 
 - **Weeks:** Monday to Sunday, as the calorie average. Only weeks that are over count, so today's unfinished calories never do; the estimate changes on Mondays.
 - **Raw burn of a week** = average logged calories that week − (average weight that week − average weight the week before) × 7716 ÷ 7. 7716 kcal per kg is the spreadsheet's 3500 kcal per lb.
-- **Shown burn** = the plain average of the raw burn of the last 12 weeks (a setting), rounded to 25 kcal. The spreadsheet instead averages each week's raw burn with the earlier *shown* values, which smooths so much that an early outlier lingers for months.
+- **Shown burn** = the plain average of the raw burn of the last 12 weeks, rounded to 25 kcal. The number of weeks is a setting under Calories (2 to 52). The spreadsheet instead averages each week's raw burn with the earlier *shown* values, which smooths so much that an early outlier lingers for months.
 - **Thin weeks are skipped**, not filled in: a week needs at least 4 days with calories and 2 days with a weigh-in, and so does the week it is compared with. The spreadsheet fills a missing day with the day before, which counts unlogged days as eaten.
 - **Before there is enough data:** no estimate until 2 weeks have a raw burn (the spreadsheet starts from weight × 28,66 kcal). Details says how many more weeks it needs; Home shows nothing.
 - **Daily intake for a goal** = shown burn − the goal's weekly rate × 7716 ÷ 7 (rounded to 5; 0,5 kg/week is 550 kcal), or plus it for a gain goal; the burn itself for maintain.
 - **Where it shows:** with the related figures, at the bottom of Details' Calorie average card: "Estimated burn 2350 kcal/day" and, with a goal, "To lose 0,5 kg/week · Eat 1800 kcal/day" ("To maintain" for maintain; no intake line for a goal without a planned rate). On Home's Calories card, "Est. burn 2350 kcal/day" rests on the divider under the figure, taking no extra height. The Calorie average (i) explains it.
-- **Auto-adjust (to build):** a checkbox in Settings beside the daily calorie target. When on, the target follows the intake for the goal (or the burn without one) whenever the estimate changes.
+- **Auto-adjust:** a checkbox in Settings under the daily calorie target. While it is on and there is an estimate, the target in use everywhere (Home's ring and "Eat N", Details' over/under, the calorie chart's target line) is the intake for the goal, or the burn without a goal; the target field shows it and cannot be typed in. It is worked out, not stored, so it changes as soon as the estimate does. Until there is an estimate, the target set by hand is used. Turning it off keeps the target it set, so nothing jumps back.
 - The result is only as good as the calorie logging; the 7716 figure is a rule of thumb.
 
 ## 6. Goals
@@ -605,3 +604,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | Graph: flick to pan; the days' bars and dots fade in only when zoomed in (4 to 7 dp a day); calorie bars in the average are sky blue |
 | 2026-12-13 | Ideas from the TDEE and Caloriecounters spreadsheets added: estimated burn with auto-adjust (5.6 rewritten with the decisions), four-weekly summaries, body fat from measurements, saved foods (per 100 g, per cl and per item, in groups), a protein suggestion from the calorie goal, calculators (8.4): target average, what-if average, weekday/weekend split both ways, diet break planner, reverse diet planner. No macro or protein input |
 | 2026-12-13 | Estimated burn built (5.6): weekly estimates from finished weeks, averaged over 12, shown on Details' Calorie average card with the intake for the goal, and on Home's Calories card. Auto-adjust still to build |
+| 2026-12-13 | Auto-adjust built (5.6): the calorie target follows the estimated burn and the goal while on, and keeps its value when turned off. The weeks the burn averages are a setting |

@@ -19,6 +19,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -159,5 +161,63 @@ class StatisticsViewModelTest {
         viewModel.dragWeighting(100)
 
         assertNotEquals(plain, state.chart.days.last().trendGrams, 0.01)
+    }
+
+    /** Four steady weeks up to last Sunday: 90 kg and 2000 kcal a day, so the burn is 2000. */
+    private suspend fun givenFourSteadyWeeks() {
+        val sunday = LocalDate.parse("2026-12-06")
+        repository.givenWeighIns(sunday, count = 28, stepGrams = 0)
+        repeat(28) { repository.givenCalories(sunday.minusDays(it.toLong()), 2000) }
+    }
+
+    @Test
+    fun withAutoAdjustTheTargetFollowsTheBurnAndTheGoal() = runTest {
+        givenFourSteadyWeeks()
+        settings.setCalorieTarget(2500)
+        watch(viewModel.state, dispatcher)
+        assertEquals(2500, state.calorieTarget)
+        assertFalse(state.targetIsAuto)
+
+        viewModel.setAutoAdjust(true)
+        assertEquals(2000, state.calorieTarget)
+        assertTrue(state.targetIsAuto)
+        assertEquals(2000, state.calories.need?.targetKcal)
+        assertEquals(2000, state.chart.calorieTargetKcal)
+
+        // Losing 0,5 kg a week takes 551 kcal a day off it.
+        goals.setGoal(Goal(type = GoalType.LOSE, startDate = today, targetGrams = 85_000, weeklyRateGrams = 500), today)
+        assertEquals(1450, state.calorieTarget)
+    }
+
+    @Test
+    fun turningAutoAdjustOffKeepsTheTargetItSet() = runTest {
+        givenFourSteadyWeeks()
+        settings.setCalorieTarget(2500)
+        watch(viewModel.state, dispatcher)
+        viewModel.setAutoAdjust(true)
+
+        viewModel.setAutoAdjust(false)
+
+        assertEquals(2000, settings.calorieTarget.first())
+        assertEquals(2000, state.calorieTarget)
+        assertFalse(state.autoAdjust)
+    }
+
+    @Test
+    fun withoutAnEstimateAutoAdjustWaitsAndKeepsTheTargetSetByHand() = runTest {
+        settings.setCalorieTarget(2500)
+        watch(viewModel.state, dispatcher)
+
+        viewModel.setAutoAdjust(true)
+
+        assertTrue(state.autoAdjust)
+        assertFalse(state.targetIsAuto)
+        assertEquals(2500, state.calorieTarget)
+    }
+
+    @Test
+    fun theWeeksTheBurnAveragesAreSaved() = runTest {
+        viewModel.stepBurnWeeks(8)
+        assertEquals(8, settings.burnWeeks.first())
     }
 }
