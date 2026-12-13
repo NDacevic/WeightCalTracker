@@ -59,15 +59,22 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Compare actual progress with the goal
 
 ### 3.2 Later / ideas
-- Charts: weigh-ins, trend line, goal line, projection, daily calories
-- Estimated maintenance calories (5.6) and suggested daily intake for the current goal
-- Weekly and monthly summaries
+- Estimated burn (TDEE) from the logged weight and calories, and the daily intake for the current goal, with an auto-adjust option for the calorie target (5.6). From the "TDEE variant with bf 3.06" spreadsheet
+- Weekly and monthly summaries, for example every four weeks: "From 3 Aug to 31 Aug you lost 2,0 kg, at 0,5 kg/week. 6,0 kg to go"
 - Body fat trend and statistics
+- Body fat from tape measurements (US Navy method): log waist, neck and, for women, hip; sex and height in Settings. Men: 86,010 × log₁₀(waist − neck) − 70,041 × log₁₀(height) + 36,76; women: 163,205 × log₁₀(waist + hip − neck) − 97,684 × log₁₀(height) − 78,387 (inches). Shown beside the body fat logged by hand, with a trend
+- Saved foods, picked in the calorie editor so that "239 × 1,5" needs no lookup. Each food has its kcal per unit, in one of three kinds of unit:
+  - per 100 g, for most foods (grilled whole chicken 239, cooked rice 121)
+  - per cl, for drinks (whiskey and rum 25, Innis & Gunn 60)
+  - per item, for things counted whole (a pizza dough 750)
+  
+  Foods can be grouped (meat, cheese, bread, vegetables, fruit, alcohol, custom). The "Food Items" sheet in the Caloriecounters spreadsheet is the starting list, about 20 foods with these units and groups
 - Reminder notification (for example, morning weigh-in)
 - Home screen widget for quick entry
 - Health Connect integration (read weight from a smart scale)
 - Automatic scheduled backup
-- Calculators for calorie values (8.4)
+- Calculators for calorie values (8.4), including the ones in the Caloriecounters spreadsheet: target average, weekday/weekend split both ways, extended average, diet break and reverse diet planning
+- Protein suggestion: a daily amount of protein shown with the calorie target or the intake for the goal, worked out from the calorie goal, with nothing to type in. For example 30 % of the calories at 4 kcal per gram (1800 kcal gives 135 g); to decide before building whether to use a share of the calories or grams per kg of the trend weight (1,6–2,2 g/kg). No macros or protein are logged
 - Past goals on the weight chart: each ended goal's target line (and planned path, or range for maintain) drawn over the dates it was active, so the history shows what you were aiming for at the time (6.1)
 
 ## 4. Math input
@@ -158,13 +165,19 @@ projected(+n)  = trend(latest) + weekly rate × n / 7                         [k
 
 An alternative to compare later: a linear regression over the same values.
 
-### 5.6 Estimated maintenance calories (later)
+### 5.6 Estimated burn (TDEE) (later)
 
-```
-maintenance ≈ average daily intake − (change in trend weight in kg × 7700) / days
-```
+Decided after analysing the "TDEE variant with bf 3.06" spreadsheet (2026-12-13), with two changes to it that avoid its weak spots.
 
-The period runs from `earlier` to `latest` (5.5), and the intake is the average of the calorie values logged in it. The 7700 kcal per kg figure is a rule of thumb, and the result is only as good as the calorie logging.
+- **Weeks:** Monday to Sunday, as the calorie average.
+- **Raw burn of a week** = average logged calories that week − (average weight that week − average weight the week before) × 7716 ÷ 7. 7716 kcal per kg is the spreadsheet's 3500 kcal per lb.
+- **Shown burn** = the plain average of the raw burn of the last 12 weeks (a setting), rounded to 25 kcal. The spreadsheet instead averages each week's raw burn with the earlier *shown* values, which smooths so much that an early outlier lingers for months.
+- **Thin weeks are skipped**, not filled in: a week needs at least 4 days with calories and 2 days with a weigh-in, and so does the week it is compared with. The spreadsheet fills a missing day with the day before, which counts unlogged days as eaten.
+- **Before there is enough data:** no estimate (the spreadsheet starts from weight × 28,66 kcal).
+- **Daily intake for a goal** = shown burn − the goal's weekly rate × 7716 ÷ 7 (rounded to 5; 0,5 kg/week is 550 kcal), or plus it for a gain goal; the burn itself for maintain.
+- **Where it shows:** only with the related figures, on Details (the burn, and with a goal the intake that reaches it).
+- **Auto-adjust:** a checkbox in Settings beside the daily calorie target. When on, the target follows the intake for the goal (or the burn without one) whenever the estimate changes.
+- The result is only as good as the calorie logging; the 7716 figure is a rule of thumb.
 
 ## 6. Goals
 
@@ -349,14 +362,19 @@ In History, tapping a calorie value works on that day:
 
 Not built yet. A button in the bottom navigation, *Calculators*, after *Home*, opens a view with calculators for calorie values. More will be added to the list over time.
 
-| Calculator | What it works out |
-|---|---|
-| **Target average** | How much can be eaten today to reach a chosen average calorie value |
-| **Training and rest days** | A week's calories split into different values for training days and days off |
-| **Weekdays and weekends** | A week's calories split into different values for weekdays and weekends |
+| Calculator | What it works out | Filled in from the app |
+|---|---|---|
+| **Target average** | What can be eaten per day on the remaining days so that the average over a chosen number of days lands on a chosen target. Example: 6 days averaging 1783, 2300 wanted over 7 days → 5402 for the last day | The logged days of the current interval and their total; the daily calorie target as the target. Home's "Eat N" is this calculation for the current settings |
+| **What-if average** | The reverse of the target average: the average if the next N days are eaten at X kcal. Example: the logged days and 7 days at 2157 → 2137 | The logged days of the current interval |
+| **Weekdays and weekends** | One calculator with a switch for which part is fixed: from the average and the weekday value, each weekend day ((average × 7 − weekday × 5) ÷ 2); or from the average and the weekend value, each weekday ((average × 7 − weekend × 2) ÷ 5). Example: weekends at 3000, average 2361 → 2105 on weekdays | The daily calorie target as the average |
+| **Training and rest days** | A week's calories split into different values for training days and days off | The daily calorie target as the average |
+| **Diet break planner** | Counting from the goal's start, the week of the diet and how many are left before a planned break after N weeks: "Week 9 of 16, break in 7 weeks". Calories for the break: the estimated burn (5.6) | The active goal's start date; the estimated burn |
+| **Reverse diet planner** | A schedule from the current calorie target up to the estimated burn, in chosen steps (for example +50 kcal every 2 weeks), with the date of each step. With auto-adjust (5.6) on, it can step the daily target itself | The daily calorie target; the estimated burn |
 
 - Number fields accept math (section 4), like everywhere else **(proposed)**.
 - To decide before building: which values each calculator takes, which can be filled in from the logged calories, and, for the target average, which days the average covers.
+- The Caloriecounters spreadsheet has worked examples of the target average ("Target Kcal Ceiling Calc"), the weekday/weekend split both ways, the extended average (here the what-if average), diet break and reverse diet.
+- Left out from the spreadsheet: the weekly and two-week averages and the meal sum, which the app already does; the diet and break calories from weight × 27 and × 35, replaced by the estimated burn (weight × 28,66 may serve as a first guess until there are enough weeks of data); and the macro calculator, as nothing in the app asks for macros or protein (a protein suggestion is in 3.2).
 
 ### 8.5 Chart view (M5) **(proposed)**
 The Statistics tab, now called Graph, shows only the charts, without a card, filling the screen between the top bar and the floating navigation:
@@ -585,3 +603,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | Decimal comma everywhere numbers are shown, and on the keypad; typing a point still works. No thousands separators. The chart readout lists weigh-ins with " · " between them |
 | 2026-12-13 | Details redesigned to the Details spec: Goal & Pace, Calorie average, Trend weight and Averages cards, with (i) explanations in bottom sheets. Dropped: planned for today, planned rate, reached at current rate, the change card's rows, the rate basis and the trend basis warnings |
 | 2026-12-13 | Graph: flick to pan; the days' bars and dots fade in only when zoomed in (4 to 7 dp a day); calorie bars in the average are sky blue |
+| 2026-12-13 | Ideas from the TDEE and Caloriecounters spreadsheets added: estimated burn with auto-adjust (5.6 rewritten with the decisions), four-weekly summaries, body fat from measurements, saved foods (per 100 g, per cl and per item, in groups), a protein suggestion from the calorie goal, calculators (8.4): target average, what-if average, weekday/weekend split both ways, diet break planner, reverse diet planner. No macro or protein input |
