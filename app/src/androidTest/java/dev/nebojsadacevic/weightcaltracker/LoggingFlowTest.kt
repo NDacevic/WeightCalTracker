@@ -35,6 +35,7 @@ import androidx.compose.ui.test.click as tap
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
@@ -301,6 +302,17 @@ class LoggingFlowTest {
         waitForText("Salty dinner")
     }
 
+    /** The (i) sits at the right edge of the card, inside its 20 dp padding, on the title's line. */
+    private fun assertInfoInCorner(card: String, description: String) {
+        waitFor(hasContentDescription(description))
+        val cardBounds = app.onNodeWithTag(card).fetchSemanticsNode().boundsInRoot
+        val info = app.onNode(hasContentDescription(description)).fetchSemanticsNode().boundsInRoot
+        val padding = with(app.density) { 20.dp.toPx() }
+        val slack = with(app.density) { 3.dp.toPx() }
+        assertEquals(cardBounds.right - padding, info.right, slack)
+        assertEquals(cardBounds.top + padding, info.top, slack)
+    }
+
     /** The summary sits on the same line as the card's title, not below it. */
     private fun assertOnTitleLine(card: String, title: String, summary: String) {
         fun centreY(text: String) = app.onNode(
@@ -444,10 +456,16 @@ class LoggingFlowTest {
         waitFor(hasTestTag("projections") and hasText("2w: ", substring = true) and hasText("12w: ", substring = true))
         screenshot("12-details")
 
+        // Every card has its (i) in the top right corner
+        assertInfoInCorner("pace card", "About pace")
+        assertInfoInCorner("calorie average card", "About calorie average")
+        assertInfoInCorner("trend card", "About trend weight")
+        assertInfoInCorner("averages card", "About rolling averages")
+
         // An (i) opens the explanation from the bottom
         click(hasContentDescription("About rolling averages"))
         waitFor(hasTestTag("info sheet"))
-        waitForText("The windows count logged days")
+        waitForText("Each row averages the last 7, 14 or 30 days")
     }
 
     @Test
@@ -489,7 +507,7 @@ class LoggingFlowTest {
     fun theEstimatedBurnSaysHowManyWeeksItNeeds() {
         click(hasText("Graph") and hasClickAction())
         click(hasContentDescription("Details"))
-        waitFor(hasTestTag("estimated burn") and hasText("Needs 2 more weeks of logging", substring = true))
+        waitFor(hasTestTag("estimated burn") and hasText("Log 2 more weeks", substring = true))
         // Home shows nothing until there is an estimate
         click(hasContentDescription("Back"))
         click(hasText("Home") and hasClickAction())
@@ -701,6 +719,8 @@ class LoggingFlowTest {
         waitForText("Planned target")
         // With a goal, the pace sits in its card, not in a card of its own
         app.onAllNodes(hasTestTag("pace card")).assertCountEquals(0)
+        // The (i) stays in the corner, even when the badge moves below the title
+        assertInfoInCorner("goal progress", "About goal and pace")
         screenshot("13b-goal-details")
     }
 

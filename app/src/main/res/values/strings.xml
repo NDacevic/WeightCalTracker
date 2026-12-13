@@ -232,8 +232,8 @@
     <string name="to_gain_per_week">To gain %1$s kg/week</string>
     <string name="to_maintain">To maintain</string>
     <plurals name="burn_needs_weeks">
-        <item quantity="one">Needs %d more week of logging</item>
-        <item quantity="other">Needs %d more weeks of logging</item>
+        <item quantity="one">Log %d more week</item>
+        <item quantity="other">Log %d more weeks</item>
     </plurals>
     <string name="pace">Pace</string>
     <string name="goal_done">%1$s kg done</string>
@@ -253,12 +253,21 @@
     <string name="under_target_since">Under target (since %1$s)</string>
     <string name="trend_basis_range">%1$s – %2$s (%3$s)</string>
     <string name="change_over_days">%1$s: %2$s</string>
-    <string name="about_goal_projections">About goal projections</string>
+    <string name="about_goal_and_pace">About goal and pace</string>
+    <string name="about_pace">About pace</string>
     <string name="about_calorie_average">About calorie average</string>
+    <string name="about_trend_weight">About trend weight</string>
     <string name="about_rolling_averages">About rolling averages</string>
-    <string name="info_pace">Projections draw a straight line from your latest trend weight. Short windows react to daily fluctuations and can produce extreme estimates.</string>
-    <string name="info_calorie_average">Calculated across logged days only; days without an entry are skipped. The previous figure excludes today\'s partial log. Over or under target counts every logged day since the date shown, and today as logged so far.\n\nThe estimated burn compares each finished week (Monday to Sunday) with the week before: the average calories eaten, plus the average weight lost at 7716 kcal per kg, spread over 7 days. It shows the average of the last 12 weeks, or as many as set in Settings. A week counts when it has calories on 4 days and a weigh-in on 2, and so does the week before it. It is only as good as the logging.</string>
-    <string name="info_averages">The windows count logged days: days without an entry are skipped, and calorie averages exclude today. If fewer days are logged than the window size, the average uses the days available.</string>
+    <string name="info_goal_pace">The badge compares how fast the trend weight is moving with the goal\'s planned rate per week. Within 0,1 kg/week of it is on track.</string>
+    <string name="info_goal_progress">Done and left are measured from the start, the trend weight on the day the goal was set, to the target. Planned target is the day the target is reached from the start at the planned rate.</string>
+    <string name="info_goal_maintain">The badge says whether the trend weight is within the goal\'s range around the target. From the target is how far the trend weight is above (+) or below (−) it. A warning shows when the current rate would take it further out of the range within 4 weeks.</string>
+    <string name="info_rate">The rate compares the latest trend weight with the trend as many weigh-in days back as Prediction is set to in Settings, as kg per week. The projections draw a straight line from the latest trend weight at that rate, 2, 4 and 12 weeks ahead. A short Prediction reacts to day-to-day swings and can give extreme estimates.</string>
+    <string name="info_calorie_average">The average counts the days with calories logged from the date shown up to today, today as logged so far. Days without an entry are skipped. The previous figure leaves today out. How many weeks back it starts is set by Weeks in Settings.</string>
+    <string name="info_calorie_target">Over or under target adds up those days and today against the daily target. Under is how much can still be eaten today to keep the average on target.</string>
+    <string name="info_burn">The estimated burn compares each finished week (Monday to Sunday) with the week before: the average calories eaten, plus the average weight lost at 7716 kcal per kg, spread over 7 days. It is the average of as many weeks as Weeks for estimated burn is set to in Settings. A week counts when it has calories on 4 days and a weigh-in on 2, and so does the week before it. With a goal, the line below it is what to eat per day for the goal\'s planned rate. It is only as good as the logging.</string>
+    <string name="info_trend_weight">The trend weight is an average of the weigh-in days shown above; Smoothing in Settings sets how many. Days without a weigh-in are skipped, a day with several counts once at their average, and Recent weighting makes newer days count more, so one heavy or light day moves it less than the scale.</string>
+    <string name="info_trend_change">The changes compare the latest trend weight with the trend 7 and 30 weigh-in days ago, not calendar days. With fewer weigh-ins, they reach back as far as they can.</string>
+    <string name="info_averages">Each row averages the last 7, 14 or 30 days that have an entry; days without one are skipped. Weight is a plain average of each day\'s weigh-ins, without the trend\'s weighting. Calories leave out today, as its total may still grow. With fewer logged days than the row asks for, the days there are get used.</string>
 
     <!-- Goal screen -->
     <string name="set_a_goal">Set a goal</string>

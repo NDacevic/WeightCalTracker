@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -101,20 +102,25 @@ fun StatisticsDetailsScreen(state: StatisticsUiState, goal: GoalUiState?, modifi
         val progress = goal?.progress
         val active = goal?.active
         when {
-            active != null -> GoalPaceCard(state, progress, active.startDate) { info = Info.PACE }
+            active != null -> GoalPaceCard(state, progress, active.startDate) {
+                info = if (active.type == GoalType.MAINTAIN) Info.GOAL_MAINTAIN else Info.GOAL
+            }
             state.summary.rate != null -> PaceCard(state) { info = Info.PACE }
         }
         CalorieAverageCard(state, active) { info = Info.CALORIES }
-        TrendWeightCard(state)
+        TrendWeightCard(state) { info = Info.TREND }
         AveragesCard(state) { info = Info.AVERAGES }
     }
     info?.let { InfoSheet(it) { info = null } }
 }
 
-/** The explanations behind the (i) buttons. */
-private enum class Info(@StringRes val title: Int, @StringRes val text: Int) {
-    PACE(R.string.goal_and_pace, R.string.info_pace),
-    CALORIES(R.string.calorie_average, R.string.info_calorie_average),
+/** The explanations behind the (i) buttons: the card's name and the paragraphs about it. */
+private enum class Info(@StringRes val title: Int, @StringRes vararg val paragraphs: Int) {
+    GOAL(R.string.goal_and_pace, R.string.info_goal_pace, R.string.info_goal_progress, R.string.info_rate),
+    GOAL_MAINTAIN(R.string.goal_and_pace, R.string.info_goal_maintain, R.string.info_rate),
+    PACE(R.string.pace, R.string.info_rate),
+    CALORIES(R.string.calorie_average, R.string.info_calorie_average, R.string.info_calorie_target, R.string.info_burn),
+    TREND(R.string.trend_weight, R.string.info_trend_weight, R.string.info_trend_change),
     AVERAGES(R.string.averages, R.string.info_averages),
 }
 
@@ -135,7 +141,11 @@ private fun InfoSheet(info: Info, onDismiss: () -> Unit) {
                 style = OceanType.TitleLarge.copy(fontSize = 20.sp),
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(info.text), style = OceanType.LabelMedium.copy(lineHeight = 20.sp), color = Ocean.Mist)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                info.paragraphs.forEach {
+                    Text(stringResource(it), style = OceanType.LabelMedium.copy(lineHeight = 20.sp), color = Ocean.Mist)
+                }
+            }
         }
     }
 }
@@ -155,9 +165,8 @@ private fun GoalPaceCard(
     onInfo: () -> Unit,
 ) {
     DetailsCard(Ocean.Elevated, Modifier.testTag("goal progress")) {
-        CardHeader(R.drawable.ic_flag, stringResource(R.string.goal_and_pace)) {
+        CardHeader(R.drawable.ic_flag, stringResource(R.string.goal_and_pace), InfoAction(R.string.about_goal_and_pace, onInfo)) {
             progress?.let { PacePill(Formats.goalStatus(it), offPace(it), Modifier.testTag("goal status")) }
-            InfoButton(R.string.about_goal_projections, onInfo)
         }
         val goal = progress?.goal
         Row(
@@ -203,9 +212,8 @@ private fun GoalPaceCard(
 private fun PaceCard(state: StatisticsUiState, onInfo: () -> Unit) {
     val rate = state.summary.rate ?: return
     DetailsCard(Ocean.Elevated, Modifier.testTag("pace card")) {
-        CardHeader(R.drawable.ic_trend_up, stringResource(R.string.pace)) {
+        CardHeader(R.drawable.ic_trend_up, stringResource(R.string.pace), InfoAction(R.string.about_pace, onInfo)) {
             PacePill(Formats.weeklyRate(rate.gramsPerWeek), off = false)
-            InfoButton(R.string.about_goal_projections, onInfo)
         }
         ProjectionFooter(state.summary.projections, divider = false)
     }
@@ -325,11 +333,10 @@ private fun CalorieAverageCard(state: StatisticsUiState, goal: Goal?, onInfo: ()
     val (average, withToday, need) = state.calories
     val shown = withToday ?: average
     DetailsCard(Ocean.Surface, Modifier.testTag("calorie average card")) {
-        CardHeader(R.drawable.ic_fire, stringResource(R.string.calorie_average)) {
+        CardHeader(R.drawable.ic_fire, stringResource(R.string.calorie_average), InfoAction(R.string.about_calorie_average, onInfo)) {
             shown?.let {
                 Text(uiPlural(R.plurals.logged_days, it.days).resolve(), style = LabelSmall, color = Ocean.Mist)
             }
-            InfoButton(R.string.about_calorie_average, onInfo)
         }
         if (shown == null) {
             Text(stringResource(R.string.no_calories_yet), style = LabelSmall, color = Ocean.Mist)
@@ -432,10 +439,10 @@ private fun Figure(value: UiText, color: Color, caption: UiText, modifier: Modif
 
 /** The trend weight, the weighed days it is made of, and how it changed over 7 and 30 of them. */
 @Composable
-private fun TrendWeightCard(state: StatisticsUiState) {
+private fun TrendWeightCard(state: StatisticsUiState, onInfo: () -> Unit) {
     val summary = state.summary
     DetailsCard(Ocean.Surface, Modifier.testTag("trend card")) {
-        CardHeader(R.drawable.ic_monitor_weight, stringResource(R.string.trend_weight)) {
+        CardHeader(R.drawable.ic_monitor_weight, stringResource(R.string.trend_weight), InfoAction(R.string.about_trend_weight, onInfo)) {
             summary.basis?.let { basis ->
                 Text(
                     uiText(
@@ -509,9 +516,7 @@ private fun ChangePill(window: Int, change: TrendChange, first: Boolean) {
 @Composable
 private fun AveragesCard(state: StatisticsUiState, onInfo: () -> Unit) {
     DetailsCard(Ocean.Surface, Modifier.testTag("averages card"), spacing = 12.dp) {
-        CardHeader(R.drawable.ic_calendar, stringResource(R.string.averages)) {
-            InfoButton(R.string.about_rolling_averages, onInfo)
-        }
+        CardHeader(R.drawable.ic_calendar, stringResource(R.string.averages), InfoAction(R.string.about_rolling_averages, onInfo))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TableRow(
                 uiText(R.string.averages_window), uiText(R.string.weight), uiText(R.string.calories),
@@ -562,28 +567,58 @@ private fun DetailsCard(
     OceanCard(modifier, color = color, spacing = spacing, padding = 20.dp, content = content)
 }
 
+/** The (i) in a card's corner: what it is called for TalkBack, and what it opens. */
+private class InfoAction(@StringRes val description: Int, val onClick: () -> Unit)
+
 /**
- * The icon and name in sky blue on the left, and [end] on the right. When [end] does not
- * fit beside the name, it moves below it.
+ * The icon and name in sky blue on the left, the (i) in the right corner, and [end] just
+ * before it. When [end] does not fit on the line, it moves below, still to the right; the
+ * (i) stays in the corner.
  */
 @Composable
-private fun CardHeader(@DrawableRes icon: Int, title: String, end: @Composable () -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier.padding(end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = Ocean.Sky)
-            Text(title, style = LabelMedium, color = Ocean.Sky, modifier = Modifier.semantics { heading() })
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            end()
+private fun CardHeader(
+    @DrawableRes icon: Int,
+    title: String,
+    info: InfoAction? = null,
+    end: @Composable () -> Unit = {},
+) {
+    Layout(
+        content = {
+            Row(
+                Modifier.heightIn(min = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(painterResource(icon), null, Modifier.size(16.dp), tint = Ocean.Sky)
+                Text(title, style = LabelMedium, color = Ocean.Sky, modifier = Modifier.semantics { heading() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                end()
+            }
+            Box { info?.let { InfoButton(it.description, it.onClick) } }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val button = measurables[2].measure(loose)
+        val buttonSpace = if (button.width > 0) button.width + gap else 0
+        val title = measurables[0].measure(loose.copy(maxWidth = (loose.maxWidth - buttonSpace).coerceAtLeast(0)))
+        val width = constraints.maxWidth
+        val firstFree = width - buttonSpace - title.width - gap
+        val endPart = measurables[1].measure(loose)
+        val oneLine = endPart.width <= firstFree
+        val firstHeight = maxOf(title.height, button.height, if (oneLine) endPart.height else 0)
+        val secondTop = firstHeight + 4.dp.roundToPx()
+        val height = if (oneLine || endPart.height == 0) firstHeight else secondTop + endPart.height
+        layout(width, height) {
+            title.place(0, (firstHeight - title.height) / 2)
+            button.place(width - button.width, (firstHeight - button.height) / 2)
+            if (oneLine) {
+                endPart.place(width - buttonSpace - endPart.width, (firstHeight - endPart.height) / 2)
+            } else {
+                endPart.place(width - endPart.width, secondTop)
+            }
         }
     }
 }
