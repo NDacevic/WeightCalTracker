@@ -71,6 +71,9 @@ object Formats {
 
     fun date(date: LocalDate): String = date.format(dates.longDate)
 
+    /** A date without the weekday, such as "11 Dec 2026", where space is short. */
+    fun dateWithoutWeekday(date: LocalDate): String = date.format(dates.fullDate)
+
     fun relativeDate(date: LocalDate, today: LocalDate): UiText = when (date) {
         today -> uiText(R.string.today)
         today.minusDays(1) -> uiText(R.string.yesterday)

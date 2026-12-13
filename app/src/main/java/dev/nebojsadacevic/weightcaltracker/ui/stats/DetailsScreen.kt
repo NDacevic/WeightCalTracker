@@ -165,7 +165,7 @@ private fun GoalPaceCard(
                 Text(Formats.goal(it).resolve(), style = MetricMedium, color = Ocean.Ice, modifier = Modifier.weight(1f))
             }
             Text(
-                stringResource(R.string.since, Formats.date(since)),
+                stringResource(R.string.since, Formats.dateWithoutWeekday(since)),
                 style = LabelSmall,
                 color = Ocean.Mist,
                 modifier = Modifier.padding(bottom = 3.dp),
@@ -178,7 +178,7 @@ private fun GoalPaceCard(
                 GoalProgressBar(p.doneGrams, p.remainingGrams)
                 Tiles(
                     R.string.started_now, uiText(R.string.started_now_value, Formats.kg(p.startGrams), Formats.kg(p.trendGrams)),
-                    R.string.planned_target, p.dateAsPlanned?.let { UiText.Raw(Formats.date(it)) } ?: uiText(R.string.no_estimate),
+                    R.string.planned_target, p.dateAsPlanned?.let { UiText.Raw(Formats.dateWithoutWeekday(it)) } ?: uiText(R.string.no_estimate),
                 )
             }
             is GoalProgress.Maintain -> {

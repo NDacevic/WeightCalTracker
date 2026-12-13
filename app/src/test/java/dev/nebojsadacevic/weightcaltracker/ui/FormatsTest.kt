@@ -198,6 +198,7 @@ class FormatsTest {
         assertEquals("+2710", Formats.signedKcal(2710))
         assertEquals("\u2212700", Formats.signedKcal(-700))
         assertEquals("0", Formats.signedKcal(0))
+        assertEquals("25 May 2027", Formats.dateWithoutWeekday(java.time.LocalDate.parse("2027-05-25")))
         val today = java.time.LocalDate.parse("2026-12-10")
         assertEquals(
             "2w: 96,2 · 4w: 96,3 · 12w: 96,5 kg",
