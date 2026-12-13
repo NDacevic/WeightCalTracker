@@ -37,6 +37,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.runBlocking
@@ -76,12 +77,18 @@ class LoggingFlowTest {
             application.settings.setSmoothing(7)
             application.settings.setPrediction(14)
             application.settings.setRecentWeight(0)
+            application.settings.setAutoAdjustTarget(false)
+            application.settings.setBurnWeeks(DEFAULT_BURN_WEEKS)
         }
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) {
+    /**
+     * Waits for a node. A tappable card reads out as one node, so what is inside it is only
+     * found by its own tag in the [unmerged] tree.
+     */
+    private fun waitFor(matcher: SemanticsMatcher, unmerged: Boolean = false) {
         app.waitUntil(timeoutMillis = 10_000) {
-            app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+            app.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -449,7 +456,7 @@ class LoggingFlowTest {
         val past = 8..35
         seedWeights(*past.map { it to 90_000 }.toTypedArray())
         seedCalories(*past.map { it to 2000 }.toTypedArray())
-        waitFor(hasTestTag("estimated burn") and hasText("Est. burn 2000 kcal/day"))
+        waitFor(hasTestTag("estimated burn") and hasText("Est. burn 2000 kcal/day"), unmerged = true)
         screenshot("14b-home-burn")
 
         openStatisticsDetails()
@@ -469,7 +476,7 @@ class LoggingFlowTest {
         waitForText("Set by auto-adjust")
         screenshot("11c-settings-auto-adjust")
         click(hasContentDescription("Back"))
-        waitFor(hasTestTag("calorie need") and hasText("Eat 2000"))
+        waitFor(hasTestTag("calorie need") and hasText("Eat 2000"), unmerged = true)
 
         // Turned off, the target it set stays and can be typed in again
         click(hasContentDescription("Settings"))
@@ -487,7 +494,7 @@ class LoggingFlowTest {
         click(hasContentDescription("Back"))
         click(hasText("Home") and hasClickAction())
         waitFor(hasTestTag("calories card"))
-        app.onAllNodes(hasTestTag("estimated burn")).assertCountEquals(0)
+        app.onAllNodes(hasTestTag("estimated burn"), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

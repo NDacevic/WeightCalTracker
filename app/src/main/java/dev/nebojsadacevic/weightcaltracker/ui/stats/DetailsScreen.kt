@@ -406,11 +406,11 @@ private fun goalIntakeLabel(goal: Goal): UiText? = when {
     else -> uiText(R.string.to_gain_per_week, Formats.kg(goal.weeklyRateGrams))
 }
 
-/** A label on the left and its value on the right, on one line. */
+/** A label on the left and its value on the right, on one line, read out together. */
 @Composable
 private fun LabelValue(label: UiText, value: UiText, valueColor: Color, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
