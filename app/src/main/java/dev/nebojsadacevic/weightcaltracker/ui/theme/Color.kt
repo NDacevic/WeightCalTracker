@@ -44,6 +44,12 @@ object Ocean {
     /** Past the daily target: the second, red fill of the Calories card's ring. */
     val Over = Color(0xFFF43F5E)
 
+    /** Bad news as text and in pills on dark: off pace, over the calorie target. */
+    val Rose = Color(0xFFFB7185)
+
+    /** The background of a rose pill. */
+    val RoseSoft = Color(0xFF3B1526)
+
     /** The snackbar, light so that it stands out. */
     val SnackSurface = Color(0xFFE6F2FF)
     val SnackInk = Color(0xFF081529)

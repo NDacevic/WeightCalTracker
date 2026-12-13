@@ -64,7 +64,13 @@ data class CalorieNeed(
      * 0 while it is not. It grows with every entry today, whether the earlier days were
      * already over or today's entries went past [neededKcal].
      */
-    val overKcal: Int get() = (surplusKcal + eatenKcal - neededKcal).coerceAtLeast(0)
+    val overKcal: Int get() = differenceKcal.coerceAtLeast(0)
+
+    /**
+     * The interval, with today as logged so far, against what the target allows: above
+     * zero when over, below zero by what can still be eaten. [overKcal] is its positive part.
+     */
+    val differenceKcal: Int get() = surplusKcal + eatenKcal - neededKcal
 }
 
 /** What the calorie cards show for the interval from [recentStart] up to today. */

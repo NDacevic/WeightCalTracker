@@ -207,6 +207,19 @@ class StatisticsTest {
     }
 
     @Test
+    fun theDifferenceIsOverOrUnderTheTargetForTheWholeInterval() {
+        // Two days at 2000 allow 4000: 1800 yesterday and 1500 today leave 700 under.
+        val under = calorieNeed(listOf(kcalDay("2026-12-10", 1500), kcalDay("2026-12-09", 1800)), today, 2000)
+        assertEquals(-700, under.differenceKcal)
+        // 5000 yesterday and 500 today are 1500 over.
+        val over = calorieNeed(listOf(kcalDay("2026-12-10", 500), kcalDay("2026-12-09", 5000)), today, 2000)
+        assertEquals(1500, over.differenceKcal)
+        assertEquals(over.overKcal, over.differenceKcal)
+        // With nothing logged today, today's allowance counts as still to eat.
+        assertEquals(-2200, calorieNeed(listOf(kcalDay("2026-12-09", 1800)), today, 2000).differenceKcal)
+    }
+
+    @Test
     fun needAllowsExtremeAmounts() {
         val days = (1..7).map { kcalDay("2026-12-%02d".format(10 - it), 500) }
         assertEquals(12500, calorieNeed(days, today, 2000).neededKcal)

@@ -424,16 +424,23 @@ class LoggingFlowTest {
         // Only the charts: the figures are behind the Details button
         app.onAllNodes(hasText("Trend weight")).assertCountEquals(0)
         click(hasContentDescription("Details"))
-        waitForText("Trend weight")
+        waitFor(hasTestTag("trend card"))
         // Seven days of 90.0 to 90.6 kg
         waitForText("90,3 kg")
-        waitForText("Average of 7 weighed days")
+        waitFor(hasTestTag("trend basis") and hasText("(7 days)", substring = true))
+        waitFor(hasTestTag("change 7"))
         waitForText("Averages")
-        waitForText("Change in trend weight")
+        waitForText("Last 7 days")
+        // Without a goal, the pace card has the rate and the projections
+        waitFor(hasTestTag("pace card"))
         waitForText("kg/week")
-        waitForText("In 2 weeks")
-        waitForText("In 12 weeks")
-        screenshot("12-statistics")
+        waitFor(hasTestTag("projections") and hasText("2w: ", substring = true) and hasText("12w: ", substring = true))
+        screenshot("12-details")
+
+        // An (i) opens the explanation from the bottom
+        click(hasContentDescription("About rolling averages"))
+        waitFor(hasTestTag("info sheet"))
+        waitForText("The windows count logged days")
     }
 
     @Test
@@ -441,14 +448,17 @@ class LoggingFlowTest {
         click(hasText("Graph") and hasClickAction())
         waitForText("No weigh-ins yet")
         click(hasContentDescription("Details"))
-        waitForText("Needs at least 2 weighed days")
+        waitFor(hasTestTag("trend card"))
+        waitForText("No weigh-ins yet")
+        // No rate yet, so no pace card
+        app.onAllNodes(hasTestTag("pace card")).assertCountEquals(0)
     }
 
     @Test
     fun steppingSmoothingChangesTheTrendAndIsRemembered() {
         seedTenDays()
         openStatisticsDetails()
-        waitForText("Average of 7 weighed days")
+        waitFor(hasTestTag("trend basis") and hasText("(7 days)", substring = true))
         click(hasContentDescription("Back"))
 
         // The settings are on the Settings screen
@@ -467,7 +477,7 @@ class LoggingFlowTest {
 
         // Used by the figures, and remembered when Settings is opened again
         click(hasContentDescription("Details"))
-        waitForText("Average of 3 weighed days")
+        waitFor(hasTestTag("trend basis") and hasText("(3 days)", substring = true))
         click(hasContentDescription("Back"))
         click(hasContentDescription("Settings"))
         waitFor(hasTestTag("smoothing value") and hasText("3"))
@@ -632,8 +642,11 @@ class LoggingFlowTest {
         click(hasTestTag("goal card"))
         waitFor(hasTestTag("goal progress"))
         waitFor(hasTestTag("goal status"))
-        waitForText("Started at")
-        waitForText("Reached as planned")
+        waitFor(hasTestTag("goal progress bar"))
+        waitForText("Started → Now")
+        waitForText("Planned target")
+        // With a goal, the pace sits in its card, not in a card of its own
+        app.onAllNodes(hasTestTag("pace card")).assertCountEquals(0)
         screenshot("13b-goal-details")
     }
 

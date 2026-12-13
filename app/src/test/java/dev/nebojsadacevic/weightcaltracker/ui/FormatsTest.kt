@@ -192,4 +192,22 @@ class FormatsTest {
             )).en(),
         )
     }
+
+    @Test
+    fun caloriesWithASignAndProjectionsOnOneLine() {
+        assertEquals("+2710", Formats.signedKcal(2710))
+        assertEquals("\u2212700", Formats.signedKcal(-700))
+        assertEquals("0", Formats.signedKcal(0))
+        val today = java.time.LocalDate.parse("2026-12-10")
+        assertEquals(
+            "2w: 96,2 · 4w: 96,3 · 12w: 96,5 kg",
+            Formats.projections(
+                listOf(
+                    dev.nebojsadacevic.weightcaltracker.domain.Projection(2, today, 96_200),
+                    dev.nebojsadacevic.weightcaltracker.domain.Projection(4, today, 96_300),
+                    dev.nebojsadacevic.weightcaltracker.domain.Projection(12, today, 96_450),
+                ),
+            ).en(),
+        )
+    }
 }

@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
+import dev.nebojsadacevic.weightcaltracker.domain.Projection
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.RateStatus
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
@@ -109,6 +110,19 @@ object Formats {
             else -> "$MINUS${decimal(kg.abs())}"
         }
         return uiText(R.string.kg_per_week, signed)
+    }
+
+    /** Calories with a sign, such as "+2710" or "−700"; zero has none. */
+    fun signedKcal(kcal: Int): String = when {
+        kcal > 0 -> "+$kcal"
+        kcal < 0 -> "$MINUS${-kcal}"
+        else -> "0"
+    }
+
+    /** Where the projections put the weight, such as "2w: 96,2 · 4w: 96,3 · 12w: 96,5 kg". [projections] must not be empty. */
+    fun projections(projections: List<Projection>): UiText {
+        val parts = projections.map { uiText(R.string.projection_item, it.weeks, kg(it.grams)) }
+        return uiText(R.string.kg_value, parts.reduce { line, part -> uiText(R.string.separated, line, part) })
     }
 
     /** A day and month, such as "28 Nov". */

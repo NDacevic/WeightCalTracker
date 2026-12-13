@@ -40,7 +40,6 @@
     <string name="rising">Rising</string>
     <string name="falling">Falling</string>
     <string name="no_value">–</string>
-    <string name="value_with_count">%1$s (%2$d)</string>
     <string name="list_two">%1$s and %2$s</string>
     <string name="list_three">%1$s, %2$s and %3$s</string>
     <string name="date_range">From %1$s to %2$s</string>
@@ -48,10 +47,6 @@
     <plurals name="days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
-    </plurals>
-    <plurals name="weighed_days">
-        <item quantity="one">%d weighed day</item>
-        <item quantity="other">%d weighed days</item>
     </plurals>
     <plurals name="logged_days">
         <item quantity="one">%d logged day</item>
@@ -203,11 +198,6 @@
     <string name="chart_range_1y_description">Last year</string>
     <string name="chart_range_all_description">Everything</string>
     <string name="no_weigh_ins_yet">No weigh-ins yet</string>
-    <string name="trend_basis">Average of %1$s, %2$s to %3$s</string>
-    <plurals name="smoothing_more_than_logged">
-        <item quantity="one">Smoothing is set to %1$d, but only %2$d is logged.</item>
-        <item quantity="other">Smoothing is set to %1$d, but only %2$d are logged.</item>
-    </plurals>
     <string name="smoothing">Smoothing</string>
     <string name="smoothing_hint">Weigh-in days in the trend weight</string>
     <string name="prediction">Prediction</string>
@@ -223,24 +213,34 @@
     <string name="calorie_target_hint">What you intend to eat per day. Leave empty for none.</string>
     <string name="calorie_average">Calorie average</string>
     <string name="no_calories_yet">No calories logged yet</string>
-    <string name="calorie_average_detail">From Monday %1$s. The first figure leaves today out, the second has it in. Days without an entry are skipped.</string>
-    <string name="calorie_average_detail_with_days">From Monday %1$s, %2$s. The first figure leaves today out, the second has it in. Days without an entry are skipped.</string>
     <string name="averages">Averages</string>
-    <string name="averages_last">Last</string>
-    <string name="averages_note">Days without an entry are skipped. Calories leave out today. Where fewer days are logged than asked for, their number is in brackets.</string>
-    <string name="change_in_trend_weight">Change in trend weight</string>
-    <plurals name="over_values">
-        <item quantity="one">Over %d value</item>
-        <item quantity="other">Over %d values</item>
-    </plurals>
-    <string name="rate_and_projection">Rate and projection</string>
-    <string name="needs_two_weighed_days">Needs at least 2 weighed days.</string>
-    <string name="rate_basis">Trend over %1$s, %2$s to %3$s</string>
-    <plurals name="in_weeks">
-        <item quantity="one">In %1$d week (%2$s)</item>
-        <item quantity="other">In %1$d weeks (%2$s)</item>
-    </plurals>
-    <string name="projection_note">A straight line from the latest weigh-in, less reliable the further ahead. Low settings react to daily ups and downs and can give extreme numbers.</string>
+    <string name="averages_window">Window</string>
+    <string name="averages_last_days">Last %1$s</string>
+    <string name="goal_and_pace">Goal &amp; Pace</string>
+    <string name="pace">Pace</string>
+    <string name="goal_done">%1$s kg done</string>
+    <string name="goal_left">%1$s kg left</string>
+    <string name="goal_wrong_way_by">%1$s kg the wrong way</string>
+    <string name="started_now">Started → Now</string>
+    <string name="started_now_value">%1$s → %2$s kg</string>
+    <string name="planned_target">Planned target</string>
+    <string name="projection">Projection</string>
+    <string name="projection_item">%1$dw: %2$s</string>
+    <string name="separated">%1$s · %2$s</string>
+    <string name="including_today_previous">Incl. today (prev. %1$d)</string>
+    <string name="including_today">Incl. today</string>
+    <string name="today_not_logged">Today not logged</string>
+    <string name="kcal_value_text">%1$s kcal</string>
+    <string name="over_target_since">Over target (since %1$s)</string>
+    <string name="under_target_since">Under target (since %1$s)</string>
+    <string name="trend_basis_range">%1$s – %2$s (%3$s)</string>
+    <string name="change_over_days">%1$s: %2$s</string>
+    <string name="about_goal_projections">About goal projections</string>
+    <string name="about_calorie_average">About calorie average</string>
+    <string name="about_rolling_averages">About rolling averages</string>
+    <string name="info_pace">Projections draw a straight line from your latest trend weight. Short windows react to daily fluctuations and can produce extreme estimates.</string>
+    <string name="info_calorie_average">Calculated across logged days only; days without an entry are skipped. The previous figure excludes today\'s partial log. Over or under target counts every logged day since the date shown, and today as logged so far.</string>
+    <string name="info_averages">The windows count logged days: days without an entry are skipped, and calorie averages exclude today. If fewer days are logged than the window size, the average uses the days available.</string>
 
     <!-- Goal screen -->
     <string name="set_a_goal">Set a goal</string>
@@ -256,15 +256,7 @@
     <string name="save_goal">Save goal</string>
     <string name="since">Since %1$s</string>
     <string name="log_a_weigh_in">Log a weigh-in to see how it is going.</string>
-    <string name="started_at">Started at</string>
     <string name="trend_weight_now">Trend weight now</string>
-    <string name="planned_for_today">Planned for today</string>
-    <string name="done">Done</string>
-    <string name="remaining">Remaining</string>
-    <string name="current_rate">Current rate</string>
-    <string name="planned_rate">Planned rate</string>
-    <string name="reached_at_current_rate">Reached at current rate</string>
-    <string name="reached_as_planned">Reached as planned</string>
     <string name="no_estimate">No estimate</string>
     <string name="from_the_target">From the target</string>
     <string name="heading_out">At the current rate the weight is heading further out of the range.</string>

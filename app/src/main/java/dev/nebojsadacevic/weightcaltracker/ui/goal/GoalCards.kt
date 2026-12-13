@@ -15,9 +15,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -26,21 +26,18 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalFormResult
-import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.buildGoal
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
 import dev.nebojsadacevic.weightcaltracker.ui.components.AppCard
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
-import dev.nebojsadacevic.weightcaltracker.ui.components.Line
 import java.time.LocalDate
 
 /**
  * The goal at the top of Settings: what it is, with Change goal and End goal, or Set goal
  * without one. Setting or changing it opens the form in the card, which closes again once
- * the goal is saved or the change is cancelled. How the goal is going is on Details
- * ([GoalProgressCard]).
+ * the goal is saved or the change is cancelled. How the goal is going is on Details.
  */
 @Composable
 fun GoalSettings(
@@ -161,56 +158,3 @@ private fun defaultAmount(type: GoalType) =
 private fun amountOf(goal: Goal) =
     Formats.kg(if (goal.type == GoalType.MAINTAIN) goal.rangeGrams else goal.weeklyRateGrams)
 
-/** How the active goal is going, on Details. It is set, changed and ended in Settings. */
-@Composable
-fun GoalProgressCard(goal: Goal, progress: GoalProgress?, modifier: Modifier = Modifier) {
-    AppCard(stringResource(R.string.goal), modifier.testTag("goal progress"), spacing = 8.dp) {
-        Text(Formats.goal(goal).resolve(), style = MaterialTheme.typography.headlineSmall)
-        Detail(stringResource(R.string.since, Formats.date(goal.startDate)))
-        when (progress) {
-            null -> Detail(stringResource(R.string.log_a_weigh_in))
-            is GoalProgress.Directional -> DirectionalDetails(progress)
-            is GoalProgress.Maintain -> MaintainDetails(progress)
-        }
-    }
-}
-
-@Composable
-private fun DirectionalDetails(progress: GoalProgress.Directional) {
-    val goal = progress.goal
-    val p = progress.progress
-    StatusHeadline(progress)
-    val noEstimate = stringResource(R.string.no_estimate)
-    Line(stringResource(R.string.started_at), Formats.kgText(p.startGrams).resolve())
-    Line(stringResource(R.string.trend_weight_now), Formats.kgText(p.trendGrams).resolve())
-    Line(stringResource(R.string.planned_for_today), Formats.kgText(p.plannedGrams).resolve())
-    Line(stringResource(R.string.done), Formats.signedKg(p.doneGrams).resolve().removePrefix("+"))
-    Line(stringResource(R.string.remaining), Formats.kgText(p.remainingGrams).resolve())
-    Formats.displayedRate(progress)?.let {
-        Line(stringResource(R.string.current_rate), Formats.weeklyRate(it).resolve())
-    }
-    Line(stringResource(R.string.planned_rate), stringResource(R.string.kg_per_week, Formats.kg(goal.weeklyRateGrams)))
-    if (!p.reached) {
-        Line(stringResource(R.string.reached_at_current_rate), p.dateAtCurrentRate?.let(Formats::date) ?: noEstimate)
-        Line(stringResource(R.string.reached_as_planned), p.dateAsPlanned?.let(Formats::date) ?: noEstimate)
-    }
-}
-
-@Composable
-private fun MaintainDetails(progress: GoalProgress.Maintain) {
-    val p = progress.progress
-    StatusHeadline(progress)
-    Line(stringResource(R.string.trend_weight_now), Formats.kgText(p.trendGrams).resolve())
-    Line(stringResource(R.string.from_the_target), Formats.signedKg(p.offTargetGrams).resolve())
-    if (p.headingOut) Detail(stringResource(R.string.heading_out))
-}
-
-/** How the goal is going, in the same words as Home's goal card. */
-@Composable
-private fun StatusHeadline(progress: GoalProgress) {
-    Text(
-        Formats.goalStatusText(progress).resolve(),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.testTag("goal status"),
-    )
-}

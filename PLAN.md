@@ -263,7 +263,7 @@ The data only exists on the phone, so:
 | **Calculators** | Calorie calculators (8.4), later |
 | **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
 | **History** | Days listed newest first; tap to edit. Opened from Graph's top bar, not a tab of its own |
-| **Details** | Trend weight, goal progress, calorie average, averages, change in trend weight, rate and projections. Opened from Graph's top bar and Home's goal card |
+| **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) button that opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
 | **Settings** | The goal card, then trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
 
@@ -514,12 +514,13 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Goal screen and Today card
   - [x] Goals in the backup (format version 2)
 - [ ] **UI overhaul** (next, before M5; 8.6): a new look, one screen at a time
-  - [x] Today designed (Deep Ocean, see `ui_implementation_spec_coding_agent.md`)
+  - [x] Today designed (Deep Ocean; its spec, `ui_implementation_spec_coding_agent.md`, has since been replaced by the Details spec)
   - [x] Deep Ocean theme, dark only, with its colours on every screen
   - [x] Today, now called Home, built in the new design
   - [x] Top bar, bottom navigation and snackbar moved to the new design
   - [x] App icon in the new design
-  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, History, Statistics, Goal, Settings, and the editor
+  - [x] Details designed and built (`details_screen_ui_spec_coding_agent.md`, `screens/deep-ocean-telemetry-tactile/details.html`)
+  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, History, Settings, and the editor
   - [ ] Old components removed once the last screen has moved
   - [ ] Light theme (optional, when you decide to do it)
 - [x] **M5 – Charts** (Statistics becomes the chart view, 8.5)
@@ -582,3 +583,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | History moved off the bottom navigation: it opens from a button in Graph's top bar, between Details and Settings. The bottom navigation is now Home, Graph and Goal |
 | 2026-12-13 | Goal tab removed; the bottom navigation is Home and Graph. The goal is set, changed and ended in a card at the top of Settings, and its progress moved to Details, which Home's goal card now opens. Goals read "Lose · 80.0 kg", without the maintain range. Earlier goals are no longer shown, though still stored |
 | 2026-12-13 | Decimal comma everywhere numbers are shown, and on the keypad; typing a point still works. No thousands separators. The chart readout lists weigh-ins with " · " between them |
+| 2026-12-13 | Details redesigned to the Details spec: Goal & Pace, Calorie average, Trend weight and Averages cards, with (i) explanations in bottom sheets. Dropped: planned for today, planned rate, reached at current rate, the change card's rows, the rate basis and the trend basis warnings |
