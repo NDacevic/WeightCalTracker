@@ -51,7 +51,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.domain.Burn
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
+import dev.nebojsadacevic.weightcaltracker.domain.goalIntake
 import dev.nebojsadacevic.weightcaltracker.domain.Projection
 import dev.nebojsadacevic.weightcaltracker.domain.RateStatus
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
@@ -100,7 +104,7 @@ fun StatisticsDetailsScreen(state: StatisticsUiState, goal: GoalUiState?, modifi
             active != null -> GoalPaceCard(state, progress, active.startDate) { info = Info.PACE }
             state.summary.rate != null -> PaceCard(state) { info = Info.PACE }
         }
-        CalorieAverageCard(state) { info = Info.CALORIES }
+        CalorieAverageCard(state, active) { info = Info.CALORIES }
         TrendWeightCard(state)
         AveragesCard(state) { info = Info.AVERAGES }
     }
@@ -313,10 +317,11 @@ private fun ProjectionFooter(projections: List<Projection>, divider: Boolean = t
 
 /**
  * The calorie average since the interval began, with today if logged, and how far the
- * interval is over or under the daily target.
+ * interval is over or under the daily target. Below them, the estimated burn and, with a
+ * goal, what to eat per day to follow it.
  */
 @Composable
-private fun CalorieAverageCard(state: StatisticsUiState, onInfo: () -> Unit) {
+private fun CalorieAverageCard(state: StatisticsUiState, goal: Goal?, onInfo: () -> Unit) {
     val (average, withToday, need) = state.calories
     val shown = withToday ?: average
     DetailsCard(Ocean.Surface, Modifier.testTag("calorie average card")) {
@@ -328,30 +333,89 @@ private fun CalorieAverageCard(state: StatisticsUiState, onInfo: () -> Unit) {
         }
         if (shown == null) {
             Text(stringResource(R.string.no_calories_yet), style = LabelSmall, color = Ocean.Mist)
-            return@DetailsCard
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Figure(
-                uiText(R.string.kcal_value, shown.kcal),
-                Ocean.Ice,
-                when {
-                    withToday != null && average != null -> uiText(R.string.including_today_previous, average.kcal)
-                    withToday != null -> uiText(R.string.including_today)
-                    else -> uiText(R.string.today_not_logged)
-                },
-                Modifier.weight(1f),
-            )
-            need?.let {
-                val difference = it.differenceKcal
-                val since = Formats.shortDate(state.calorieStart)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Figure(
-                    uiText(R.string.kcal_value_text, Formats.signedKcal(difference)),
-                    if (difference > 0) Ocean.Rose else Ocean.Sky,
-                    uiText(if (difference > 0) R.string.over_target_since else R.string.under_target_since, since),
-                    Modifier.weight(1f).testTag("calorie difference"),
+                    uiText(R.string.kcal_value, shown.kcal),
+                    Ocean.Ice,
+                    when {
+                        withToday != null && average != null -> uiText(R.string.including_today_previous, average.kcal)
+                        withToday != null -> uiText(R.string.including_today)
+                        else -> uiText(R.string.today_not_logged)
+                    },
+                    Modifier.weight(1f),
                 )
+                need?.let {
+                    val difference = it.differenceKcal
+                    val since = Formats.shortDate(state.calorieStart)
+                    Figure(
+                        uiText(R.string.kcal_value_text, Formats.signedKcal(difference)),
+                        if (difference > 0) Ocean.Rose else Ocean.Sky,
+                        uiText(if (difference > 0) R.string.over_target_since else R.string.under_target_since, since),
+                        Modifier.weight(1f).testTag("calorie difference"),
+                    )
+                }
             }
         }
+        BurnRows(state.burn, goal)
+    }
+}
+
+/**
+ * The estimated burn and, with a goal, the intake that follows it; or how many more weeks of
+ * logging the estimate needs.
+ */
+@Composable
+private fun BurnRows(burn: Burn, goal: Goal?) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HorizontalDivider(thickness = 1.dp, color = Ocean.Border)
+        when (burn) {
+            is Burn.NeedsWeeks -> LabelValue(
+                uiText(R.string.estimated_burn),
+                uiPlural(R.plurals.burn_needs_weeks, burn.weeks),
+                Ocean.Mist,
+                Modifier.testTag("estimated burn"),
+            )
+            is Burn.Estimated -> {
+                val kcal = burn.estimate.kcal
+                LabelValue(
+                    uiText(R.string.estimated_burn),
+                    uiText(R.string.kcal_per_day, kcal),
+                    Ocean.Ice,
+                    Modifier.testTag("estimated burn"),
+                )
+                val label = goal?.let(::goalIntakeLabel)
+                if (goal != null && label != null) {
+                    LabelValue(
+                        label,
+                        uiText(R.string.eat_kcal_per_day, goalIntake(kcal, goal)),
+                        Ocean.Ice,
+                        Modifier.testTag("goal intake"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "To lose 0,5 kg/week", "To gain …" or "To maintain"; null without a planned rate. */
+private fun goalIntakeLabel(goal: Goal): UiText? = when {
+    goal.type == GoalType.MAINTAIN -> uiText(R.string.to_maintain)
+    goal.weeklyRateGrams <= 0 -> null
+    goal.type == GoalType.LOSE -> uiText(R.string.to_lose_per_week, Formats.kg(goal.weeklyRateGrams))
+    else -> uiText(R.string.to_gain_per_week, Formats.kg(goal.weeklyRateGrams))
+}
+
+/** A label on the left and its value on the right, on one line. */
+@Composable
+private fun LabelValue(label: UiText, value: UiText, valueColor: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label.resolve(), style = LabelSmall, color = Ocean.Mist, modifier = Modifier.weight(1f))
+        Text(value.resolve(), style = ValueMedium, color = valueColor)
     }
 }
 

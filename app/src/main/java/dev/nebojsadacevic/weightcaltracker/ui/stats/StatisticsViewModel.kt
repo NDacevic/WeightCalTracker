@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.ChartData
+import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
@@ -50,6 +53,8 @@ data class StatisticsUiState(
     /** What the weight chart draws, with the weighting the slider shows. */
     val chart: ChartData,
     val today: LocalDate,
+    /** What the body burns per day (PLAN 5.6), or how many more weeks that needs. */
+    val burn: Burn = Burn.NeedsWeeks(BURN_MIN_WEEKS),
 )
 
 /** How long typing has to pause before a typed setting is saved. */
@@ -88,7 +93,7 @@ class StatisticsViewModel(
 
     /** The calorie part, which the slider does not affect. */
     private val calories = combine(days, today.date, settings.calorieSettings()) { days, date, (weeks, target) ->
-        CaloriePart(weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target))
+        CaloriePart(weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target), estimatedBurn(days, date))
     }
 
     /** Null until everything has been read. */
@@ -104,6 +109,7 @@ class StatisticsViewModel(
                 calories = calories.summary,
                 chart = trend.chart.copy(calorieTargetKcal = calories.target, calorieAverageFrom = calories.start),
                 today = trend.date,
+                burn = calories.burn,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -161,7 +167,13 @@ class StatisticsViewModel(
 
     private class TrendPart(val shown: StatSettings, val summary: StatsSummary, val chart: ChartData, val date: LocalDate)
 
-    private class CaloriePart(val weeks: Int, val target: Int?, val start: LocalDate, val summary: CalorieSummary)
+    private class CaloriePart(
+        val weeks: Int,
+        val target: Int?,
+        val start: LocalDate,
+        val summary: CalorieSummary,
+        val burn: Burn,
+    )
 
     private companion object {
         const val SMOOTHING = "smoothing"

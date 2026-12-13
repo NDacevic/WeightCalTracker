@@ -444,6 +444,31 @@ class LoggingFlowTest {
     }
 
     @Test
+    fun theEstimatedBurnShowsOnHomeAndDetailsOnceThereAreWeeksOfLogging() {
+        // Four weeks before this one at a steady 90 kg and 2000 kcal a day: the burn is 2000.
+        val past = 8..35
+        seedWeights(*past.map { it to 90_000 }.toTypedArray())
+        seedCalories(*past.map { it to 2000 }.toTypedArray())
+        waitFor(hasTestTag("estimated burn") and hasText("Est. burn 2000 kcal/day"))
+        screenshot("14b-home-burn")
+
+        openStatisticsDetails()
+        waitFor(hasTestTag("estimated burn") and hasText("2000 kcal/day", substring = true))
+    }
+
+    @Test
+    fun theEstimatedBurnSaysHowManyWeeksItNeeds() {
+        click(hasText("Graph") and hasClickAction())
+        click(hasContentDescription("Details"))
+        waitFor(hasTestTag("estimated burn") and hasText("Needs 2 more weeks of logging", substring = true))
+        // Home shows nothing until there is an estimate
+        click(hasContentDescription("Back"))
+        click(hasText("Home") and hasClickAction())
+        waitFor(hasTestTag("calories card"))
+        app.onAllNodes(hasTestTag("estimated burn")).assertCountEquals(0)
+    }
+
+    @Test
     fun statisticsScreenWithoutWeighInsSaysSo() {
         click(hasText("Graph") and hasClickAction())
         waitForText("No weigh-ins yet")

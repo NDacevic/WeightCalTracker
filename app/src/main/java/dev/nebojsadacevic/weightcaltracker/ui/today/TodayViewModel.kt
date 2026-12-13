@@ -8,7 +8,10 @@ import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
+import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.domain.trendChangeOver
@@ -39,6 +42,8 @@ data class TodayUiState(
     val goal: GoalProgress?,
     /** The last weighed days' weights in grams, oldest first, for the sparkline. */
     val recentWeights: List<Int> = emptyList(),
+    /** What the body burns per day (PLAN 5.6), or how many more weeks that needs. */
+    val burn: Burn = Burn.NeedsWeeks(BURN_MIN_WEEKS),
 )
 
 /** How many weighed days the sparkline on the Weight card covers. */
@@ -67,6 +72,7 @@ class TodayViewModel(
             calories = calorieSummary(days, date, weeks, target),
             goal = allGoals.firstOrNull { it.active }?.let { goalProgress(it, days, date, stats) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
+            burn = estimatedBurn(days, date),
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

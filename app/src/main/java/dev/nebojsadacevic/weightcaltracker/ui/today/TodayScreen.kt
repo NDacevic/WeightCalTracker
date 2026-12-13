@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
+import dev.nebojsadacevic.weightcaltracker.domain.Burn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -88,7 +92,7 @@ fun TodayScreen(
             .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        CaloriesCard(state.day, state.calories, onAddCalories, onShowCalories)
+        CaloriesCard(state.day, state.calories, (state.burn as? Burn.Estimated)?.estimate?.kcal, onAddCalories, onShowCalories)
         WeightCard(state, onAddWeight, onShowWeighIns)
         state.goal?.let { GoalCard(it, state.today, onShowGoal) }
     }
@@ -98,6 +102,7 @@ fun TodayScreen(
 private fun CaloriesCard(
     day: DaySummary?,
     calories: CalorieSummary,
+    burnKcal: Int?,
     onAdd: () -> Unit,
     onShowDay: () -> Unit,
 ) {
@@ -118,17 +123,33 @@ private fun CaloriesCard(
                 Text(it.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
             }
         }
+        // The estimated burn rests on the line below, the figure stays level with the ring.
+        // Without a ring it goes under the figure.
+        val burn: (@Composable (Modifier) -> Unit)? = burnKcal?.let { kcal ->
+            { modifier ->
+                Text(
+                    stringResource(R.string.estimated_burn_short, kcal),
+                    style = OceanType.LabelSmall,
+                    color = Ocean.SkySoft,
+                    modifier = modifier.testTag("estimated burn"),
+                )
+            }
+        }
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Box(Modifier.weight(1f)) {
-                if (total != null) {
-                    HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
-                } else {
-                    NotLogged(Ocean.SkySoft)
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Column(Modifier.align(Alignment.CenterStart)) {
+                    if (total != null) {
+                        HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
+                    } else {
+                        NotLogged(Ocean.SkySoft)
+                    }
+                    if (progress == null) burn?.invoke(Modifier)
                 }
+                if (progress != null) burn?.invoke(Modifier.align(Alignment.BottomStart))
             }
             progress?.let { ProgressRing(it) }
         }

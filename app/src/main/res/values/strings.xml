@@ -217,6 +217,17 @@
     <string name="averages_window">Window</string>
     <string name="averages_last_days">Last %1$s</string>
     <string name="goal_and_pace">Goal &amp; Pace</string>
+    <string name="estimated_burn">Estimated burn</string>
+    <string name="estimated_burn_short">Est. burn %1$d kcal/day</string>
+    <string name="kcal_per_day">%1$d kcal/day</string>
+    <string name="eat_kcal_per_day">Eat %1$d kcal/day</string>
+    <string name="to_lose_per_week">To lose %1$s kg/week</string>
+    <string name="to_gain_per_week">To gain %1$s kg/week</string>
+    <string name="to_maintain">To maintain</string>
+    <plurals name="burn_needs_weeks">
+        <item quantity="one">Needs %d more week of logging</item>
+        <item quantity="other">Needs %d more weeks of logging</item>
+    </plurals>
     <string name="pace">Pace</string>
     <string name="goal_done">%1$s kg done</string>
     <string name="goal_left">%1$s kg left</string>
@@ -239,7 +250,7 @@
     <string name="about_calorie_average">About calorie average</string>
     <string name="about_rolling_averages">About rolling averages</string>
     <string name="info_pace">Projections draw a straight line from your latest trend weight. Short windows react to daily fluctuations and can produce extreme estimates.</string>
-    <string name="info_calorie_average">Calculated across logged days only; days without an entry are skipped. The previous figure excludes today\'s partial log. Over or under target counts every logged day since the date shown, and today as logged so far.</string>
+    <string name="info_calorie_average">Calculated across logged days only; days without an entry are skipped. The previous figure excludes today\'s partial log. Over or under target counts every logged day since the date shown, and today as logged so far.\n\nThe estimated burn compares each finished week (Monday to Sunday) with the week before: the average calories eaten, plus the average weight lost at 7716 kcal per kg, spread over 7 days. It shows the average of the last 12 weeks. A week counts when it has calories on 4 days and a weigh-in on 2, and so does the week before it. It is only as good as the logging.</string>
     <string name="info_averages">The windows count logged days: days without an entry are skipped, and calorie averages exclude today. If fewer days are logged than the window size, the average uses the days available.</string>
 
     <!-- Goal screen -->
