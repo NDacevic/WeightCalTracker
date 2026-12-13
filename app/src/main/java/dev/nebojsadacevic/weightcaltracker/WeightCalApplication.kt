@@ -19,8 +19,11 @@ import kotlinx.coroutines.SupervisorJob
 import java.util.Locale
 
 class WeightCalApplication : Application() {
-    /** Work that belongs to the app rather than to one screen, such as finishing an undo. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Work that belongs to the app rather than to one screen, such as finishing an undo or
+     * saving a setting typed just before its screen was left.
+     */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val database: AppDatabase by lazy { AppDatabase.open(this) }
     val repository: LogRepository by lazy { RoomLogRepository(database) }

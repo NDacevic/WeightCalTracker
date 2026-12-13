@@ -9,6 +9,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.stats.TYPING_PAUSE_MILLIS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -36,7 +38,7 @@ class StatisticsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = StatisticsViewModel(store, Today { today }, settings, goals, dispatcher)
+        viewModel = StatisticsViewModel(store, Today { today }, settings, goals, dispatcher, CoroutineScope(dispatcher))
     }
 
     @After
@@ -82,6 +84,16 @@ class StatisticsViewModelTest {
         advanceTimeBy(2)
 
         assertEquals(12, stored().smoothing)
+    }
+
+    @Test
+    fun aValueTypedJustBeforeTheScreenIsLeftIsStillSaved() = runTest {
+        viewModel.typeSmoothing(3)
+        // Leaving the screen ends the view model's own work.
+        viewModel.viewModelScope.cancel()
+        advanceTimeBy(TYPING_PAUSE_MILLIS + 1)
+
+        assertEquals(3, stored().smoothing)
     }
 
     @Test

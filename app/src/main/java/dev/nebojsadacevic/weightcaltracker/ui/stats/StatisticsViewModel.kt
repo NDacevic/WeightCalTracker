@@ -18,6 +18,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
 import dev.nebojsadacevic.weightcaltracker.ui.today.calorieSettings
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -54,6 +55,12 @@ data class StatisticsUiState(
 /** How long typing has to pause before a typed setting is saved. */
 internal const val TYPING_PAUSE_MILLIS = 400L
 
+/**
+ * The figures, charts and settings of Statistics, Details and Settings.
+ *
+ * @param saves where settings are saved: the app's scope, so that a value typed just before
+ *   the screen is left is still saved once the typing pause is over. The screen's own when null.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModel(
     logStore: LogStore,
@@ -61,7 +68,10 @@ class StatisticsViewModel(
     private val settings: SettingsRepository,
     goals: GoalRepository,
     computation: CoroutineDispatcher = Dispatchers.Default,
+    saves: CoroutineScope? = null,
 ) : ViewModel() {
+    private val saves: CoroutineScope = saves ?: viewModelScope
+
     /** The weighting while the slider is dragged, before it is saved; null otherwise. */
     private val draggedWeighting = MutableStateFlow<Int?>(null)
 
@@ -127,7 +137,7 @@ class StatisticsViewModel(
      */
     fun finishDragging() {
         val value = draggedWeighting.value ?: return
-        viewModelScope.launch {
+        saves.launch {
             settings.setRecentWeight(value)
             draggedWeighting.compareAndSet(value, null)
         }
@@ -135,13 +145,13 @@ class StatisticsViewModel(
 
     private fun writeNow(key: String, write: suspend () -> Unit) {
         typing.remove(key)?.cancel()
-        viewModelScope.launch { write() }
+        saves.launch { write() }
     }
 
     private fun writeWhenTypingPauses(key: String, write: (suspend () -> Unit)?) {
         typing.remove(key)?.cancel()
         if (write == null) return
-        typing[key] = viewModelScope.launch {
+        typing[key] = saves.launch {
             delay(TYPING_PAUSE_MILLIS)
             write()
         }
