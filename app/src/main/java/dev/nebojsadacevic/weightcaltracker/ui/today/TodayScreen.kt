@@ -318,15 +318,17 @@ private fun HeroValue(text: String, unitColor: Color) {
     Text(styled, style = OceanType.DisplayHero, color = Ocean.Ice)
 }
 
-/** A dash where the figure goes, which screen readers read as "Not logged today". */
+/** "Not logged" where the figure goes, which screen readers read as "Not logged today". */
 @Composable
 private fun NotLogged(color: Color) {
     val description = stringResource(R.string.not_logged_today)
     Text(
-        "—",
-        style = OceanType.DisplayHero,
+        stringResource(R.string.not_logged),
+        style = OceanType.TitleLarge,
         color = color,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        modifier = Modifier
+            .padding(vertical = 6.dp)
+            .clearAndSetSemantics { contentDescription = description },
     )
 }
 

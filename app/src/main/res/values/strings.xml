@@ -143,6 +143,7 @@
     <string name="show_goal">Show goal</string>
     <string name="tap_to_log">Tap to log</string>
     <string name="not_logged_today">Not logged today</string>
+    <string name="not_logged">Not logged</string>
 
     <!-- Weigh-ins and calorie day -->
     <string name="no_weigh_ins_today">No weigh-ins today</string>
