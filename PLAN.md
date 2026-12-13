@@ -83,7 +83,7 @@ Number fields behave like a spreadsheet cell, without the leading `=`.
 - Supports `+ − × ÷`, parentheses and the usual operator precedence.
 - The result is previewed while typing. After saving, the **result** is shown, not the typed text.
 - The typed expression is stored too. Editing an entry shows it again, so it can be corrected or added to **(proposed)**.
-- Both `.` and `,` work as the decimal separator; no thousands separators **(proposed)**.
+- Both `.` and `,` work as the decimal separator when typing; no thousands separators. Every number the app shows uses a decimal comma (`95,4 kg`), and the keypad's decimal key is `,`.
 - An unfinished or invalid expression, or a negative result, cannot be saved.
 - Calories are rounded to whole kcal.
 - Applies to all number fields: weight, body fat, calories and goal values.
@@ -581,3 +581,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | Statistics renamed Graph, with a line-graph icon. The charts fill the screen without a card; the gesture hint was dropped |
 | 2026-12-13 | History moved off the bottom navigation: it opens from a button in Graph's top bar, between Details and Settings. The bottom navigation is now Home, Graph and Goal |
 | 2026-12-13 | Goal tab removed; the bottom navigation is Home and Graph. The goal is set, changed and ended in a card at the top of Settings, and its progress moved to Details, which Home's goal card now opens. Goals read "Lose · 80.0 kg", without the maintain range. Earlier goals are no longer shown, though still stored |
+| 2026-12-13 | Decimal comma everywhere numbers are shown, and on the keypad; typing a point still works. No thousands separators. The chart readout lists weigh-ins with " · " between them |

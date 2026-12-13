@@ -28,6 +28,9 @@ object Formats {
     /** The minus sign, which is wider than a hyphen and lines up with the plus sign. */
     private const val MINUS = '−'
 
+    /** The decimal separator of every number the app shows. */
+    const val DECIMAL_SEPARATOR = ','
+
     /** The date formats in one language. */
     private class DateFormats(val locale: Locale) {
         val longDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale)
@@ -51,14 +54,19 @@ object Formats {
         if (dates.locale != locale) dates = DateFormats(locale)
     }
 
-    /** Weight in kg with one decimal, without the unit. */
-    fun kg(grams: Int): String =
-        BigDecimal(grams).movePointLeft(3).setScale(1, RoundingMode.HALF_UP).toPlainString()
+    /**
+     * A number as the app shows it: a decimal comma and no thousands separator, such as
+     * "95,4" or "1850". Typed numbers may use a comma or a point.
+     */
+    fun decimal(value: BigDecimal): String = value.toPlainString().replace('.', DECIMAL_SEPARATOR)
 
-    /** Weight in kg with one decimal and the unit, such as "95.4 kg". */
+    /** Weight in kg with one decimal, without the unit, such as "95,4". */
+    fun kg(grams: Int): String = decimal(BigDecimal(grams).movePointLeft(3).setScale(1, RoundingMode.HALF_UP))
+
+    /** Weight in kg with one decimal and the unit, such as "95,4 kg". */
     fun kgText(grams: Int): UiText = uiText(R.string.kg_value, kg(grams))
 
-    fun tenths(value: Int): String = BigDecimal(value).movePointLeft(1).toPlainString()
+    fun tenths(value: Int): String = decimal(BigDecimal(value).movePointLeft(1))
 
     fun date(date: LocalDate): String = date.format(dates.longDate)
 
@@ -71,11 +79,11 @@ object Formats {
     fun lastWeight(grams: Int, date: LocalDate, today: LocalDate): UiText =
         uiText(R.string.last_weight, kg(grams), relativeDate(date, today))
 
-    /** A change in weight with its sign, such as "+0.4 kg". */
+    /** A change in weight with its sign, such as "+0,4 kg". */
     fun signedKg(grams: Int): UiText {
         val text = kg(grams)
         val signed = when {
-            text.trimStart('-').all { it == '0' || it == '.' } -> "0.0"
+            text.trimStart('-').all { it == '0' || it == DECIMAL_SEPARATOR } -> kg(0)
             grams > 0 -> "+$text"
             else -> "$MINUS${text.trimStart('-')}"
         }
@@ -92,13 +100,13 @@ object Formats {
         }
     }
 
-    /** A weekly rate with two decimals, such as "−0.35 kg/week". */
+    /** A weekly rate with two decimals, such as "−0,35 kg/week". */
     fun weeklyRate(gramsPerWeek: Double): UiText {
         val kg = BigDecimal(gramsPerWeek).movePointLeft(3).setScale(2, RoundingMode.HALF_UP)
         val signed = when {
-            kg.signum() == 0 -> "0.00"
-            kg.signum() > 0 -> "+$kg"
-            else -> "$MINUS${kg.abs()}"
+            kg.signum() == 0 -> decimal(kg.abs())
+            kg.signum() > 0 -> "+${decimal(kg)}"
+            else -> "$MINUS${decimal(kg.abs())}"
         }
         return uiText(R.string.kg_per_week, signed)
     }

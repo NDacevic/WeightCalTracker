@@ -127,7 +127,7 @@ private fun ResultLine(field: NumberField, input: ExpressionInput) {
 @Composable
 private fun ResultValue(value: BigDecimal, field: NumberField, color: Color) {
     Text(
-        uiText(R.string.result_value, value.toPlainString(), Formats.unit(field)).resolve(),
+        uiText(R.string.result_value, Formats.decimal(value), Formats.unit(field)).resolve(),
         style = MaterialTheme.typography.titleLarge,
         color = color,
     )

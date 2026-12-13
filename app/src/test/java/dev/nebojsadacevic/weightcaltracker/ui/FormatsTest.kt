@@ -12,16 +12,16 @@ import org.junit.Test
 class FormatsTest {
     @Test
     fun signedWeightChange() {
-        assertEquals("+0.4 kg", Formats.signedKg(400).en())
-        assertEquals("\u22120.4 kg", Formats.signedKg(-400).en())
-        assertEquals("+12.0 kg", Formats.signedKg(12_000).en())
+        assertEquals("+0,4 kg", Formats.signedKg(400).en())
+        assertEquals("\u22120,4 kg", Formats.signedKg(-400).en())
+        assertEquals("+12,0 kg", Formats.signedKg(12_000).en())
     }
 
     @Test
     fun aChangeThatRoundsToZeroHasNoSign() {
-        assertEquals("0.0 kg", Formats.signedKg(0).en())
-        assertEquals("0.0 kg", Formats.signedKg(-40).en())
-        assertEquals("0.0 kg", Formats.signedKg(40).en())
+        assertEquals("0,0 kg", Formats.signedKg(0).en())
+        assertEquals("0,0 kg", Formats.signedKg(-40).en())
+        assertEquals("0,0 kg", Formats.signedKg(40).en())
     }
 
     @Test
@@ -63,16 +63,16 @@ class FormatsTest {
 
     @Test
     fun trendShowsTheChangeAndItsWindow() {
-        assertEquals("+0.4 kg (7 days)", Formats.trend(TrendChange(400, 7)).en())
-        assertEquals("\u22120.4 kg (3 days)", Formats.trend(TrendChange(-400, 3)).en())
-        assertEquals("+0.4 kg (1 day)", Formats.trend(TrendChange(400, 1)).en())
+        assertEquals("+0,4 kg (7 days)", Formats.trend(TrendChange(400, 7)).en())
+        assertEquals("\u22120,4 kg (3 days)", Formats.trend(TrendChange(-400, 3)).en())
+        assertEquals("+0,4 kg (1 day)", Formats.trend(TrendChange(400, 1)).en())
     }
 
     @Test
     fun aTinyTrendChangeIsSteady() {
         assertEquals("Steady (7 days)", Formats.trend(TrendChange(0, 7)).en())
         assertEquals("Steady (1 day)", Formats.trend(TrendChange(-49, 1)).en())
-        assertEquals("+0.1 kg (1 day)", Formats.trend(TrendChange(50, 1)).en())
+        assertEquals("+0,1 kg (1 day)", Formats.trend(TrendChange(50, 1)).en())
     }
 
     @Test
@@ -86,11 +86,11 @@ class FormatsTest {
 
     @Test
     fun weeklyRateHasTwoDecimalsAndASign() {
-        assertEquals("\u22120.35 kg/week", Formats.weeklyRate(-350.0).en())
-        assertEquals("+0.70 kg/week", Formats.weeklyRate(700.0).en())
-        assertEquals("0.00 kg/week", Formats.weeklyRate(0.0).en())
-        assertEquals("0.00 kg/week", Formats.weeklyRate(-2.0).en())
-        assertEquals("\u22120.01 kg/week", Formats.weeklyRate(-6.0).en())
+        assertEquals("\u22120,35 kg/week", Formats.weeklyRate(-350.0).en())
+        assertEquals("+0,70 kg/week", Formats.weeklyRate(700.0).en())
+        assertEquals("0,00 kg/week", Formats.weeklyRate(0.0).en())
+        assertEquals("0,00 kg/week", Formats.weeklyRate(-2.0).en())
+        assertEquals("\u22120,01 kg/week", Formats.weeklyRate(-6.0).en())
     }
 
     @Test
@@ -127,39 +127,39 @@ class FormatsTest {
     fun goalCardForALoseGoal() {
         val p = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 80_000, daily(90_000, -100, 15))
         assertEquals("Lose · by 9 Feb 2027", Formats.goalSummary(p).en())
-        assertEquals("8.6 kg", Formats.goalDistance(p).en())
-        assertEquals("Faster than planned · \u22120.70 kg/week", Formats.goalStatus(p).en())
+        assertEquals("8,6 kg", Formats.goalDistance(p).en())
+        assertEquals("Faster than planned · \u22120,70 kg/week", Formats.goalStatus(p).en())
     }
 
     @Test
     fun goalCardWithoutAnEstimateOrWhenReached() {
         val wrong = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 80_000, daily(90_000, 50, 15))
         assertEquals("Lose · no estimate", Formats.goalSummary(wrong).en())
-        assertEquals("Wrong direction · +0.35 kg/week", Formats.goalStatus(wrong).en())
+        assertEquals("Wrong direction · +0,35 kg/week", Formats.goalStatus(wrong).en())
         val reached = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, 89_000, daily(90_000, -100, 15))
         assertEquals("Lose · reached", Formats.goalSummary(reached).en())
-        assertEquals("0.0 kg", Formats.goalDistance(reached).en())
-        assertEquals("Target reached · \u22120.70 kg/week", Formats.goalStatus(reached).en())
+        assertEquals("0,0 kg", Formats.goalDistance(reached).en())
+        assertEquals("Target reached · \u22120,70 kg/week", Formats.goalStatus(reached).en())
     }
 
     @Test
     fun goalCardForAGainGoalShowsTheRateAsItMoves() {
         val p = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.GAIN, 95_000, daily(90_000, 100, 15))
-        assertEquals("3.6 kg", Formats.goalDistance(p).en())
-        assertEquals("Faster than planned · +0.70 kg/week", Formats.goalStatus(p).en())
+        assertEquals("3,6 kg", Formats.goalDistance(p).en())
+        assertEquals("Faster than planned · +0,70 kg/week", Formats.goalStatus(p).en())
     }
 
     @Test
     fun goalCardForMaintain() {
         val above = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(90_500, 0, 15))
         assertEquals("Maintain", Formats.goalSummary(above).en())
-        assertEquals("+0.5 kg", Formats.goalDistance(above).en())
-        assertEquals("In range · 0.00 kg/week", Formats.goalStatus(above).en())
+        assertEquals("+0,5 kg", Formats.goalDistance(above).en())
+        assertEquals("In range · 0,00 kg/week", Formats.goalStatus(above).en())
         val below = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(88_000, 0, 15))
-        assertEquals("\u22122.0 kg", Formats.goalDistance(below).en())
-        assertEquals("Out of range · 0.00 kg/week", Formats.goalStatus(below).en())
+        assertEquals("\u22122,0 kg", Formats.goalDistance(below).en())
+        assertEquals("Out of range · 0,00 kg/week", Formats.goalStatus(below).en())
         val exact = progress(dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, 90_000, daily(90_000, 0, 15))
-        assertEquals("0.0 kg", Formats.goalDistance(exact).en())
+        assertEquals("0,0 kg", Formats.goalDistance(exact).en())
     }
 
     @Test
@@ -169,7 +169,7 @@ class FormatsTest {
         assertEquals("Cannot be negative", Formats.problem(FieldProblem.Negative).en())
         assertEquals("Must be between 1 and 500 kg", Formats.problem(FieldProblem.OutOfRange(NumberField.WEIGHT, 1, 500)).en())
         assertEquals("Must be between 1 and 75 %", Formats.problem(FieldProblem.OutOfRange(NumberField.BODY_FAT, 1, 75)).en())
-        assertEquals("Must be at least 0.1 kg", Formats.problem(FieldProblem.BelowOneTenthKg).en())
+        assertEquals("Must be at least 0,1 kg", Formats.problem(FieldProblem.BelowOneTenthKg).en())
         assertEquals("At most 2 kg", Formats.problem(FieldProblem.AboveKg(2)).en())
     }
 
@@ -178,15 +178,15 @@ class FormatsTest {
         val today = java.time.LocalDate.parse("2026-12-10")
         assertEquals("Today", Formats.relativeDate(today, today).en())
         assertEquals("Yesterday", Formats.relativeDate(today.minusDays(1), today).en())
-        assertEquals("Last: 95.4 kg, Today", Formats.lastWeight(95_400, today, today).en())
+        assertEquals("Last: 95,4 kg, Today", Formats.lastWeight(95_400, today, today).en())
         assertEquals(
-            "Maintain · 90.0 kg",
+            "Maintain · 90,0 kg",
             Formats.goal(dev.nebojsadacevic.weightcaltracker.domain.Goal(
                 type = dev.nebojsadacevic.weightcaltracker.domain.GoalType.MAINTAIN, startDate = today, targetGrams = 90_000,
             )).en(),
         )
         assertEquals(
-            "Lose · 80.0 kg",
+            "Lose · 80,0 kg",
             Formats.goal(dev.nebojsadacevic.weightcaltracker.domain.Goal(
                 type = dev.nebojsadacevic.weightcaltracker.domain.GoalType.LOSE, startDate = today, targetGrams = 80_000,
             )).en(),

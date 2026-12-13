@@ -157,17 +157,17 @@ class LoggingFlowTest {
         // Weight
         click(hasTestTag("weight card"))
         waitForText("New weigh-in")
-        press("95.4")
+        press("95,4")
         screenshot("2-weight-editor")
         save()
-        waitForText("95.4 kg")
-        waitForText("Saved 95.4 kg")
+        waitForText("95,4 kg")
+        waitForText("Saved 95,4 kg")
 
         // The count opens the list, where a row opens a weigh-in for editing
         click(hasText("1 weigh-in"))
-        click(hasText("   95.4 kg", substring = true))
+        click(hasText("   95,4 kg", substring = true))
         waitForText("Edit weigh-in")
-        waitForText("Changing the saved 95.4 kg")
+        waitForText("Changing the saved 95,4 kg")
         click(hasContentDescription("Close without saving"))
         click(hasContentDescription("Back"))
 
@@ -201,13 +201,13 @@ class LoggingFlowTest {
         click(hasText("1420 kcal"))
         waitForText("Add entry")
         click(hasContentDescription("Back"))
-        click(hasText("95.4 kg"))
+        click(hasText("95,4 kg"))
         waitForText("Edit weigh-in")
         screenshot("6-weight-edit")
         click(hasText("Delete weigh-in"))
         waitForText("+ weight")
         click(hasText("Undo"))
-        waitForText("95.4 kg")
+        waitForText("95,4 kg")
     }
 
     @Test
@@ -259,7 +259,7 @@ class LoggingFlowTest {
         click(hasText("Cancel"))
 
         click(hasText("Add body fat"))
-        press("12.5")
+        press("12,5")
         // Still reachable without scrolling
         app.onNodeWithText("Add note").assertIsDisplayed()
         app.onNodeWithText("Remove body fat").assertIsDisplayed()
@@ -270,7 +270,7 @@ class LoggingFlowTest {
 
         // Body fat and note are shown in the list of weigh-ins
         click(hasText("1 weigh-in"))
-        waitForText("12.5 % fat")
+        waitForText("12,5 % fat")
         waitForText("Salty dinner")
 
         // A likely typo asks before saving
@@ -343,15 +343,15 @@ class LoggingFlowTest {
     @Test
     fun weightCardShowsAFallingTrend() {
         seedWeights(3 to 92_000, 2 to 91_000, 1 to 90_000)
-        waitForText("\u22121.0 kg (2 days)")
+        waitForText("\u22121,0 kg (2 days)")
         waitFor(hasContentDescription("Falling"))
-        assertOnTitleLine("weight card", "Weight", "\u22121.0 kg (2 days)")
+        assertOnTitleLine("weight card", "Weight", "\u22121,0 kg (2 days)")
     }
 
     @Test
     fun weightCardShowsARisingTrend() {
         seedWeights(2 to 90_000, 1 to 91_000)
-        waitForText("+0.5 kg (1 day)")
+        waitForText("+0,5 kg (1 day)")
         waitFor(hasContentDescription("Rising"))
     }
 
@@ -365,7 +365,7 @@ class LoggingFlowTest {
     @Test
     fun weightCardShowsNoTrendWithOneWeighedDay() {
         seedWeights(1 to 90_000)
-        waitForText("Last: 90.0 kg")
+        waitForText("Last: 90,0 kg")
         app.onAllNodes(
             hasContentDescription("Rising") or hasContentDescription("Falling") or
                 hasContentDescription("Steady"),
@@ -426,7 +426,7 @@ class LoggingFlowTest {
         click(hasContentDescription("Details"))
         waitForText("Trend weight")
         // Seven days of 90.0 to 90.6 kg
-        waitForText("90.3 kg")
+        waitForText("90,3 kg")
         waitForText("Average of 7 weighed days")
         waitForText("Averages")
         waitForText("Change in trend weight")
@@ -477,7 +477,7 @@ class LoggingFlowTest {
     fun theWeightingSliderChangesTheTrend() {
         seedTenDays()
         openStatisticsDetails()
-        waitForText("90.3 kg")
+        waitForText("90,3 kg")
         click(hasContentDescription("Back"))
         click(hasContentDescription("Settings"))
         waitFor(hasTestTag("weighting slider"))
@@ -486,7 +486,7 @@ class LoggingFlowTest {
         click(hasContentDescription("Back"))
         // Newer values are lighter, so weighting them more lowers the trend
         click(hasContentDescription("Details"))
-        waitForText("90.1 kg")
+        waitForText("90,1 kg")
     }
 
     @Test
@@ -495,8 +495,8 @@ class LoggingFlowTest {
         click(hasText("Graph") and hasClickAction())
         waitFor(hasTestTag("weight chart"))
         // The readout opens on the latest weighed day: yesterday's 90.0 kg, trend of 90.0 to 90.6
-        waitFor(hasTestTag("chart readout trend") and hasText("Trend 90.3 kg"))
-        waitFor(hasTestTag("chart readout weigh-ins") and hasText("90.0 kg"))
+        waitFor(hasTestTag("chart readout trend") and hasText("Trend 90,3 kg"))
+        waitFor(hasTestTag("chart readout weigh-ins") and hasText("90,0 kg"))
         screenshot("13-weight-chart")
         // No calories logged, so no calorie chart and no calories in the readout
         app.onAllNodes(hasTestTag("calorie chart")).assertCountEquals(0)
@@ -589,13 +589,13 @@ class LoggingFlowTest {
     fun todaysTrendFollowsTheSmoothingSetting() {
         seedTenDays()
         // Newest values are the lightest, so the trend is falling
-        waitForText("\u22120.5 kg (7 days)")
+        waitForText("\u22120,5 kg (7 days)")
 
         click(hasContentDescription("Settings"))
         waitFor(hasTestTag("smoothing value"))
         app.onNodeWithTag("smoothing value").performTextReplacement("3")
         click(hasContentDescription("Back"))
-        waitForText("\u22120.3 kg (3 days)")
+        waitForText("\u22120,3 kg (3 days)")
     }
 
     /** Settings, with the Goal card at the top. */
@@ -619,7 +619,7 @@ class LoggingFlowTest {
         waitForText("No goal set.")
         setLoseGoal("80")
         // Saving closes the form and shows the goal with its buttons
-        waitForText("Lose · 80.0 kg")
+        waitForText("Lose · 80,0 kg")
         waitFor(hasTestTag("change goal"))
         waitFor(hasTestTag("end goal"))
         app.onAllNodes(hasTestTag("goal form")).assertCountEquals(0)
@@ -658,15 +658,15 @@ class LoggingFlowTest {
         click(hasTestTag("type maintain"))
         app.onNodeWithTag("goal target").performTextReplacement("90")
         click(hasTestTag("save goal"))
-        waitForText("Maintain · 90.0 kg")
-        waitForNoText("Lose · 80.0 kg")
+        waitForText("Maintain · 90,0 kg")
+        waitForNoText("Lose · 80,0 kg")
         click(hasContentDescription("Back"))
 
         // Details shows how the new goal is going, and nothing of the old one
         openStatisticsDetails()
         waitFor(hasTestTag("goal progress"))
-        waitForText("Maintain · 90.0 kg")
-        waitForNoText("Lose · 80.0 kg")
+        waitForText("Maintain · 90,0 kg")
+        waitForNoText("Lose · 80,0 kg")
     }
 
     @Test

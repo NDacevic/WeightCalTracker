@@ -298,7 +298,7 @@ private fun Readout(day: ChartDay, kcal: Int?, modifier: Modifier) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                uiText(R.string.kg_value, day.weighIns.joinToString(", ") { Formats.kg(it) }).resolve(),
+                uiText(R.string.kg_value, day.weighIns.joinToString(" · ") { Formats.kg(it) }).resolve(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ocean.Mist,
                 modifier = Modifier.weight(1f).testTag("chart readout weigh-ins"),

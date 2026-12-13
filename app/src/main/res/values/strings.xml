@@ -132,7 +132,7 @@
     <string name="problem_incomplete">Not a complete calculation</string>
     <string name="problem_negative">Cannot be negative</string>
     <string name="problem_out_of_range">Must be between %1$d and %2$d %3$s</string>
-    <string name="problem_below_one_tenth_kg">Must be at least 0.1 kg</string>
+    <string name="problem_below_one_tenth_kg">Must be at least 0,1 kg</string>
     <string name="problem_above_kg">At most %1$d kg</string>
 
     <!-- Today -->

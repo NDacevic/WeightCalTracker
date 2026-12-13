@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
 
 private val KEY_HEIGHT = 58.dp
 private val GAP = 6.dp
@@ -56,7 +57,7 @@ fun Keypad(
             }
         }
         KeyRow {
-            CharKey('.', onKey, isOperator = false)
+            CharKey(Formats.DECIMAL_SEPARATOR, onKey, isOperator = false)
             CharKey('0', onKey, isOperator = false)
             SaveKey(saveEnabled, onSave, Modifier.weight(2f), saveLabel)
         }
