@@ -63,6 +63,10 @@ import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import java.time.LocalDate
 
+/** Home's cards are a little tighter than elsewhere, so that all of them fit on a phone. */
+private val CARD_PADDING = 16.dp
+private val CARD_SPACING = 12.dp
+
 /**
  * Today (the Home tab): calories on a cobalt card at the top, weight and the goal below.
  * The date sits in the top bar. Every card is tapped as a whole.
@@ -81,7 +85,7 @@ fun TodayScreen(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         CaloriesCard(state.day, state.calories, onAddCalories, onShowCalories)
@@ -100,6 +104,8 @@ private fun CaloriesCard(
     val total = day?.totalKcal
     val progress = calorieProgress(total ?: 0, calories)
     OceanCard(
+        padding = CARD_PADDING,
+        spacing = CARD_SPACING,
         color = Ocean.Cobalt,
         border = null,
         // The first entry of the day is added at once; after that the card opens the list.
@@ -153,6 +159,8 @@ private fun WeightCard(state: TodayUiState, onAdd: () -> Unit, onShowWeighIns: (
     val weighIns = state.day?.weighIns.orEmpty()
     val average = state.day?.averageGrams
     OceanCard(
+        padding = CARD_PADDING,
+        spacing = CARD_SPACING,
         // The first weigh-in of the day is added at once; after that the card opens the list.
         onClick = if (average != null) onShowWeighIns else onAdd,
         onClickLabel = stringResource(if (average != null) R.string.show_weigh_ins else R.string.add_weigh_in),
@@ -228,6 +236,8 @@ private fun TrendPill(trend: TrendChange) {
 private fun GoalCard(progress: GoalProgress, today: LocalDate, onShow: () -> Unit) {
     val distance = Formats.goalDistance(progress)
     OceanCard(
+        padding = CARD_PADDING,
+        spacing = CARD_SPACING,
         color = Ocean.Elevated,
         onClick = onShow,
         onClickLabel = stringResource(R.string.show_goal),

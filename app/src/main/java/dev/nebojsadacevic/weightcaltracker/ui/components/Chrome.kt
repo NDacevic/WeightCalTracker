@@ -45,7 +45,7 @@ val CardShape = RoundedCornerShape(24.dp)
 val Hairline = BorderStroke(1.dp, Ocean.Border)
 
 /**
- * A card of the design: a rounded surface with a hairline border and 20 dp inside.
+ * A card of the design: a rounded surface with a hairline border and [padding] inside.
  *
  * @param onClick makes the whole card tappable; [onClickLabel] names the tap for screen readers.
  * @param spacing the space between the parts of [content].
@@ -58,10 +58,11 @@ fun OceanCard(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     spacing: Dp = 16.dp,
+    padding: Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val inside: @Composable () -> Unit = {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+        Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }
     if (onClick == null) {
         Surface(modifier.fillMaxWidth(), shape = CardShape, color = color, border = border, content = inside)
