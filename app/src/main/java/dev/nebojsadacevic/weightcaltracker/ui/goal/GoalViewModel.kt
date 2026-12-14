@@ -7,8 +7,11 @@ import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
+import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +38,7 @@ class GoalViewModel(
     logStore: LogStore,
     private val today: Today,
     settings: SettingsRepository,
+    private val messages: AppMessages,
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     /** Null until everything has been read. */
@@ -54,11 +58,16 @@ class GoalViewModel(
 
     /** Makes [goal] the active one from today, ending the one before it. */
     fun setGoal(goal: Goal) {
-        viewModelScope.launch { repository.setGoal(goal, today.date.value) }
+        save { repository.setGoal(goal, today.date.value) }
     }
 
     /** Ends the active goal today, keeping it in the history. */
     fun endGoal() {
-        viewModelScope.launch { repository.endGoal(today.date.value) }
+        save { repository.endGoal(today.date.value) }
+    }
+
+    /** Runs a change to the goals; if it fails, a message says so instead of the app crashing. */
+    private fun save(change: suspend () -> Unit) {
+        viewModelScope.launch { messages.attempt(uiText(R.string.change_not_saved), change) }
     }
 }

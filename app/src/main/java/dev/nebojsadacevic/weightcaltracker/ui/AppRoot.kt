@@ -109,7 +109,7 @@ fun AppRoot(
     editorViewModel: EditorViewModel,
     today: Today,
     logStore: LogStore,
-    undoMessages: UndoMessages,
+    appMessages: AppMessages,
 ) {
     val editor by editorViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -121,16 +121,16 @@ fun AppRoot(
         onPauseOrDispose {}
     }
 
-    LaunchedEffect(undoMessages) {
-        // A newer change replaces the message of the one before it.
-        undoMessages.messages.collectLatest { message ->
+    LaunchedEffect(appMessages) {
+        // A newer message replaces the one before it. Only a change that can be undone offers it.
+        appMessages.messages.collectLatest { message ->
             val strings = ResourceStrings(resources)
             val result = snackbar.showSnackbar(
                 message = message.text.resolve(strings),
-                actionLabel = resources.getString(R.string.undo),
+                actionLabel = message.undo?.let { resources.getString(R.string.undo) },
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) undoMessages.undo(message)
+            if (result == SnackbarResult.ActionPerformed) appMessages.undo(message)
         }
     }
 

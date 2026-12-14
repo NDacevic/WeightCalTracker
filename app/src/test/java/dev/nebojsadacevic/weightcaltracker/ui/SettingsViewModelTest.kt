@@ -36,7 +36,7 @@ class SettingsViewModelTest {
     private val goals = FakeGoalRepository()
     private val repository = FakeRepository(goals)
     private val dispatcher = UnconfinedTestDispatcher()
-    private val undoMessages = UndoMessages(CoroutineScope(dispatcher))
+    private val appMessages = AppMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: SettingsViewModel
 
     private val libra = ("#Version: 6\n#Units: kg\n" +
@@ -46,7 +46,7 @@ class SettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = SettingsViewModel(repository, undoMessages, Today { LocalDateTime.parse("2026-12-14T21:30") }, { ZoneOffset.UTC }, dispatcher)
+        viewModel = SettingsViewModel(repository, appMessages, Today { LocalDateTime.parse("2026-12-14T21:30") }, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
@@ -74,7 +74,7 @@ class SettingsViewModelTest {
         viewModel.mergeLibra()
 
         assertEquals(listOf(96_000, 95_500), weights())
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertTrue(weights().isEmpty())
     }
 
@@ -102,7 +102,7 @@ class SettingsViewModelTest {
 
         assertEquals(listOf(96_000, 95_500), weights())
         assertEquals(calories, repository.calorieEntries.value)
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertEquals(listOf(95_000), weights())
     }
 
@@ -127,7 +127,7 @@ class SettingsViewModelTest {
         viewModel.replace()
 
         assertEquals(listOf(94_000), weights())
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertEquals(listOf(95_000), weights())
     }
 
@@ -200,10 +200,10 @@ class SettingsViewModelTest {
     fun replacingRestoresGoalsAndUndoBringsTheOldOnesBack() = runTest {
         goals.setGoal(Goal(type = GoalType.GAIN, startDate = java.time.LocalDate.parse("2026-10-01"), targetGrams = 99_000, weeklyRateGrams = 300), java.time.LocalDate.parse("2026-10-01"))
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { undoMessages.messages.first() }
+        val message = async { appMessages.messages.first() }
         viewModel.replace()
         assertEquals(listOf(80_000), goals.allGoals().map { it.targetGrams })
-        message.await().undo()
+        message.await().undo!!()
         assertEquals(listOf(99_000), goals.allGoals().map { it.targetGrams })
     }
 
@@ -234,11 +234,11 @@ class SettingsViewModelTest {
         givenWeight(94_000)
         val before = repository.snapshot()
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { undoMessages.messages.first() }
+        val message = async { appMessages.messages.first() }
 
         viewModel.merge()
         assertEquals(1, goals.allGoals().size)
-        message.await().undo()
+        message.await().undo!!()
 
         assertEquals(before, repository.snapshot())
     }
@@ -249,10 +249,10 @@ class SettingsViewModelTest {
         goals.setGoal(Goal(type = GoalType.MAINTAIN, startDate = LocalDate.parse("2026-10-01"), targetGrams = 90_000), LocalDate.parse("2026-10-01"))
         val before = repository.snapshot()
         viewModel.openBackup { backupWithGoal(80_000) }
-        val message = async { undoMessages.messages.first() }
+        val message = async { appMessages.messages.first() }
 
         viewModel.replace()
-        message.await().undo()
+        message.await().undo!!()
 
         assertEquals(before, repository.snapshot())
     }
@@ -291,7 +291,7 @@ class SettingsViewModelTest {
     @Test
     fun theUndoMessageNamesWhatWasRestored() = runTest {
         viewModel.openBackup { backupWith(94_000) }
-        val message = async { undoMessages.messages.first() }
+        val message = async { appMessages.messages.first() }
 
         viewModel.replace()
 

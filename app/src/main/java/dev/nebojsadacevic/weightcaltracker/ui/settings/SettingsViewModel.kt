@@ -13,9 +13,9 @@ import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.missingEntries
 import dev.nebojsadacevic.weightcaltracker.ui.Today
-import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessage
 import dev.nebojsadacevic.weightcaltracker.ui.UiText
-import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import dev.nebojsadacevic.weightcaltracker.ui.uiPlural
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.CancellationException
@@ -63,7 +63,7 @@ data class DataState(
 /** Import, export and restore, behind the Settings screen. Every change to the entries can be undone. */
 class SettingsViewModel(
     private val repository: LogRepository,
-    private val undoMessages: UndoMessages,
+    private val appMessages: AppMessages,
     private val today: Today,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val background: CoroutineDispatcher = Dispatchers.IO,
@@ -115,7 +115,7 @@ class SettingsViewModel(
         work(R.string.nothing_imported) {
             val imported = LogData(weighIns = dialog.file.weighIns)
             val undo = repository.replaceWeighIns(imported.weighIns)
-            undoMessages.send(UndoMessage(uiText(R.string.replaced_with, describe(imported)), undo))
+            appMessages.send(AppMessage(uiText(R.string.replaced_with, describe(imported)), undo))
             null
         }
     }
@@ -129,7 +129,7 @@ class SettingsViewModel(
         val dialog = mutableState.value.dialog as? DataDialog.Restore ?: return
         work(R.string.backup_not_restored) {
             val undo = repository.replaceAll(dialog.backup)
-            undoMessages.send(UndoMessage(uiText(R.string.restored, describe(dialog.backup)), undo))
+            appMessages.send(AppMessage(uiText(R.string.restored, describe(dialog.backup)), undo))
             null
         }
     }
@@ -142,7 +142,7 @@ class SettingsViewModel(
         val additions = missingEntries(current(), data)
         if (!additions.isEmpty) {
             val undo = repository.add(additions)
-            undoMessages.send(UndoMessage(uiText(done, describe(additions)), undo))
+            appMessages.send(AppMessage(uiText(done, describe(additions)), undo))
         }
         null
     }

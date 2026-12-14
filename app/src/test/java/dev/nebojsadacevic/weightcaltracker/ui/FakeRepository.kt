@@ -13,6 +13,13 @@ class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : Log
     override val calorieEntries = MutableStateFlow(emptyList<CalorieEntry>())
     private var nextId = 1L
 
+    /** While true, saving and deleting fail, as when the phone's storage is full. */
+    var failWrites = false
+
+    private fun write() {
+        if (failWrites) throw IllegalStateException("disk full")
+    }
+
     override suspend fun allWeighIns() = weighIns.value
 
     override suspend fun allCalorieEntries() = calorieEntries.value
@@ -47,6 +54,7 @@ class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : Log
     }
 
     override suspend fun saveWeighIn(weighIn: WeighIn): Undo {
+        write()
         val before = weighIns.value
         val saved = if (weighIn.id == 0L) weighIn.copy(id = nextId++) else weighIn
         weighIns.value = before.filterNot { it.id == saved.id } + saved
@@ -54,12 +62,14 @@ class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : Log
     }
 
     override suspend fun deleteWeighIn(id: Long): Undo {
+        write()
         val before = weighIns.value
         weighIns.value = before.filterNot { it.id == id }
         return { weighIns.value = before }
     }
 
     override suspend fun saveCalorieEntry(entry: CalorieEntry): Undo {
+        write()
         val before = calorieEntries.value
         val saved = if (entry.id == 0L) entry.copy(id = nextId++) else entry
         calorieEntries.value = before.filterNot { it.id == saved.id } + saved
@@ -67,6 +77,7 @@ class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : Log
     }
 
     override suspend fun deleteCalorieEntry(id: Long): Undo {
+        write()
         val before = calorieEntries.value
         calorieEntries.value = before.filterNot { it.id == id }
         return { calorieEntries.value = before }

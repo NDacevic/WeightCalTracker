@@ -18,8 +18,11 @@ import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.chartData
 import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.domain.statsSummary
+import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
+import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import dev.nebojsadacevic.weightcaltracker.ui.today.calorieSettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -79,6 +82,7 @@ class StatisticsViewModel(
     today: Today,
     private val settings: SettingsRepository,
     goals: GoalRepository,
+    private val messages: AppMessages,
     computation: CoroutineDispatcher = Dispatchers.Default,
     saves: CoroutineScope? = null,
 ) : ViewModel() {
@@ -160,8 +164,10 @@ class StatisticsViewModel(
         typing.remove(TARGET)?.cancel()
         val shown = state.value
         saves.launch {
-            if (!on && shown != null && shown.targetIsAuto) settings.setCalorieTarget(shown.calorieTarget)
-            settings.setAutoAdjustTarget(on)
+            save {
+                if (!on && shown != null && shown.targetIsAuto) settings.setCalorieTarget(shown.calorieTarget)
+                settings.setAutoAdjustTarget(on)
+            }
         }
     }
 
@@ -181,14 +187,15 @@ class StatisticsViewModel(
     fun finishDragging() {
         val value = draggedWeighting.value ?: return
         saves.launch {
-            settings.setRecentWeight(value)
+            save { settings.setRecentWeight(value) }
+            // Saved or not, the slider goes back to what is stored.
             draggedWeighting.compareAndSet(value, null)
         }
     }
 
     private fun writeNow(key: String, write: suspend () -> Unit) {
         typing.remove(key)?.cancel()
-        saves.launch { write() }
+        saves.launch { save(write) }
     }
 
     private fun writeWhenTypingPauses(key: String, write: (suspend () -> Unit)?) {
@@ -196,8 +203,13 @@ class StatisticsViewModel(
         if (write == null) return
         typing[key] = saves.launch {
             delay(TYPING_PAUSE_MILLIS)
-            write()
+            save(write)
         }
+    }
+
+    /** Writes a setting; if it fails, a message says so instead of the app crashing. */
+    private suspend fun save(write: suspend () -> Unit) {
+        messages.attempt(uiText(R.string.change_not_saved), write)
     }
 
     private data class TrendInput(val days: List<DaySummary>, val date: LocalDate, val shown: StatSettings, val goal: Goal?)

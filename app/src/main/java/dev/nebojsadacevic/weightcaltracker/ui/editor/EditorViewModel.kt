@@ -20,8 +20,8 @@ import dev.nebojsadacevic.weightcaltracker.domain.unusualChangeFrom
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
-import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
-import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessage
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +38,7 @@ class EditorViewModel(
     private val repository: LogRepository,
     private val logStore: LogStore,
     private val today: Today,
-    private val undoMessages: UndoMessages,
+    private val appMessages: AppMessages,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<EditorState?>(null)
 
@@ -181,11 +181,11 @@ class EditorViewModel(
             val message = when (editor) {
                 is EditorState.Weight -> {
                     val original = editor.original ?: return@write
-                    UndoMessage(uiText(R.string.weight_deleted), repository.deleteWeighIn(original.id))
+                    AppMessage(uiText(R.string.weight_deleted), repository.deleteWeighIn(original.id))
                 }
                 is EditorState.Calories -> {
                     val original = editor.original ?: return@write
-                    UndoMessage(
+                    AppMessage(
                         uiText(R.string.calorie_entry_deleted),
                         repository.deleteCalorieEntry(original.id),
                     )
@@ -219,7 +219,7 @@ class EditorViewModel(
                 note = editor.note?.trim()?.takeIf { it.isNotEmpty() },
             )
         )
-        finish(UndoMessage(uiText(R.string.saved_kg, Formats.kg(grams)), undo))
+        finish(AppMessage(uiText(R.string.saved_kg, Formats.kg(grams)), undo))
     }
 
     private suspend fun saveCalories(editor: EditorState.Calories) {
@@ -233,12 +233,12 @@ class EditorViewModel(
                 note = editor.note.trim().takeIf { it.isNotEmpty() },
             )
         )
-        finish(UndoMessage(uiText(R.string.saved_kcal, kcal), undo))
+        finish(AppMessage(uiText(R.string.saved_kcal, kcal), undo))
     }
 
-    private suspend fun finish(message: UndoMessage) {
+    private suspend fun finish(message: AppMessage) {
         mutableState.value = null
-        undoMessages.send(message)
+        appMessages.send(message)
     }
 
     /** The days as last read. Only empty before the first read, which [load] waits for. */
@@ -258,10 +258,13 @@ class EditorViewModel(
         loading = viewModelScope.launch { mutableState.value = block(logStore.current()) }
     }
 
-    /** Runs a database change, ignoring repeated taps while one is in progress. */
+    /**
+     * Runs a database change, ignoring repeated taps while one is in progress. If it fails,
+     * the editor stays open with what was typed, and a message says it was not saved.
+     */
     private fun write(block: suspend () -> Unit) {
         if (writing?.isActive == true) return
-        writing = viewModelScope.launch { block() }
+        writing = viewModelScope.launch { appMessages.attempt(uiText(R.string.change_not_saved)) { block() } }
     }
 
     private fun updateInput(change: (ExpressionInput) -> ExpressionInput) {

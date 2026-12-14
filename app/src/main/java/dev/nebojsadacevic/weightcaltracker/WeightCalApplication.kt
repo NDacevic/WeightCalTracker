@@ -12,7 +12,7 @@ import dev.nebojsadacevic.weightcaltracker.data.settingsRepository
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.LogStore
 import dev.nebojsadacevic.weightcaltracker.ui.Today
-import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
+import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +32,7 @@ class WeightCalApplication : Application() {
 
     val today = Today()
     val logStore: LogStore by lazy { LogStore(repository, scope) }
-    val undoMessages = UndoMessages(scope)
+    val appMessages = AppMessages(scope)
 
     override fun onCreate() {
         super.onCreate()

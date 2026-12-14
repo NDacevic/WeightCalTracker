@@ -21,16 +21,16 @@ import dev.nebojsadacevic.weightcaltracker.ui.today.TodayViewModel
  * A day's list reads its date from the route, and shows today without one.
  */
 val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
-    initializer { with(app()) { EditorViewModel(repository, logStore, today, undoMessages) } }
+    initializer { with(app()) { EditorViewModel(repository, logStore, today, appMessages) } }
     initializer { with(app()) { TodayViewModel(logStore, today, settings, goals) } }
     initializer { with(app()) { HistoryViewModel(logStore) } }
     initializer {
         val date = dateFromArgument(createSavedStateHandle().get<String>(DATE_ARGUMENT))
         with(app()) { DayViewModel(logStore, today, date) }
     }
-    initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals, saves = scope) } }
-    initializer { with(app()) { GoalViewModel(goals, logStore, today, settings) } }
-    initializer { with(app()) { SettingsViewModel(repository, undoMessages, today) } }
+    initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals, appMessages, saves = scope) } }
+    initializer { with(app()) { GoalViewModel(goals, logStore, today, settings, appMessages) } }
+    initializer { with(app()) { SettingsViewModel(repository, appMessages, today) } }
 }
 
 private fun CreationExtras.app() = this[APPLICATION_KEY] as WeightCalApplication

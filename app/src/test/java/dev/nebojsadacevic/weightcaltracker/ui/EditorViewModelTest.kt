@@ -8,6 +8,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,14 +32,14 @@ class EditorViewModelTest {
     private val yesterday = today.minusDays(1)
     private val repository = FakeRepository()
     private val dispatcher = UnconfinedTestDispatcher()
-    private val undoMessages = UndoMessages(CoroutineScope(dispatcher))
+    private val appMessages = AppMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: EditorViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = EditorViewModel(repository, store, Today { now }, undoMessages)
+        viewModel = EditorViewModel(repository, store, Today { now }, appMessages)
     }
 
     @After
@@ -102,7 +103,7 @@ class EditorViewModelTest {
         assertNull(saved.expression)
         assertNull(viewModel.state.value)
 
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertTrue(repository.weighIns.value.isEmpty())
     }
 
@@ -144,13 +145,13 @@ class EditorViewModelTest {
         type("95.6")
         viewModel.save()
         assertEquals(95_600, repository.weighIns.value.single().grams)
-        undoMessages.messages.first()
+        appMessages.messages.first()
 
         viewModel.editWeight(repository.weighIns.value.single())
         viewModel.delete()
         assertTrue(repository.weighIns.value.isEmpty())
 
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertEquals(95_600, repository.weighIns.value.single().grams)
     }
 
@@ -190,7 +191,7 @@ class EditorViewModelTest {
         assertEquals(listOf(1070, 350), saved.map { it.kcal })
         assertEquals("Pasta", saved.last().note)
 
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertEquals(listOf(1070), repository.calorieEntries.value.map { it.kcal })
     }
 
@@ -229,7 +230,7 @@ class EditorViewModelTest {
 
         assertEquals(listOf(300), repository.calorieEntries.value.map { it.kcal })
 
-        undoMessages.undo(undoMessages.messages.first())
+        appMessages.undo(appMessages.messages.first())
         assertEquals(2, repository.calorieEntries.value.size)
     }
 
@@ -289,5 +290,34 @@ class EditorViewModelTest {
         viewModel.editWeight(repository.weighIns.value.last())
 
         assertNull(weightEditor.previous)
+    }
+
+    @Test
+    fun aSaveThatFailsKeepsTheEditorOpenAndSaysSo() = runTest {
+        val message = async { appMessages.messages.first() }
+        viewModel.addCalories()
+        type("350")
+        repository.failWrites = true
+
+        viewModel.save()
+
+        assertEquals("Not saved. The phone's storage may be full.", message.await().text.en())
+        assertNull(message.await().undo)
+        assertEquals("350", calorieEditor.input.text)
+        assertTrue(repository.calorieEntries.value.isEmpty())
+    }
+
+    @Test
+    fun anUndoThatFailsSaysSo() = runTest {
+        viewModel.addCalories()
+        type("350")
+        viewModel.save()
+        val saved = appMessages.messages.first()
+        repository.failWrites = true
+        val problem = async { appMessages.messages.first() }
+
+        appMessages.undo(AppMessage(saved.text) { repository.deleteCalorieEntry(1) })
+
+        assertEquals("The change could not be undone.", problem.await().text.en())
     }
 }

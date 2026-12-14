@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         val app = application as WeightCalApplication
         setContent {
             WeightCalTrackerTheme {
-                AppRoot(editorViewModel, app.today, app.logStore, app.undoMessages)
+                AppRoot(editorViewModel, app.today, app.logStore, app.appMessages)
             }
         }
     }

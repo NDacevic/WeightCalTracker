@@ -339,6 +339,8 @@
     <string name="cannot_open_file">Cannot open the file</string>
     <string name="file_too_large">The file is too large</string>
     <string name="cannot_write_file">Cannot write the file</string>
+    <string name="change_not_saved">Not saved. The phone\'s storage may be full.</string>
+    <string name="undo_failed">The change could not be undone.</string>
     <string name="unexpected_problem">Something went wrong on the phone, for example its storage is full.</string>
     <string name="backup_too_large">The file is too large.</string>
     <string name="backup_damaged">The file is damaged.</string>

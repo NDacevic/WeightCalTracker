@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,13 +28,14 @@ class GoalViewModelTest {
     private val goals = FakeGoalRepository()
     private val repository = FakeRepository(goals)
     private val today = Today { clock.atStartOfDay() }
+    private val messages = AppMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: GoalViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = GoalViewModel(goals, store, today, FakeSettingsRepository(), dispatcher)
+        viewModel = GoalViewModel(goals, store, today, FakeSettingsRepository(), messages, dispatcher)
     }
 
     @After
@@ -87,5 +89,16 @@ class GoalViewModelTest {
         repository.givenWeighIns(clock, count = 3)
 
         assertTrue(state.progress is GoalProgress.Directional)
+    }
+
+    @Test
+    fun aGoalThatCannotBeSavedSaysSo() = runTest {
+        val message = async { messages.messages.first() }
+        goals.failWrites = true
+
+        viewModel.setGoal(goal(85_000))
+
+        assertEquals("Not saved. The phone's storage may be full.", message.await().text.en())
+        assertTrue(goals.current.value.isEmpty())
     }
 }

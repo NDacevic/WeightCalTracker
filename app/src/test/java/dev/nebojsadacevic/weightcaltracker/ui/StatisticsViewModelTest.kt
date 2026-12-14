@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -34,13 +35,14 @@ class StatisticsViewModelTest {
     private val repository = FakeRepository()
     private val settings = FakeSettingsRepository()
     private val goals = FakeGoalRepository()
+    private val messages = AppMessages(CoroutineScope(dispatcher))
     private lateinit var viewModel: StatisticsViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = StatisticsViewModel(store, Today { today.atStartOfDay() }, settings, goals, dispatcher, CoroutineScope(dispatcher))
+        viewModel = StatisticsViewModel(store, Today { today.atStartOfDay() }, settings, goals, messages, dispatcher, CoroutineScope(dispatcher))
     }
 
     @After
@@ -219,5 +221,21 @@ class StatisticsViewModelTest {
     fun theWeeksTheBurnAveragesAreSaved() = runTest {
         viewModel.stepBurnWeeks(8)
         assertEquals(8, settings.burnWeeks.first())
+    }
+
+    @Test
+    fun aSettingThatCannotBeSavedSaysSoAndTheSliderGoesBack() = runTest {
+        watch(viewModel.state, dispatcher)
+        val stepped = async { messages.messages.first() }
+        settings.failWrites = true
+
+        viewModel.stepSmoothing(3)
+        assertEquals("Not saved. The phone's storage may be full.", stepped.await().text.en())
+
+        val dragged = async { messages.messages.first() }
+        viewModel.dragWeighting(100)
+        viewModel.finishDragging()
+        dragged.await()
+        assertEquals(stored().recentWeight, state.weighting)
     }
 }

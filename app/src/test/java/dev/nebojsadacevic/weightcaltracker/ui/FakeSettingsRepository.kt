@@ -11,6 +11,13 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
     private val current = MutableStateFlow(initial)
     override val settings: Flow<StatSettings> = current
 
+    /** While true, the trend settings cannot be written, as when the phone's storage is full. */
+    var failWrites = false
+
+    private fun write() {
+        if (failWrites) throw java.io.IOException("disk full")
+    }
+
     private val target = MutableStateFlow<Int?>(null)
     override val calorieTarget: Flow<Int?> = target
 
@@ -40,6 +47,7 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
     }
 
     override suspend fun setSmoothing(value: Int) {
+        write()
         current.value = current.value.copy(smoothing = value)
     }
 
@@ -48,6 +56,7 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
     }
 
     override suspend fun setRecentWeight(value: Int) {
+        write()
         current.value = current.value.copy(recentWeight = value)
     }
 }
