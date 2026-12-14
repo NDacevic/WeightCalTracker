@@ -175,72 +175,15 @@ private fun MainScreens(
         logStore.days.map { !it.isNullOrEmpty() }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(false)
     // Set on the screens opened on top of a main screen.
-    val detailTitle = when (route) {
-        SETTINGS_ROUTE -> stringResource(R.string.settings)
-        STATISTICS_DETAILS_ROUTE -> stringResource(R.string.details)
-        HISTORY_ROUTE -> stringResource(R.string.history)
-        WEIGH_INS_ROUTE -> stringResource(R.string.todays_weigh_ins)
-        CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
-            if (it == todayDate) stringResource(R.string.todays_calories) else Formats.date(it)
-        }
-        else -> null
-    }
+    val detailTitle = detailTitle(route, entry, todayDate)
     var pickingMonth by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            val back: (() -> Unit)? = if (route != null && detailTitle != null) {
-                // Naming the screen makes a second tap harmless.
-                { navigation.popBackStack(route, inclusive = true) }
-            } else {
-                null
-            }
-            AppTopBar(
-                leading = {
-                    when {
-                        back != null -> {
-                            SquareIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), back)
-                            ScreenTitle(detailTitle.orEmpty())
-                        }
-                        // Today has no title, only the date.
-                        current == Destination.TODAY -> DatePill(Formats.date(todayDate))
-                        else -> ScreenTitle(stringResource(current.title))
-                    }
-                },
-                actions = {
-                    if (route == HISTORY_ROUTE && hasEntries) {
-                        SquareIconButton(R.drawable.ic_calendar, stringResource(R.string.jump_to_month)) {
-                            pickingMonth = true
-                        }
-                    }
-                    if (detailTitle == null && current == Destination.STATISTICS) {
-                        SquareIconButton(R.drawable.ic_details, stringResource(R.string.details)) {
-                            navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
-                        }
-                        SquareIconButton(R.drawable.ic_list, stringResource(R.string.history)) {
-                            navigation.navigate(HISTORY_ROUTE) { launchSingleTop = true }
-                        }
-                    }
-                    if (detailTitle == null) {
-                        SquareIconButton(R.drawable.ic_settings, stringResource(R.string.settings)) {
-                            navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
-                        }
-                    }
-                },
-            )
+            MainTopBar(navigation, route, current, detailTitle, todayDate, hasEntries, onPickMonth = { pickingMonth = true })
         },
         bottomBar = {
-            if (detailTitle == null) FloatingNavBar {
-                Destination.entries.forEach { destination ->
-                    val selected = destination == current
-                    FloatingNavItem(
-                        label = stringResource(destination.title),
-                        icon = if (selected) destination.selectedIcon else destination.icon,
-                        selected = selected,
-                        onClick = { navigateToTab(navigation, destination) },
-                    )
-                }
-            }
+            if (detailTitle == null) MainNavBar(navigation, current)
         },
         snackbarHost = {
             SnackbarHost(snackbar) { data ->
@@ -248,102 +191,202 @@ private fun MainScreens(
             }
         },
     ) { padding ->
-        NavHost(
-            navController = navigation,
-            startDestination = Destination.TODAY.route,
+        MainNavHost(
+            navigation, editorViewModel, pickingMonth,
+            onPickingMonthDone = { pickingMonth = false },
             modifier = Modifier.padding(padding),
-            // Every change of screen, going forward or back, is the same fade. Without
-            // these, going back shrinks the screen as it fades (the library's default).
-            enterTransition = { fadeIn(tween(FADE_MILLIS)) },
-            exitTransition = { fadeOut(tween(FADE_MILLIS)) },
-            popEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
-            popExitTransition = { fadeOut(tween(FADE_MILLIS)) },
-            predictivePopEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
-            predictivePopExitTransition = { fadeOut(tween(FADE_MILLIS)) },
-        ) {
-            composable(Destination.TODAY.route) {
-                val viewModel: TodayViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let {
-                    TodayScreen(
-                        state = it,
-                        onAddWeight = { editorViewModel.addWeight() },
-                        onShowWeighIns = {
-                            navigation.navigate(WEIGH_INS_ROUTE) { launchSingleTop = true }
-                        },
-                        onAddCalories = { editorViewModel.addCalories() },
-                        onShowCalories = {
-                            navigation.navigate(calorieDayRoute(it.today)) { launchSingleTop = true }
-                        },
-                        onShowGoal = {
-                            navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
-                        },
-                    )
+        )
+    }
+}
+
+/**
+ * The bar at the top: a back button and title on a screen opened on top of a main screen,
+ * otherwise the date (Today) or the tab's name, and the buttons that open other screens.
+ */
+@Composable
+private fun MainTopBar(
+    navigation: NavHostController,
+    route: String?,
+    current: Destination,
+    detailTitle: String?,
+    todayDate: LocalDate,
+    hasEntries: Boolean,
+    onPickMonth: () -> Unit,
+) {
+    val back: (() -> Unit)? = if (route != null && detailTitle != null) {
+        // Naming the screen makes a second tap harmless.
+        { navigation.popBackStack(route, inclusive = true) }
+    } else {
+        null
+    }
+    AppTopBar(
+        leading = {
+            when {
+                back != null -> {
+                    SquareIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), back)
+                    ScreenTitle(detailTitle.orEmpty())
+                }
+                // Today has no title, only the date.
+                current == Destination.TODAY -> DatePill(Formats.date(todayDate))
+                else -> ScreenTitle(stringResource(current.title))
+            }
+        },
+        actions = {
+            if (route == HISTORY_ROUTE && hasEntries) {
+                SquareIconButton(R.drawable.ic_calendar, stringResource(R.string.jump_to_month)) {
+                    onPickMonth()
                 }
             }
-            composable(SETTINGS_ROUTE) {
-                val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
-                val goal by goalViewModel.state.collectAsStateWithLifecycle()
-                val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
-                val stats by statsViewModel.state.collectAsStateWithLifecycle()
-                SettingsScreen(state, viewModel, goal, goalViewModel, stats, statsViewModel)
-            }
-            composable(WEIGH_INS_ROUTE) {
-                val viewModel: DayViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let {
-                    WeighInsScreen(
-                        state = it,
-                        onAdd = { editorViewModel.addWeight() },
-                        onEdit = editorViewModel::editWeight,
-                    )
+            if (detailTitle == null && current == Destination.STATISTICS) {
+                SquareIconButton(R.drawable.ic_details, stringResource(R.string.details)) {
+                    navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
+                }
+                SquareIconButton(R.drawable.ic_list, stringResource(R.string.history)) {
+                    navigation.navigate(HISTORY_ROUTE) { launchSingleTop = true }
                 }
             }
-            composable(CALORIE_DAY_ROUTE) { backStackEntry ->
-                val date = backStackEntry.dateArgument() ?: return@composable
-                val viewModel: DayViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let {
-                    CalorieDayScreen(
-                        state = it,
-                        onAdd = { editorViewModel.addCalories(date) },
-                        onEdit = editorViewModel::editCalories,
-                    )
+            if (detailTitle == null) {
+                SquareIconButton(R.drawable.ic_settings, stringResource(R.string.settings)) {
+                    navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
                 }
             }
-            composable(Destination.STATISTICS.route) {
-                val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let { StatisticsScreen(it) }
+        },
+    )
+}
+
+/** The tabs at the bottom, shown on the main screens. */
+@Composable
+private fun MainNavBar(navigation: NavHostController, current: Destination) {
+    FloatingNavBar {
+        Destination.entries.forEach { destination ->
+            val selected = destination == current
+            FloatingNavItem(
+                label = stringResource(destination.title),
+                icon = if (selected) destination.selectedIcon else destination.icon,
+                selected = selected,
+                onClick = { navigateToTab(navigation, destination) },
+            )
+        }
+    }
+}
+
+/** Every screen and how one leads to another. */
+@Composable
+private fun MainNavHost(
+    navigation: NavHostController,
+    editorViewModel: EditorViewModel,
+    pickingMonth: Boolean,
+    onPickingMonthDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavHost(
+        navController = navigation,
+        startDestination = Destination.TODAY.route,
+        modifier = modifier,
+        // Every change of screen, going forward or back, is the same fade. Without
+        // these, going back shrinks the screen as it fades (the library's default).
+        enterTransition = { fadeIn(tween(FADE_MILLIS)) },
+        exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+        popEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
+        popExitTransition = { fadeOut(tween(FADE_MILLIS)) },
+        predictivePopEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
+        predictivePopExitTransition = { fadeOut(tween(FADE_MILLIS)) },
+    ) {
+        composable(Destination.TODAY.route) {
+            val viewModel: TodayViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let {
+                TodayScreen(
+                    state = it,
+                    onAddWeight = { editorViewModel.addWeight() },
+                    onShowWeighIns = {
+                        navigation.navigate(WEIGH_INS_ROUTE) { launchSingleTop = true }
+                    },
+                    onAddCalories = { editorViewModel.addCalories() },
+                    onShowCalories = {
+                        navigation.navigate(calorieDayRoute(it.today)) { launchSingleTop = true }
+                    },
+                    onShowGoal = {
+                        navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
+                    },
+                )
             }
-            composable(STATISTICS_DETAILS_ROUTE) {
-                val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
-                val goal by goalViewModel.state.collectAsStateWithLifecycle()
-                state?.let { StatisticsDetailsScreen(it, goal) }
+        }
+        composable(SETTINGS_ROUTE) {
+            val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
+            val goal by goalViewModel.state.collectAsStateWithLifecycle()
+            val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+            val stats by statsViewModel.state.collectAsStateWithLifecycle()
+            SettingsScreen(state, viewModel, goal, goalViewModel, stats, statsViewModel)
+        }
+        composable(WEIGH_INS_ROUTE) {
+            val viewModel: DayViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let {
+                WeighInsScreen(
+                    state = it,
+                    onAdd = { editorViewModel.addWeight() },
+                    onEdit = editorViewModel::editWeight,
+                )
             }
-            composable(HISTORY_ROUTE) {
-                val viewModel: HistoryViewModel = viewModel(factory = AppViewModels)
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                state?.let {
-                    HistoryScreen(
-                        state = it,
-                        pickingMonth = pickingMonth,
-                        onPickingMonthDone = { pickingMonth = false },
-                        onAddWeight = { date -> editorViewModel.addWeight(date) },
-                        onEditWeight = editorViewModel::editWeight,
-                        onAddCalories = { date -> editorViewModel.addCalories(date) },
-                        onShowCalories = { date ->
-                            navigation.navigate(calorieDayRoute(date)) { launchSingleTop = true }
-                        },
-                    )
-                }
+        }
+        composable(CALORIE_DAY_ROUTE) { backStackEntry ->
+            val date = backStackEntry.dateArgument() ?: return@composable
+            val viewModel: DayViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let {
+                CalorieDayScreen(
+                    state = it,
+                    onAdd = { editorViewModel.addCalories(date) },
+                    onEdit = editorViewModel::editCalories,
+                )
+            }
+        }
+        composable(Destination.STATISTICS.route) {
+            val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let { StatisticsScreen(it) }
+        }
+        composable(STATISTICS_DETAILS_ROUTE) {
+            val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
+            val goal by goalViewModel.state.collectAsStateWithLifecycle()
+            state?.let { StatisticsDetailsScreen(it, goal) }
+        }
+        composable(HISTORY_ROUTE) {
+            val viewModel: HistoryViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let {
+                HistoryScreen(
+                    state = it,
+                    pickingMonth = pickingMonth,
+                    onPickingMonthDone = onPickingMonthDone,
+                    onAddWeight = { date -> editorViewModel.addWeight(date) },
+                    onEditWeight = editorViewModel::editWeight,
+                    onAddCalories = { date -> editorViewModel.addCalories(date) },
+                    onShowCalories = { date ->
+                        navigation.navigate(calorieDayRoute(date)) { launchSingleTop = true }
+                    },
+                )
             }
         }
     }
+}
+
+/** The title of a screen opened on top of a main screen; null on the main screens themselves. */
+@Composable
+private fun detailTitle(route: String?, entry: NavBackStackEntry?, todayDate: LocalDate): String? = when (route) {
+    SETTINGS_ROUTE -> stringResource(R.string.settings)
+    STATISTICS_DETAILS_ROUTE -> stringResource(R.string.details)
+    HISTORY_ROUTE -> stringResource(R.string.history)
+    WEIGH_INS_ROUTE -> stringResource(R.string.todays_weigh_ins)
+    CALORIE_DAY_ROUTE -> entry?.dateArgument()?.let {
+        if (it == todayDate) stringResource(R.string.todays_calories) else Formats.date(it)
+    }
+    else -> null
 }
 
 private fun navigateToTab(navigation: NavHostController, destination: Destination) {

@@ -1,19 +1,11 @@
 package dev.nebojsadacevic.weightcaltracker.ui.chart
 
-import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDecay
-import androidx.compose.animation.splineBasedDecay
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +39,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -78,13 +66,12 @@ import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 // Room around the plot for the axis labels.
-private val PLOT_LEFT = 40.dp
-private val PLOT_RIGHT = 12.dp
+internal val PLOT_LEFT = 40.dp
+internal val PLOT_RIGHT = 12.dp
 private val PLOT_TOP = 8.dp
 private val PLOT_BOTTOM = 22.dp
 // The weight chart's bottom when the calorie chart below it carries the dates.
@@ -98,9 +85,6 @@ private const val CALORIE_SHARE = 1f - WEIGHT_SHARE
 private val TIME_LABEL_ROOM = 64.dp
 private val WEIGHT_LABEL_ROOM = 36.dp
 private val CALORIE_LABEL_ROOM = 28.dp
-
-/** What a one-finger drag turned out to be once it passed the touch slop. */
-private enum class Drag { UNDECIDED, MOVE, SCROLL }
 
 /**
  * The weight chart (PLAN 8.5): the trend weight as the main line, and on each weighed day a
@@ -153,75 +137,18 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val calorieDescription = stringResource(R.string.calorie_chart_window, firstShown, lastShown)
 
     // Shared by both charts, so either one moves, zooms and picks a day for both.
-    val gestures = Modifier.pointerInput(Unit) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            slide.value?.cancel()
-            val plotLeft = PLOT_LEFT.toPx()
-            val plotWidth = size.width - plotLeft - PLOT_RIGHT.toPx()
-            // Kept here and not read back from the state, which only updates
-            // when the chart is drawn again, so no movement is lost.
-            var shown = currentViewport
-            var drag = Drag.UNDECIDED
-            var travel = Offset.Zero
-            // How fast a one-finger drag goes, to let the chart glide on once it is let go.
-            val velocity = VelocityTracker()
-            var pinched = false
-            do {
-                val event = awaitPointerEvent()
-                val pressed = event.changes.filter { it.pressed }
-                val daysPerPx = shown.span / plotWidth
-                if (pressed.size >= 2 && drag != Drag.SCROLL) {
-                    drag = Drag.MOVE
-                    pinched = true
-                    picked = null
-                    val zoom = event.calculateZoom()
-                    val focus = shown.start + (event.calculateCentroid().x - plotLeft) * daysPerPx
-                    shown = shown.pannedBy(-event.calculatePan().x * daysPerPx, currentBounds)
-                        .zoomedBy(zoom.toDouble(), focus, currentBounds)
-                    moved = shown
-                    event.changes.forEach { it.consume() }
-                } else if (pressed.size == 1) {
-                    val change = pressed.first()
-                    if (drag == Drag.UNDECIDED) {
-                        travel += change.positionChange()
-                        if (travel.getDistance() > viewConfiguration.touchSlop) {
-                            drag = if (abs(travel.x) > abs(travel.y)) Drag.MOVE else Drag.SCROLL
-                            if (drag == Drag.MOVE) picked = null
-                        }
-                    }
-                    velocity.addPointerInputChange(change)
-                    if (drag == Drag.MOVE) {
-                        shown = shown.pannedBy(-change.positionChange().x * daysPerPx, currentBounds)
-                        moved = shown
-                        change.consume()
-                    }
-                }
-            } while (event.changes.any { it.pressed })
-            // A flick: the chart glides on and slows down, until a finger stops it or it
-            // reaches the end of the data. Not after a pinch, where the speed is the zoom's.
-            if (drag == Drag.MOVE && !pinched) {
-                val pxPerSecond = velocity.calculateVelocity().x
-                val daysPerPx = shown.span / plotWidth
-                val decay = splineBasedDecay<Float>(this@pointerInput)
-                var glided = shown
-                slide.value = scope.launch {
-                    var last = 0f
-                    AnimationState(0f, pxPerSecond).animateDecay(decay) {
-                        val next = glided.pannedBy(-(value - last) * daysPerPx, currentBounds)
-                        last = value
-                        if (next == glided) cancelAnimation()
-                        glided = next
-                        moved = next
-                    }
-                }
-            }
-            if (drag == Drag.UNDECIDED) {
-                val day = shown.start + (down.position.x - plotLeft) * (shown.span / plotWidth)
-                nearestDay(currentDays, day)?.let { selected = it.date }
-            }
-        }
-    }
+    val gestures = Modifier.chartGestures(
+        ChartGestureTarget(
+            viewport = { currentViewport },
+            bounds = { currentBounds },
+            days = { currentDays },
+            scope = scope,
+            slide = slide,
+            onMove = { moved = it },
+            onMovedByHand = { picked = null },
+            onPick = { selected = it },
+        ),
+    )
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RangeSelector(picked, Modifier.padding(horizontal = sidePadding)) { option ->
