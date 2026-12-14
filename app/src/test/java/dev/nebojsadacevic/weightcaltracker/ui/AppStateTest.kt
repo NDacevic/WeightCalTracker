@@ -12,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppStateTest {
@@ -21,7 +22,7 @@ class AppStateTest {
     @Test
     fun todayChangesOnlyWhenRefreshed() {
         var clock = LocalDate.parse("2026-12-10")
-        val today = Today { clock }
+        val today = Today { clock.atStartOfDay() }
 
         clock = clock.plusDays(1)
         assertEquals(LocalDate.parse("2026-12-10"), today.date.value)
@@ -29,6 +30,17 @@ class AppStateTest {
         // As after the app comes back to the foreground past midnight.
         today.refresh()
         assertEquals(LocalDate.parse("2026-12-11"), today.date.value)
+    }
+
+    @Test
+    fun theTimeIsReadAfreshUnlikeTheDate() {
+        var clock = LocalDateTime.parse("2026-12-10T23:59")
+        val today = Today { clock }
+
+        clock = LocalDateTime.parse("2026-12-11T00:01")
+
+        assertEquals(LocalTime.parse("00:01"), today.time())
+        assertEquals(LocalDate.parse("2026-12-10"), today.date.value)
     }
 
     @Test

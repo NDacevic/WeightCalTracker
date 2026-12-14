@@ -40,7 +40,7 @@ class StatisticsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = StatisticsViewModel(store, Today { today }, settings, goals, dispatcher, CoroutineScope(dispatcher))
+        viewModel = StatisticsViewModel(store, Today { today.atStartOfDay() }, settings, goals, dispatcher, CoroutineScope(dispatcher))
     }
 
     @After

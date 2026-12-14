@@ -12,6 +12,7 @@ import dev.nebojsadacevic.weightcaltracker.data.LibraImport
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.missingEntries
+import dev.nebojsadacevic.weightcaltracker.ui.Today
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessage
 import dev.nebojsadacevic.weightcaltracker.ui.UiText
 import dev.nebojsadacevic.weightcaltracker.ui.UndoMessages
@@ -59,6 +60,7 @@ data class DataState(
 class SettingsViewModel(
     private val repository: LogRepository,
     private val undoMessages: UndoMessages,
+    private val today: Today,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val background: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -87,6 +89,9 @@ class SettingsViewModel(
             DataDialog.Restore(backup, current, missingEntries(current, backup))
         }
     }
+
+    /** The name the backup file is offered under, with today's date. */
+    fun exportFileName(): String = "weightcaltracker-${today.date.value}.zip"
 
     /** @param write stores the backup in the file the user chose. */
     fun export(write: (ByteArray) -> Unit) = work(R.string.backup_not_saved) {

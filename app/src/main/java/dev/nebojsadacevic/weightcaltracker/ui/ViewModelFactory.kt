@@ -30,7 +30,7 @@ val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     }
     initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals, saves = scope) } }
     initializer { with(app()) { GoalViewModel(goals, logStore, today, settings) } }
-    initializer { with(app()) { SettingsViewModel(repository, undoMessages) } }
+    initializer { with(app()) { SettingsViewModel(repository, undoMessages, today) } }
 }
 
 private fun CreationExtras.app() = this[APPLICATION_KEY] as WeightCalApplication

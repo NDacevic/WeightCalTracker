@@ -26,7 +26,7 @@ class GoalViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val goals = FakeGoalRepository()
     private val repository = FakeRepository(goals)
-    private val today = Today { clock }
+    private val today = Today { clock.atStartOfDay() }
     private lateinit var viewModel: GoalViewModel
 
     @Before

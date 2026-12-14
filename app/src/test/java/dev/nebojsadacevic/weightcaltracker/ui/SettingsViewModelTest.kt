@@ -44,11 +44,16 @@ class SettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = SettingsViewModel(repository, undoMessages, { ZoneOffset.UTC }, dispatcher)
+        viewModel = SettingsViewModel(repository, undoMessages, Today { LocalDateTime.parse("2026-12-14T21:30") }, { ZoneOffset.UTC }, dispatcher)
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun theBackupIsNamedAfterTheAppsToday() {
+        assertEquals("weightcaltracker-2026-12-14.zip", viewModel.exportFileName())
+    }
 
     private fun weights() = repository.weighIns.value.map { it.grams }
 

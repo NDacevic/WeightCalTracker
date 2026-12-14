@@ -49,7 +49,6 @@ import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettings
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import java.io.IOException
-import java.time.LocalDate
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
@@ -105,7 +104,7 @@ fun SettingsScreen(
             libra.launch(arrayOf("*/*"))
         }
         Action(R.string.export_backup, R.string.export_backup_detail, !state.busy) {
-            export.launch("weightcaltracker-${LocalDate.now()}.zip")
+            export.launch(viewModel.exportFileName())
         }
         Action(R.string.restore_backup, R.string.restore_backup_detail, !state.busy) {
             restore.launch(arrayOf("*/*"))

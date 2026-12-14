@@ -37,7 +37,7 @@ class EditorViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
-        viewModel = EditorViewModel(repository, store, Today { today }, undoMessages) { now }
+        viewModel = EditorViewModel(repository, store, Today { now }, undoMessages)
     }
 
     @After

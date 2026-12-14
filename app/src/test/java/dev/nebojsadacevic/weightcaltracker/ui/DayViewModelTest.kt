@@ -20,7 +20,7 @@ class DayViewModelTest {
     private var clock = LocalDate.parse("2026-12-10")
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeRepository(FakeGoalRepository())
-    private val today = Today { clock }
+    private val today = Today { clock.atStartOfDay() }
     private lateinit var store: LogStore
 
     @Before

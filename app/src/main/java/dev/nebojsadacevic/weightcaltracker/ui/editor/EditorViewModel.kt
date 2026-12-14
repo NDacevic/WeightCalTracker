@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 class EditorViewModel(
@@ -39,7 +38,6 @@ class EditorViewModel(
     private val logStore: LogStore,
     private val today: Today,
     private val undoMessages: UndoMessages,
-    private val now: () -> LocalDateTime = LocalDateTime::now,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<EditorState?>(null)
 
@@ -58,7 +56,7 @@ class EditorViewModel(
 
     fun addWeight(date: LocalDate = today.date.value) {
         load { days ->
-            val time = now().toLocalTime().truncatedTo(ChronoUnit.MINUTES)
+            val time = today.time().truncatedTo(ChronoUnit.MINUTES)
             EditorState.Weight(
                 original = null,
                 date = date,
