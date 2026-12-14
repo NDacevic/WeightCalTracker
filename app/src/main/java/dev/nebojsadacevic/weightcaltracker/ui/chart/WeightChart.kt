@@ -6,17 +6,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -40,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,13 +98,17 @@ private val CALORIE_LABEL_ROOM = 28.dp
  * Below it, once calories have been logged, a bar for each day's calories and the target,
  * on the same time axis.
  *
- * A sideways drag on either chart moves both and a pinch zooms them; an upward or downward
- * drag is left to the screen, so it still scrolls. A tap picks the nearest weighed day for
- * the readout above the charts. Each vertical axis fits what is on screen. The range buttons
- * slide the charts to the last month, three months, year or everything; they open on three
- * months. The charts share whatever height [modifier] gives, which must be bounded; the range
- * buttons and readout keep [sidePadding] from the edges, while the charts run edge to edge.
- * [data] must have a weighed day.
+ * A drag on either chart moves both in time; on the weight chart it moves the weights up
+ * and down too, and they stay where they are put, so the chart only ever moves with the
+ * finger. A pinch zooms time as the fingers spread sideways and the weights as they spread
+ * up and down. When the weight line is wholly above or below the plot, an arrow at that edge
+ * points to it and fits the weights to what is shown; a double tap and the range buttons do
+ * that too. The calorie axis fits the days shown once the chart is at rest. A tap picks the
+ * nearest weighed day for the readout above the charts. The range buttons slide the charts
+ * to the last month, three months, year or everything; they open on three months. The charts
+ * share whatever height [modifier] gives, which must be bounded; the range buttons and
+ * readout keep [sidePadding] from the edges, while the charts run edge to edge. [data] must
+ * have a weighed day.
  */
 @Composable
 fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier, sidePadding: Dp = 16.dp) {
@@ -113,22 +123,31 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val slide = remember { mutableStateOf<Job?>(null) }
     var selected by remember { mutableStateOf<LocalDate?>(null) }
 
-    val extent = data.weightExtent(viewport.firstDate, viewport.lastDate)
-        ?: data.weightExtent(LocalDate.MIN, LocalDate.MAX)
-        ?: Extent(0.0, 0.0)
-    val range = weightRange(extent)
-    val low by animateFloatAsState(range.min.toFloat(), label = "chart low")
-    val high by animateFloatAsState(range.max.toFloat(), label = "chart high")
+    val all = data.weightExtent(LocalDate.MIN, LocalDate.MAX) ?: Extent(0.0, 0.0)
+    val limits = WeightLimits.of(all)
+    // The weights that fit what [window] shows.
+    fun fit(window: Viewport): Extent =
+        weightRange(data.weightExtent(window.firstDate, window.lastDate) ?: all).within(limits)
+    // Null until the weights are first moved, so they fit the opening window.
+    var placed by remember { mutableStateOf<Extent?>(null) }
+    val weights = placed ?: fit(viewport)
+    // Where the chart last came to rest, which the calorie axis fits; null until it moves.
+    var rested by remember { mutableStateOf<Viewport?>(null) }
     val withCalories = data.calories.isNotEmpty()
+    val calorieWindow = rested ?: viewport
     val calorieTop by animateFloatAsState(
-        calorieTop(data.calorieMax(viewport.firstDate, viewport.lastDate)).toFloat(),
+        calorieTop(data.calorieMax(calorieWindow.firstDate, calorieWindow.lastDate)).toFloat(),
         label = "calorie top",
     )
+    val outside = lineOutside(data.weightExtent(viewport.firstDate, viewport.lastDate, includeGoal = false), weights)
 
     val readout = selected?.let { date -> data.days.firstOrNull { it.date == date } } ?: data.days.last()
     val currentViewport by rememberUpdatedState(viewport)
     val currentBounds by rememberUpdatedState(bounds)
     val currentDays by rememberUpdatedState(data.days)
+    val currentWeights by rememberUpdatedState(weights)
+    val currentLimits by rememberUpdatedState(limits)
+    val currentFit by rememberUpdatedState(::fit)
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = Ocean.Mist)
     val firstShown = Formats.shortDate(viewport.firstWholeDate)
@@ -136,46 +155,80 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
     val description = stringResource(R.string.weight_chart_window, firstShown, lastShown)
     val calorieDescription = stringResource(R.string.calorie_chart_window, firstShown, lastShown)
 
+    // Slides the chart to [to] in time, with the weights fitting it, and leaves it at rest there.
+    fun slideTo(to: Viewport) {
+        val from = currentViewport
+        val fromWeights = currentWeights
+        val toWeights = currentFit(to)
+        if (rested == null) rested = from
+        slide.value?.cancel()
+        slide.value = scope.launch {
+            animate(0f, 1f, animationSpec = tween(350)) { fraction, _ ->
+                moved = from.towards(to, fraction)
+                placed = fromWeights.towards(toWeights, fraction)
+            }
+            moved = to
+            placed = toWeights
+            rested = to
+        }
+    }
+
     // Shared by both charts, so either one moves, zooms and picks a day for both.
-    val gestures = Modifier.chartGestures(
-        ChartGestureTarget(
-            viewport = { currentViewport },
-            bounds = { currentBounds },
-            days = { currentDays },
-            scope = scope,
-            slide = slide,
-            onMove = { moved = it },
-            onMovedByHand = { picked = null },
-            onPick = { selected = it },
-        ),
+    val target = ChartGestureTarget(
+        viewport = { currentViewport },
+        bounds = { currentBounds },
+        days = { currentDays },
+        scope = scope,
+        slide = slide,
+        onMove = { moved = it },
+        onMovedByHand = {
+            picked = null
+            if (rested == null) rested = currentViewport
+        },
+        onPick = { selected = it },
+        onFit = { slideTo(currentViewport) },
+        onRest = { rested = currentViewport },
+    )
+    val weightGestures = WeightGestureTarget(
+        shown = { currentWeights },
+        limits = { currentLimits },
+        plotTop = PLOT_TOP,
+        plotBottom = if (withCalories) PLOT_BOTTOM_PLAIN else PLOT_BOTTOM,
+        onMove = { placed = it },
     )
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RangeSelector(picked, Modifier.padding(horizontal = sidePadding)) { option ->
             picked = option
-            val from = viewport
-            val to = Viewport.of(option, today, bounds)
-            slide.value?.cancel()
-            slide.value = scope.launch {
-                animate(0f, 1f, animationSpec = tween(350)) { fraction, _ -> moved = from.towards(to, fraction) }
-                moved = to
-            }
+            slideTo(Viewport.of(option, today, bounds))
         }
         Readout(
             readout, data.calories.firstOrNull { it.date == readout.date }?.kcal,
             Modifier.padding(horizontal = sidePadding),
         )
         Column(Modifier.fillMaxWidth().weight(1f)) {
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(if (withCalories) WEIGHT_SHARE else 1f)
-                    .testTag("weight chart")
-                    .semantics { contentDescription = description }
-                    .then(gestures),
-            ) {
-                val weights = Extent(low.toDouble(), high.toDouble())
-                drawChart(data, today, viewport, weights, readout.date, !withCalories, measurer, labelStyle)
+            Box(Modifier.fillMaxWidth().weight(if (withCalories) WEIGHT_SHARE else 1f)) {
+                Canvas(
+                    Modifier
+                        .fillMaxSize()
+                        .testTag("weight chart")
+                        .semantics { contentDescription = description }
+                        .chartGestures(target, weightGestures),
+                ) {
+                    drawChart(data, today, viewport, weights, readout.date, !withCalories, measurer, labelStyle)
+                }
+                if (outside != LineOutside.NONE) {
+                    FindLineButton(
+                        up = outside == LineOutside.ABOVE,
+                        modifier = Modifier
+                            .align(if (outside == LineOutside.ABOVE) Alignment.TopCenter else Alignment.BottomCenter)
+                            .padding(
+                                start = PLOT_LEFT - PLOT_RIGHT,
+                                top = PLOT_TOP + 8.dp,
+                                bottom = weightGestures.plotBottom + 8.dp,
+                            ),
+                    ) { slideTo(viewport) }
+                }
             }
             if (withCalories) {
                 Canvas(
@@ -184,13 +237,35 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
                         .weight(CALORIE_SHARE)
                         .testTag("calorie chart")
                         .semantics { contentDescription = calorieDescription }
-                        .then(gestures),
+                        .chartGestures(target),
                 ) {
                     val kcal = Extent(0.0, calorieTop.toDouble())
                     drawCalories(data, today, viewport, kcal, readout.date, measurer, labelStyle)
                 }
             }
         }
+    }
+}
+
+/** A round arrow pointing [up] or down to the weight line when it is off the plot; a tap brings it back. */
+@Composable
+private fun FindLineButton(up: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Ocean.Elevated)
+            .border(Hairline, CircleShape)
+            .clickable(onClickLabel = stringResource(R.string.show_weight_line), role = Role.Button, onClick = onClick)
+            .testTag("find weight line"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_arrow_back),
+            contentDescription = stringResource(if (up) R.string.weight_line_above else R.string.weight_line_below),
+            tint = Ocean.Sky,
+            modifier = Modifier.size(20.dp).rotate(if (up) 90f else -90f),
+        )
     }
 }
 

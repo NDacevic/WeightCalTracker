@@ -32,9 +32,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click as tap
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
@@ -595,6 +597,52 @@ class LoggingFlowTest {
         chart.performTouchInput { tap(center) }
         waitFor(hasTestTag("chart readout weigh-ins") and hasText(" kg", substring = true))
         waitFor(hasTestTag("chart readout trend") and hasText("Trend 9", substring = true))
+    }
+
+    @Test
+    fun anArrowFindsTheWeightLineWhenItIsMovedOffTheChart() {
+        seedTenDays()
+        // A goal of 60 kg lets the weights reach far below the line, at about 90 kg
+        openGoalSettings()
+        setLoseGoal("60")
+        waitForText("Lose · 60,0 kg")
+        click(hasContentDescription("Back"))
+        click(hasText("Graph") and hasClickAction())
+        waitFor(hasTestTag("weight chart"))
+        // Fitted to the line and the target, it is on the chart
+        app.onAllNodes(hasTestTag("find weight line")).assertCountEquals(0)
+
+        // Dragging up moves the chart up with the finger, towards the 60s, until the line is above
+        moveTheWeightsDown()
+        waitFor(hasContentDescription("The weight line is above"))
+        screenshot("13c-weight-chart-find-line")
+        click(hasTestTag("find weight line"))
+        waitUntilGone(hasTestTag("find weight line"))
+
+        // A double tap fits it as well
+        moveTheWeightsDown()
+        waitFor(hasTestTag("find weight line"))
+        app.onNodeWithTag("weight chart").performTouchInput { doubleClick(center) }
+        waitUntilGone(hasTestTag("find weight line"))
+
+        // Spreading two fingers up and down zooms the weights, and the line can stay on the chart
+        app.onNodeWithTag("weight chart").performTouchInput {
+            pinch(
+                center - Offset(0f, height * 0.05f), center - Offset(0f, height * 0.25f),
+                center + Offset(0f, height * 0.05f), center + Offset(0f, height * 0.25f),
+            )
+        }
+        app.waitForIdle()
+        app.onAllNodes(hasTestTag("find weight line")).assertCountEquals(0)
+    }
+
+    /** Four drags up, each the height of the chart, take the weights a good way down. */
+    private fun moveTheWeightsDown() = repeat(4) {
+        app.onNodeWithTag("weight chart").performTouchInput { swipeUp() }
+    }
+
+    private fun waitUntilGone(matcher: SemanticsMatcher) = app.waitUntil(timeoutMillis = 10_000) {
+        app.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()
     }
 
     @Test

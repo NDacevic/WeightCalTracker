@@ -188,6 +188,9 @@
     <string name="trend_weight">Trend weight</string>
     <string name="chart_trend">Trend %1$s kg</string>
     <string name="weight_chart_window">Weight chart, %1$s to %2$s</string>
+    <string name="weight_line_above">The weight line is above</string>
+    <string name="weight_line_below">The weight line is below</string>
+    <string name="show_weight_line">Show the weight line</string>
     <string name="calorie_chart_window">Calories chart, %1$s to %2$s</string>
     <string name="chart_range_1m">1M</string>
     <string name="chart_range_3m">3M</string>
