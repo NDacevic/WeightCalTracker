@@ -112,4 +112,32 @@ class BackupTest {
         }
         assertEquals(LogData(), Backup.read(zip(format, weights, calories)))
     }
+
+    @Test
+    fun valuesTheAppDoesNotAllowRestoreNothing() {
+        val format = "format.csv" to "WeightCalTracker backup,2\r\n"
+        val weightHeader = "measured_at,weight_grams,expression,body_fat_tenths,note\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
+        fun weights(vararg rows: String) = "weigh_ins.csv" to weightHeader + rows.joinToString("") { "$it\r\n" }
+
+        val fine = "2026-12-10T07:00,90000,,,"
+        assertEquals(1, Backup.read(zip(format, weights(fine), calories, goals)).weighIns.size)
+
+        listOf("2026-12-11T07:00,-1,,,", "2026-12-11T07:00,2147483647,,,", "2026-12-11T07:00,90000,,9999,").forEach { bad ->
+            val problem = assertThrows(BackupException::class.java) {
+                Backup.read(zip(format, weights(fine, bad), calories, goals))
+            }.problem
+            assertEquals(BackupProblem.DamagedRow("weigh_ins.csv", 3), problem)
+        }
+        listOf(
+            calories.first to calories.second + "2026-12-10,-5,-5,\r\n",
+            goals.first to goals.second + "LOSE,2026-12-01,,85000,-500,1000\r\n",
+        ).forEach { bad ->
+            val files = listOf(format, weights(fine), calories, goals).associate { it } + bad
+            assertThrows(BackupException::class.java) {
+                Backup.read(zip(*files.toList().toTypedArray()))
+            }
+        }
+    }
 }

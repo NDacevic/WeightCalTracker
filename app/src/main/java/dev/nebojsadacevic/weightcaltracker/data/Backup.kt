@@ -5,6 +5,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.domain.isValid
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -36,7 +37,8 @@ class BackupException(val problem: BackupProblem) : Exception(problem.toString()
 /**
  * The app's own backup: a ZIP file with one CSV file per kind of entry (PLAN.md 7.2).
  *
- * Reading is all or nothing, so that a damaged file never restores only a part.
+ * Reading is all or nothing, so that a damaged file never restores only a part. Every row
+ * must keep to the limits the app enforces when typing (domain/Validity.kt).
  * Anything added to the format later needs a higher [VERSION].
  */
 object Backup {
@@ -107,7 +109,7 @@ object Backup {
                 expression = row[2].ifEmpty { null },
                 bodyFatTenths = row[3].ifEmpty { null }?.toInt(),
                 note = row[4].ifEmpty { null },
-            )
+            ).also { require(it.isValid()) }
         }
         val calories = rows(files, CALORIE_FILE, CALORIE_COLUMNS) { row ->
             CalorieEntry(
@@ -115,7 +117,7 @@ object Backup {
                 kcal = row[1].toInt(),
                 expression = row[2],
                 note = row[3].ifEmpty { null },
-            )
+            ).also { require(it.isValid()) }
         }
         // Backups from before goals existed (version 1) have none.
         val goals = if (version < 2) {
@@ -129,7 +131,7 @@ object Backup {
                     targetGrams = row[3].toInt(),
                     weeklyRateGrams = row[4].toInt(),
                     rangeGrams = row[5].toInt(),
-                )
+                ).also { require(it.isValid()) }
             }
         }
         return LogData(weighIns, calories, goals)
@@ -182,7 +184,7 @@ object Backup {
                 convert(values)
             }
         } catch (e: RuntimeException) {
-            // Unreadable numbers, dates and rows all end up here.
+            // Unreadable numbers, dates and rows, and values the app does not allow, all end up here.
             throw BackupException(BackupProblem.DamagedRow(name, row))
         }
     }
