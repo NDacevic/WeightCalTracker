@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.ZoneId
 
 /** What is being asked or reported about a file. */
@@ -50,6 +51,9 @@ sealed interface DataDialog {
 
     data class Notice(val title: UiText, val text: UiText) : DataDialog
 }
+
+/** A problem with a file that the screen words itself, such as one that is too large. */
+class FileProblem(@StringRes val text: Int) : IOException()
 
 data class DataState(
     val busy: Boolean = false,
@@ -156,9 +160,12 @@ class SettingsViewModel(
                 throw e
             } catch (e: BackupException) {
                 DataDialog.Notice(uiText(failure), backupProblem(e.problem))
-            } catch (e: Exception) {
-                // Problems from the system, such as a full disk, are shown as it words them.
-                DataDialog.Notice(uiText(failure), UiText.Raw(e.message ?: e.javaClass.simpleName))
+            } catch (e: FileProblem) {
+                DataDialog.Notice(uiText(failure), uiText(e.text))
+            } catch (_: Exception) {
+                // The system's own wording, such as for a full disk, can name files and the
+                // app's inner workings, so it is not shown.
+                DataDialog.Notice(uiText(failure), uiText(R.string.unexpected_problem))
             }
             mutableState.value = DataState(dialog = dialog)
         }
@@ -168,8 +175,7 @@ class SettingsViewModel(
 /** Why a file cannot be restored, in words. */
 fun backupProblem(problem: BackupProblem): UiText = when (problem) {
     BackupProblem.TooLarge -> uiText(R.string.backup_too_large)
-    is BackupProblem.Damaged ->
-        problem.detail?.let { uiText(R.string.backup_damaged, it) } ?: uiText(R.string.backup_damaged_no_detail)
+    BackupProblem.Damaged -> uiText(R.string.backup_damaged)
     BackupProblem.NotABackup -> uiText(R.string.not_a_backup)
     BackupProblem.OtherVersion -> uiText(R.string.backup_other_version)
     is BackupProblem.MissingFile -> uiText(R.string.backup_missing_file, problem.name)

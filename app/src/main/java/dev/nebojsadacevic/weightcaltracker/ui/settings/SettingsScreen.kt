@@ -48,7 +48,6 @@ import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettings
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import java.io.IOException
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
@@ -292,15 +291,15 @@ private fun rejectReason(reason: RejectReason): UiText = when (reason) {
 }
 
 private fun Context.readFile(uri: Uri): ByteArray {
-    val stream = contentResolver.openInputStream(uri) ?: throw IOException(getString(R.string.cannot_open_file))
+    val stream = contentResolver.openInputStream(uri) ?: throw FileProblem(R.string.cannot_open_file)
     val bytes = stream.use { it.readNBytes(Backup.MAX_FILE_BYTES + 1) }
-    if (bytes.size > Backup.MAX_FILE_BYTES) throw IOException(getString(R.string.file_too_large))
+    if (bytes.size > Backup.MAX_FILE_BYTES) throw FileProblem(R.string.file_too_large)
     return bytes
 }
 
 private fun Context.writeFile(uri: Uri, bytes: ByteArray) {
     // "wt" empties a file that is being overwritten.
     val stream = contentResolver.openOutputStream(uri, "wt")
-        ?: throw IOException(getString(R.string.cannot_write_file))
+        ?: throw FileProblem(R.string.cannot_write_file)
     stream.use { it.write(bytes) }
 }

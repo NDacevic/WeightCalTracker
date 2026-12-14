@@ -18,8 +18,8 @@ import java.util.zip.ZipOutputStream
 sealed interface BackupProblem {
     data object TooLarge : BackupProblem
 
-    /** The ZIP file itself cannot be read; [detail] is the system's reason, if it gave one. */
-    data class Damaged(val detail: String?) : BackupProblem
+    /** The ZIP file itself cannot be read. The system's reason is not kept, as it is not for the screen. */
+    data object Damaged : BackupProblem
 
     data object NotABackup : BackupProblem
 
@@ -157,8 +157,8 @@ object Backup {
             }
         }
         files
-    } catch (e: java.io.IOException) {
-        throw BackupException(BackupProblem.Damaged(e.message))
+    } catch (_: java.io.IOException) {
+        throw BackupException(BackupProblem.Damaged)
     }
 
     private fun checkFormat(text: String?): Int {

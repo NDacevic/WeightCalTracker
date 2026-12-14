@@ -6,7 +6,9 @@ import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
+import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.ui.settings.DataDialog
+import dev.nebojsadacevic.weightcaltracker.ui.settings.FileProblem
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.describe
 import kotlinx.coroutines.CoroutineScope
@@ -145,11 +147,29 @@ class SettingsViewModelTest {
 
         viewModel.openBackup { "nonsense".toByteArray() }
         assertTrue(viewModel.state.value.dialog is DataDialog.Notice)
-        viewModel.export { throw IOException("Disk full") }
+        viewModel.export { throw IOException("/data/user/0/dev.nebojsadacevic.weightcaltracker: ENOSPC") }
 
         val notice = viewModel.state.value.dialog as DataDialog.Notice
-        assertEquals("Disk full", notice.text.en())
+        // The system's own wording is not shown.
+        assertEquals("Something went wrong on the phone, for example its storage is full.", notice.text.en())
         assertEquals(listOf(95_000), weights())
+    }
+
+    @Test
+    fun aFileProblemIsShownInTheAppsWords() = runTest {
+        viewModel.openBackup { throw FileProblem(R.string.file_too_large) }
+
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertEquals("The file could not be read", notice.title.en())
+        assertEquals("The file is too large", notice.text.en())
+    }
+
+    @Test
+    fun aDamagedZipFileDoesNotShowTheSystemsReason() = runTest {
+        viewModel.openBackup { byteArrayOf(0x50, 0x4b, 0x03, 0x04, 0x14, 0, 0x08, 0, 0x08, 0, 0, 0) }
+
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertTrue(notice.text.en() in listOf("The file is damaged.", "This is not a WeightCalTracker backup."))
     }
 
     @Test

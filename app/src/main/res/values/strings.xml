@@ -339,9 +339,9 @@
     <string name="cannot_open_file">Cannot open the file</string>
     <string name="file_too_large">The file is too large</string>
     <string name="cannot_write_file">Cannot write the file</string>
+    <string name="unexpected_problem">Something went wrong on the phone, for example its storage is full.</string>
     <string name="backup_too_large">The file is too large.</string>
-    <string name="backup_damaged">The file is damaged: %1$s</string>
-    <string name="backup_damaged_no_detail">The file is damaged.</string>
+    <string name="backup_damaged">The file is damaged.</string>
     <string name="not_a_backup">This is not a WeightCalTracker backup.</string>
     <string name="backup_other_version">This backup was made by a different version of the app.</string>
     <string name="backup_missing_file">The backup is missing %1$s.</string>
