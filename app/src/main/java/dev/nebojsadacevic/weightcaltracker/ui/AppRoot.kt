@@ -86,10 +86,16 @@ private const val HISTORY_ROUTE = "history"
 /** The figures behind the charts, reached from Graph. */
 private const val STATISTICS_DETAILS_ROUTE = "statistics/details"
 
+/** The argument of [CALORIE_DAY_ROUTE]: the day as an epoch day. */
+internal const val DATE_ARGUMENT = "date"
+
 /** One day's calorie entries, reached from Today and History. */
-private const val CALORIE_DAY_ROUTE = "calories/{date}"
+private const val CALORIE_DAY_ROUTE = "calories/{$DATE_ARGUMENT}"
 
 private fun calorieDayRoute(date: LocalDate) = "calories/${date.toEpochDay()}"
+
+/** The day in a route's [DATE_ARGUMENT]; null if it has none or it cannot be read. */
+internal fun dateFromArgument(value: String?): LocalDate? = value?.toLongOrNull()?.let(LocalDate::ofEpochDay)
 
 /** How long a change of screen takes to fade. */
 private const val FADE_MILLIS = 180
@@ -285,7 +291,7 @@ private fun MainScreens(
                 SettingsScreen(state, viewModel, goal, goalViewModel, stats, statsViewModel)
             }
             composable(WEIGH_INS_ROUTE) {
-                val viewModel = viewModel { DayViewModel(logStore, today, date = null) }
+                val viewModel: DayViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 state?.let {
                     WeighInsScreen(
@@ -297,7 +303,7 @@ private fun MainScreens(
             }
             composable(CALORIE_DAY_ROUTE) { backStackEntry ->
                 val date = backStackEntry.dateArgument() ?: return@composable
-                val viewModel = viewModel { DayViewModel(logStore, today, date) }
+                val viewModel: DayViewModel = viewModel(factory = AppViewModels)
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 state?.let {
                     CalorieDayScreen(
@@ -349,4 +355,4 @@ private fun navigateToTab(navigation: NavHostController, destination: Destinatio
 }
 
 private fun NavBackStackEntry.dateArgument(): LocalDate? =
-    arguments?.read { getStringOrNull("date") }?.toLongOrNull()?.let(LocalDate::ofEpochDay)
+    dateFromArgument(arguments?.read { getStringOrNull(DATE_ARGUMENT) })
