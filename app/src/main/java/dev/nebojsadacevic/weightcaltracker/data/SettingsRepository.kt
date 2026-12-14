@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
@@ -47,9 +48,6 @@ interface SettingsRepository {
 
     suspend fun setBurnWeeks(value: Int)
 }
-
-/** The range a daily calorie target can have. */
-val CALORIE_TARGET_RANGE = 1..20_000
 
 /** Keeps the settings in a DataStore. */
 class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {

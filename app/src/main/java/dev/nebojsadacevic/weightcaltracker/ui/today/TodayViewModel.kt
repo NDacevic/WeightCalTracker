@@ -11,7 +11,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
-import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.calorieTarget
 import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
@@ -90,7 +89,7 @@ class TodayViewModel(
 internal data class CalorieSettings(val weeks: Int, val target: Int?, val autoAdjust: Boolean, val burnWeeks: Int) {
     /** The target in use: the one set by hand, or with auto-adjust the one from [burn] (PLAN 5.6). */
     fun targetWith(burn: Burn, goal: Goal?): Int? =
-        calorieTarget(target, autoAdjust, burn, goal)?.coerceIn(CALORIE_TARGET_RANGE)
+        calorieTarget(target, autoAdjust, burn, goal)
 }
 
 internal fun SettingsRepository.calorieSettings() =

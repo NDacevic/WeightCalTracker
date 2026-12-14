@@ -128,4 +128,14 @@ class BurnTest {
         // On, but no estimate yet: still the target set by hand.
         assertEquals(2500, calorieTarget(2500, autoAdjust = true, burn = Burn.NeedsWeeks(1), goal = lose))
     }
+
+    @Test
+    fun anAutomaticTargetStaysInItsRange() {
+        val low = Burn.Estimated(BurnEstimate(500, 4, monday, monday.plusDays(6)))
+        val fast = Goal(type = GoalType.LOSE, startDate = monday, targetGrams = 80_000, weeklyRateGrams = 1_000)
+        assertEquals(CALORIE_TARGET_RANGE.first, calorieTarget(null, autoAdjust = true, burn = low, goal = fast))
+
+        val high = Burn.Estimated(BurnEstimate(25_000, 4, monday, monday.plusDays(6)))
+        assertEquals(CALORIE_TARGET_RANGE.last, calorieTarget(null, autoAdjust = true, burn = high, goal = null))
+    }
 }

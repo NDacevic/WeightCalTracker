@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
 import dev.nebojsadacevic.weightcaltracker.ui.chart.WeightChart
 import dev.nebojsadacevic.weightcaltracker.R
-import dev.nebojsadacevic.weightcaltracker.data.CALORIE_TARGET_RANGE
+import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 
