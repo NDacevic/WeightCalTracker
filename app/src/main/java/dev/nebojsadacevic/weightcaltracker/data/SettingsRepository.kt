@@ -2,8 +2,10 @@ package dev.nebojsadacevic.weightcaltracker.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -14,7 +16,9 @@ import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 /** The smoothing, prediction and weighting settings, remembered between runs. */
 interface SettingsRepository {
@@ -51,7 +55,15 @@ interface SettingsRepository {
 
 /** Keeps the settings in a DataStore. */
 class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
-    override val settings: Flow<StatSettings> = store.data.map { preferences ->
+    /**
+     * The stored settings. A file that cannot be read counts as one with nothing set, so
+     * every setting has its default and the screens still open; nothing is written over it.
+     */
+    private val stored: Flow<Preferences> = store.data.catch { e ->
+        if (e is IOException) emit(emptyPreferences()) else throw e
+    }
+
+    override val settings: Flow<StatSettings> = stored.map { preferences ->
         // A stored value outside its range (never written by this app) is brought into it.
         StatSettings.clamped(
             smoothing = preferences[SMOOTHING] ?: StatSettings.DEFAULT_SMOOTHING,
@@ -67,7 +79,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     override suspend fun setRecentWeight(value: Int) =
         write(RECENT_WEIGHT, value.coerceIn(StatSettings.WEIGHTING_RANGE))
 
-    override val calorieTarget: Flow<Int?> = store.data.map { preferences ->
+    override val calorieTarget: Flow<Int?> = stored.map { preferences ->
         preferences[CALORIE_TARGET]?.takeIf { it in CALORIE_TARGET_RANGE }
     }
 
@@ -77,19 +89,19 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         }
     }
 
-    override val calorieWeeks: Flow<Int> = store.data.map { preferences ->
+    override val calorieWeeks: Flow<Int> = stored.map { preferences ->
         (preferences[CALORIE_WEEKS] ?: DEFAULT_CALORIE_WEEKS).coerceIn(CALORIE_WEEKS_RANGE)
     }
 
     override suspend fun setCalorieWeeks(value: Int) = write(CALORIE_WEEKS, value.coerceIn(CALORIE_WEEKS_RANGE))
 
-    override val autoAdjustTarget: Flow<Boolean> = store.data.map { it[AUTO_ADJUST_TARGET] ?: false }
+    override val autoAdjustTarget: Flow<Boolean> = stored.map { it[AUTO_ADJUST_TARGET] ?: false }
 
     override suspend fun setAutoAdjustTarget(value: Boolean) {
         store.edit { it[AUTO_ADJUST_TARGET] = value }
     }
 
-    override val burnWeeks: Flow<Int> = store.data.map { preferences ->
+    override val burnWeeks: Flow<Int> = stored.map { preferences ->
         (preferences[BURN_WEEKS] ?: DEFAULT_BURN_WEEKS).coerceIn(BURN_WEEKS_RANGE)
     }
 
@@ -110,8 +122,17 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     }
 }
 
+/**
+ * What happens to a settings file that is damaged: it is replaced by an empty one, so the
+ * settings go back to their defaults. Without it, every read would fail.
+ */
+internal val resetDamagedSettings = ReplaceFileCorruptionHandler { emptyPreferences() }
+
 /** The app's settings file, in its private storage. */
-private val Context.statSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "stat_settings")
+private val Context.statSettingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "stat_settings",
+    corruptionHandler = resetDamagedSettings,
+)
 
 fun settingsRepository(context: Context): SettingsRepository =
     DataStoreSettingsRepository(context.applicationContext.statSettingsStore)

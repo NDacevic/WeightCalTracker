@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
@@ -10,7 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class SettingsRepositoryTest {
     @get:Rule
@@ -110,5 +115,26 @@ class SettingsRepositoryTest {
         assertEquals(52, repository.calorieWeeks.first())
         repository.setCalorieWeeks(0)
         assertEquals(1, repository.calorieWeeks.first())
+    }
+
+    @Test
+    fun anUnreadableFileGivesTheDefaults() = runBlocking {
+        val unreadable = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("cannot read") }
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = throw IOException("cannot write")
+        }
+        val repository = DataStoreSettingsRepository(unreadable)
+
+        assertEquals(StatSettings(7, 14, 0), repository.settings.first())
+        assertEquals(null, repository.calorieTarget.first())
+        assertEquals(false, repository.autoAdjustTarget.first())
+    }
+
+    @Test
+    fun aDamagedFileIsReplacedByTheDefaults() = runBlocking {
+        file.writeBytes(byteArrayOf(0x0a, 0x7f, 0x12, 0x00, 0x7f, 0x7f, 0x7f))
+        val store = PreferenceDataStoreFactory.create(corruptionHandler = resetDamagedSettings, scope = scope, produceFile = { file })
+
+        assertEquals(StatSettings(7, 14, 0), DataStoreSettingsRepository(store).settings.first())
     }
 }
