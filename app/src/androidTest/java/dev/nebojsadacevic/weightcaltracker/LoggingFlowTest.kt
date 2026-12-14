@@ -425,6 +425,11 @@ class LoggingFlowTest {
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
     private fun seedTenDays() = seedWeights(*Array(10) { (it + 1) to 90_000 + it * 100 })
 
+    /** The trend card's dates after [seedTenDays], when the trend is made of [days] weigh-ins. */
+    private fun trendBasisOf(days: Long) = hasTestTag("trend basis") and hasText(
+        "${Formats.shortDate(LocalDate.now().minusDays(days))} – ${Formats.shortDate(LocalDate.now().minusDays(1))}",
+    )
+
     /** History, opened from the Graph tab's top bar. */
     private fun openHistory() {
         click(hasText("Graph") and hasClickAction())
@@ -448,7 +453,7 @@ class LoggingFlowTest {
         waitFor(hasTestTag("trend card"))
         // Seven days of 90.0 to 90.6 kg
         waitForText("90,3 kg")
-        waitFor(hasTestTag("trend basis") and hasText("(7 days)", substring = true))
+        waitFor(trendBasisOf(7))
         waitFor(hasTestTag("change 7"))
         waitForText("Averages")
         waitForText("Last 7 days")
@@ -532,7 +537,7 @@ class LoggingFlowTest {
     fun steppingSmoothingChangesTheTrendAndIsRemembered() {
         seedTenDays()
         openStatisticsDetails()
-        waitFor(hasTestTag("trend basis") and hasText("(7 days)", substring = true))
+        waitFor(trendBasisOf(7))
         click(hasContentDescription("Back"))
 
         // The settings are on the Settings screen
@@ -551,7 +556,7 @@ class LoggingFlowTest {
 
         // Used by the figures, and remembered when Settings is opened again
         click(hasContentDescription("Details"))
-        waitFor(hasTestTag("trend basis") and hasText("(3 days)", substring = true))
+        waitFor(trendBasisOf(3))
         click(hasContentDescription("Back"))
         click(hasContentDescription("Settings"))
         waitFor(hasTestTag("smoothing value") and hasText("3"))

@@ -254,7 +254,7 @@
     <string name="kcal_value_text">%1$s kcal</string>
     <string name="over_target_since">Over target (since %1$s)</string>
     <string name="under_target_since">Under target (since %1$s)</string>
-    <string name="trend_basis_range">%1$s – %2$s (%3$s)</string>
+    <string name="trend_basis_range">%1$s – %2$s</string>
     <string name="change_over_days">%1$s: %2$s</string>
     <string name="about_goal_and_pace">About goal and pace</string>
     <string name="about_pace">About pace</string>
@@ -268,7 +268,7 @@
     <string name="info_calorie_average">The average counts the days with calories logged from the date shown up to today, today as logged so far. Days without an entry are skipped. The previous figure leaves today out. How many weeks back it starts is set by Weeks in Settings.</string>
     <string name="info_calorie_target">Over or under target adds up those days and today against the daily target. Under is how much can still be eaten today to keep the average on target.</string>
     <string name="info_burn">The estimated burn compares each finished week (Monday to Sunday) with the week before: the average calories eaten, plus the average weight lost at 7716 kcal per kg, spread over 7 days. It is the average of as many weeks as Weeks for estimated burn is set to in Settings. A week counts when it has calories on 4 days and a weigh-in on 2, and so does the week before it. With a goal, the line below it is what to eat per day for the goal\'s planned rate. It is only as good as the logging.</string>
-    <string name="info_trend_weight">The trend weight is an average of the weigh-in days shown above; Smoothing in Settings sets how many. Days without a weigh-in are skipped, a day with several counts once at their average, and Recent weighting makes newer days count more, so one heavy or light day moves it less than the scale.</string>
+    <string name="info_trend_weight">The trend weight is an average of the weigh-in days between the dates above; Smoothing in Settings sets how many. Days without a weigh-in are skipped, a day with several counts once at their average, and Recent weighting makes newer days count more, so one heavy or light day moves it less than the scale.</string>
     <string name="info_trend_change">The changes compare the latest trend weight with the trend 7 and 30 weigh-in days ago, not calendar days. With fewer weigh-ins, they reach back as far as they can.</string>
     <string name="info_averages">Each row averages the last 7, 14 or 30 days that have an entry; days without one are skipped. Weight is a plain average of each day\'s weigh-ins, without the trend\'s weighting. Calories leave out today, as its total may still grow. With fewer logged days than the row asks for, the days there are get used.</string>
 

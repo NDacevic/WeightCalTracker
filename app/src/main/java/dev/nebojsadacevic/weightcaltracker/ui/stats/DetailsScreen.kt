@@ -437,18 +437,18 @@ private fun Figure(value: UiText, color: Color, caption: UiText, modifier: Modif
 
 // ---- Trend weight ----
 
-/** The trend weight, the weighed days it is made of, and how it changed over 7 and 30 of them. */
+/**
+ * The trend weight, the dates of the weighed days it is made of, and how it changed over 7
+ * and 30 of them. Raised like the first card, so the cards alternate down the screen.
+ */
 @Composable
 private fun TrendWeightCard(state: StatisticsUiState, onInfo: () -> Unit) {
     val summary = state.summary
-    DetailsCard(Ocean.Surface, Modifier.testTag("trend card")) {
+    DetailsCard(Ocean.Elevated, Modifier.testTag("trend card")) {
         CardHeader(R.drawable.ic_monitor_weight, stringResource(R.string.trend_weight), InfoAction(R.string.about_trend_weight, onInfo)) {
             summary.basis?.let { basis ->
                 Text(
-                    uiText(
-                        R.string.trend_basis_range,
-                        Formats.shortDate(basis.from), Formats.shortDate(basis.to), uiPlural(R.plurals.days, basis.values),
-                    ).resolve(),
+                    uiText(R.string.trend_basis_range, Formats.shortDate(basis.from), Formats.shortDate(basis.to)).resolve(),
                     style = LabelSmall,
                     color = Ocean.Mist,
                     modifier = Modifier.testTag("trend basis"),
@@ -482,7 +482,7 @@ private fun ChangePill(window: Int, change: TrendChange, first: Boolean) {
     Row(
         Modifier
             .clip(CircleShape)
-            .background(if (first) Ocean.CyanSoft else Ocean.Elevated)
+            .background(if (first) Ocean.CyanSoft else Ocean.Surface)
             .then(if (first) Modifier else Modifier.border(Hairline, CircleShape))
             .padding(horizontal = 10.dp, vertical = 4.dp)
             .testTag("change $window"),
