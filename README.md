@@ -5,7 +5,7 @@ WeightCalTracker är en Android-app (Kotlin, Jetpack Compose, Room, DataStore) f
 | Kategori | Status | Commits med åtgärder |
 |---|---|---|
 | 1. Arkitektur | Granskad, 3 fynd åtgärdade | `7798d31`, `796a033`, `c9e608c` |
-| 2. Säkerhet | Ej påbörjad | – |
+| 2. Säkerhet | Granskad, 5 fynd åtgärdade | `9c13c89`, `a60782a`, `22490d5`, `9c6f405`, `d80a595` |
 | 3. Kodkvalitet | Ej påbörjad | – |
 
 Varje commit-meddelande beskriver också fyndet det åtgärdar och vilken princip det gäller.
@@ -67,7 +67,77 @@ Fynd 1 och 7–11. Föreslagen ordning: flytta inmatningsvalideringen och kalori
 ---
 
 ## 2. Säkerhet
-*Ej påbörjad.*
+
+### Hur granskningen gjordes
+Agenten sökte efter fem saker:
+- hårdkodade hemligheter
+- saknad inputvalidering
+- injection (SQL, kommandon, path traversal)
+- känsliga data i loggar
+- osäkra standardvärden
+
+Genomgången omfattade appkoden, manifestet, byggfilerna, sandlådeskripten och git-historiken. Agenten läste dessutom all kod som tar emot data utifrån: backup-återställningen, Libra-importen och filhanteringen. Att backupen saknade intervallkontroll bekräftades med ett tillfälligt test: en manipulerad backup med negativ vikt, 999,9 % kroppsfett, −5 kcal och en anteckning på 5 miljoner tecken återställdes utan fel. Radnumren nedan gäller koden före åtgärderna (commit `3536627`).
+
+Sökvägar: `P` = `app/src/main/java/dev/nebojsadacevic/weightcaltracker`.
+
+### Fynd
+
+| # | Allvar | Område | Fynd | Var | Status |
+|---|---|---|---|---|---|
+| S1 | Medel | Saknad inputvalidering | En backup återställdes utan intervallkontroll. Bara formatet kontrollerades, så editorns gränser kunde kringgås (vikt 1–500 kg, kroppsfett 1–75 %, kalorier 0–50 000, målets takt 0,1–2 kg/vecka). | `P/data/Backup.kt:105-131` | **Åtgärdat i `9c13c89`** |
+| S2 | Medel | Osäkert standardvärde | Appen med de riktiga hälsodata installerades som ett debugbart bygge (`installDebug`). Den som har adb-åtkomst till telefonen kan då läsa databasen med `run-as`. | `app/build.gradle.kts:53-55`, `sandbox/update-test-install.ps1:148` | **Åtgärdat i `d80a595`** |
+| S3 | Låg | Injection (CSV) | Fält i backupens CSV-filer som börjar med `=`, `+`, `-` eller `@` neutraliserades inte. En anteckning kan komma från en Libra-fil som någon annan har skapat, och den körs som formel om CSV-filen öppnas i ett kalkylprogram. | `P/data/Csv.kt:8`, `P/data/LibraImport.kt:75` | **Åtgärdat i `22490d5`** |
+| S4 | Låg | Saknad inputvalidering | Anteckningar hade ingen längdgräns i editorn, i Libra-importen eller i backupen. Det enda taket var filgränsen på 20 MB. | `P/ui/editor/EditorScreen.kt:294`, `P/data/LibraImport.kt:75`, `P/data/Backup.kt:109` | **Åtgärdat i `a60782a`** |
+| S5 | Låg | Känsliga data i meddelanden | Undantagens egna meddelanden visades för användaren och kunde avslöja sökvägar och interna detaljer. | `P/ui/settings/SettingsViewModel.kt:161`, `P/data/Backup.kt:152` | **Åtgärdat i `9c6f405`** |
+| S6 | Info | Osäkert standardvärde | Databasen och inställningarna lagras okrypterade. Det dämpas av appens sandlåda och `allowBackup="false"`. | `P/data/Database.kt:248` | Accepterat |
+| S7 | Info | Osäkert standardvärde | `MainActivity` är exporterad (det krävs för startikonen), så andra appar kan öppna editorn via genvägarnas actions. Inget sparas utan att användaren gör det själv. | `P/MainActivity.kt:44` | Accepterat |
+| S8 | Låg | Utvecklingsverktyg | Sandlådans editorlösenord skrivs ut i konsolen, och workspace trust är avstängd. Porten publiceras bara till 127.0.0.1. | `sandbox/start.ps1:50`, `sandbox/start-editor.sh:17` | Accepterat |
+
+### I linje
+- **Hårdkodade hemligheter:**
+  - Inga hittades. Signeringsnyckeln och lösenorden läses från `keystore.properties`, som tillsammans med `*.jks` är gitignorerad (`.gitignore:13-17`, `app/build.gradle.kts:12-17`).
+  - `PLAN.md` innehåller bara platshållare.
+  - Historiken är kontrollerad: den enda borttagna konfigurationsfilen innehöll bara proxyinställningar.
+- **SQL-injection:** Alla Room-frågor använder parametrar (`P/data/Database.kt:70-195`). Migreringarna är statisk SQL, och `RawQuery` används inte.
+- **Kommandoinjection:** Ingen `Runtime.exec` eller `ProcessBuilder`. Uträkningar i fälten tolkas av en egen parser med längdgräns (`P/domain/Expression.kt:22`), inte med `eval`.
+- **Path traversal och zip-bomber:**
+  - Zip-filnamnen används bara som nycklar i en map och skrivs aldrig till disk (`P/data/Backup.kt:147`).
+  - Den uppackade storleken är begränsad till 20 MB (`P/data/Backup.kt:144`).
+  - Filer öppnas bara via URI:er som användaren själv valt.
+- **Loggar:** Ingen `Log`, `println` eller `printStackTrace` i appkoden.
+- **Standardvärden:**
+  - `allowBackup="false"`, och reglerna för dataexport utesluter allt.
+  - Manifestet begär inga behörigheter, inte ens internet.
+  - Libra-importen kontrollerade redan vikt och kroppsfett.
+
+### Åtgärdat
+
+**`9c13c89` – Restore only values the app allows from a backup** (S1)
+Den nya filen `domain/Validity.kt` samlar gränserna som varje sparad post följer, hämtade från editorns och målformulärets regler. `Backup.read` kontrollerar varje rad mot dem. En rad utanför gränserna räknas som en skadad rad, och då återställs ingenting.
+
+**`a60782a` – Limit notes to 1000 characters** (S4)
+`MAX_NOTE_LENGTH` (1000 tecken) ligger i `domain/`:
+- editorn behåller de första 1000 tecknen
+- Libra-importen behåller början av en längre anteckning
+- en backup-rad med längre anteckning räknas som skadad
+
+**`22490d5` – Keep backup fields from running as spreadsheet formulas** (S3)
+`Csv.protect` lägger en inledande apostrof på fält som kan tolkas som formler, som OWASP rekommenderar. `Csv.unprotect` tar bort den vid återställning. Backupformatet blev version 3; version 1 och 2 läses som förut. `PLAN.md` 7.2 beskriver det nya formatet.
+
+**`9c6f405` – Show file problems in the app's words, never the system's** (S5)
+Skärmens egna fel (filen kan inte öppnas eller skrivas, filen är för stor) är nu en `FileProblem` med en strängresurs. Alla andra fel visar en fast text i stället för systemets meddelande. En skadad zip-fil sparar inte längre systemets orsak.
+
+**`d80a595` – Stop the installed debug build from being debuggable** (S2)
+Debug-bygget, som installeras på telefonen, är inte längre debugbart. Testappen `uiTest` (separat app-id med testdata) förblir debugbar, så UI-testerna körs som förut. De sammanslagna manifesten bekräftar ändringen. Commiten ändrar `app/build.gradle.kts` på uttrycklig begäran.
+
+### Verifiering
+- Varje åtgärd har egna enhetstester. Totalt 297 enhetstester gick igenom.
+- `assembleDebug`, `lintDebug` (inga nya varningar) och `compileUiTestAndroidTestKotlin` lyckades.
+- UI-testerna på telefonen körs separat med `sandbox\update-test-install.ps1`.
+
+### Att tänka på
+- En backup som gjorts med den nya versionen (format 3) kan inte läsas av en äldre version av appen.
+- En äldre backup återställs bara om alla värden håller sig inom gränserna. Värden som gjorts i appen gör det, utom en eventuell anteckning över 1000 tecken.
 
 ---
 
