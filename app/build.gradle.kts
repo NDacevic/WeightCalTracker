@@ -52,6 +52,10 @@ android {
         val personalKey = signingConfigs.findByName("personal")
         debug {
             if (personalKey != null) signingConfig = personalKey
+            // The debug build is the one installed on the phone with the real data
+            // (sandbox/update-test-install.ps1). Debuggable, it would let anyone with adb
+            // read that data with "run-as", so it is not.
+            isDebuggable = false
         }
         release {
             if (personalKey != null) signingConfig = personalKey
@@ -63,6 +67,8 @@ android {
         create("uiTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".uitest"
+            // A separate app with test data only, so it can stay debuggable.
+            isDebuggable = true
         }
     }
     compileOptions {
