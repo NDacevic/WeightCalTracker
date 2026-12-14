@@ -9,6 +9,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
+import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.domain.allWeighIns
@@ -137,11 +138,12 @@ class EditorViewModel(
         it.copy(bodyFat = null, activeField = NumberField.WEIGHT)
     }
 
-    /** Null removes the note field of a weigh-in. */
+    /** Null removes the note field of a weigh-in. Text past [MAX_NOTE_LENGTH] is left out. */
     fun setNote(note: String?) = mutableState.update {
+        val kept = note?.take(MAX_NOTE_LENGTH)
         when (it) {
-            is EditorState.Weight -> it.copy(note = note)
-            is EditorState.Calories -> it.copy(note = note.orEmpty())
+            is EditorState.Weight -> it.copy(note = kept)
+            is EditorState.Calories -> it.copy(note = kept.orEmpty())
             null -> null
         }
     }

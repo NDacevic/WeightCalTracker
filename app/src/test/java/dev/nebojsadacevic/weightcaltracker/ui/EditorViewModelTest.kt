@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
@@ -163,6 +164,17 @@ class EditorViewModelTest {
         assertEquals("", calorieEditor.input.text)
         assertEquals(1070, calorieEditor.dayTotal)
         assertFalse(calorieEditor.canDelete)
+    }
+
+    @Test
+    fun aNoteKeepsToItsLongestLength() = runTest {
+        viewModel.addCalories()
+        type("350")
+        viewModel.setNote("x".repeat(MAX_NOTE_LENGTH + 50))
+
+        viewModel.save()
+
+        assertEquals(MAX_NOTE_LENGTH, repository.calorieEntries.value.single().note?.length)
     }
 
     @Test

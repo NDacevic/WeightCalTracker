@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
+import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import java.time.Instant
@@ -72,7 +73,8 @@ object LibraImport {
                 measuredAt = time,
                 grams = grams,
                 bodyFatTenths = bodyFat?.steps,
-                note = fields.getOrElse(NOTE) { "" }.trim().takeIf { it.isNotEmpty() },
+                // A longer note than the app allows keeps its beginning.
+                note = fields.getOrElse(NOTE) { "" }.trim().take(MAX_NOTE_LENGTH).takeIf { it.isNotEmpty() },
             )
         }
 

@@ -23,6 +23,8 @@ class ValidityTest {
         assertFalse(WeighIn(measuredAt = time, grams = 90_000, bodyFatTenths = 9).isValid())
         assertFalse(WeighIn(measuredAt = time, grams = 90_000, bodyFatTenths = 751).isValid())
         assertFalse(WeighIn(measuredAt = time, grams = 90_000, expression = "1+".repeat(51)).isValid())
+        assertTrue(WeighIn(measuredAt = time, grams = 90_000, note = "x".repeat(MAX_NOTE_LENGTH)).isValid())
+        assertFalse(WeighIn(measuredAt = time, grams = 90_000, note = "x".repeat(MAX_NOTE_LENGTH + 1)).isValid())
     }
 
     @Test
@@ -33,6 +35,7 @@ class ValidityTest {
         assertFalse(CalorieEntry(date = day, kcal = -5, expression = "-5").isValid())
         assertFalse(CalorieEntry(date = day, kcal = 50_001, expression = "50001").isValid())
         assertFalse(CalorieEntry(date = day, kcal = 10, expression = "5+".repeat(50) + "0").isValid())
+        assertFalse(CalorieEntry(date = day, kcal = 10, expression = "10", note = "x".repeat(MAX_NOTE_LENGTH + 1)).isValid())
     }
 
     @Test

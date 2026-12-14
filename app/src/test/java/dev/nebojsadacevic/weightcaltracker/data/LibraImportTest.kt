@@ -1,5 +1,6 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
+import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -109,5 +110,12 @@ class LibraImportTest {
 
         assertEquals(listOf(1_000, 500_000), result.weighIns.map { it.grams })
         assertEquals(listOf(5, 8), result.rejected.map { it.line })
+    }
+
+    @Test
+    fun aLongNoteKeepsItsBeginning() {
+        val result = LibraImport.parse(file("2026-01-15T06:30:00.000Z;95.4;;;;;;" + "x".repeat(MAX_NOTE_LENGTH + 10)), zone)
+
+        assertEquals(MAX_NOTE_LENGTH, result.weighIns.single().note?.length)
     }
 }

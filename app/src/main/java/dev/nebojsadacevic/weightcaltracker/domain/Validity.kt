@@ -8,15 +8,20 @@ import java.math.BigDecimal
  * that a damaged or edited file cannot put values into the app that it could not hold.
  */
 
-/** Whether this weigh-in keeps to the limits of the weight and body fat fields. */
+/** The longest note a weigh-in or calorie entry can have, in characters. */
+const val MAX_NOTE_LENGTH = 1_000
+
+/** Whether this weigh-in keeps to the limits of the weight, body fat and note fields. */
 fun WeighIn.isValid(): Boolean =
     BigDecimal(grams).movePointLeft(3) in NumberField.WEIGHT &&
         (bodyFatTenths == null || BigDecimal(bodyFatTenths).movePointLeft(1) in NumberField.BODY_FAT) &&
-        (expression == null || expression.length <= Expression.MAX_LENGTH)
+        (expression == null || expression.length <= Expression.MAX_LENGTH) &&
+        (note == null || note.length <= MAX_NOTE_LENGTH)
 
-/** Whether this calorie entry keeps to the limits of the calorie field. */
+/** Whether this calorie entry keeps to the limits of the calorie and note fields. */
 fun CalorieEntry.isValid(): Boolean =
-    BigDecimal(kcal) in NumberField.CALORIES && expression.length <= Expression.MAX_LENGTH
+    BigDecimal(kcal) in NumberField.CALORIES && expression.length <= Expression.MAX_LENGTH &&
+        (note == null || note.length <= MAX_NOTE_LENGTH)
 
 /**
  * Whether this goal could have come from the goal form: a target weight the weight field
