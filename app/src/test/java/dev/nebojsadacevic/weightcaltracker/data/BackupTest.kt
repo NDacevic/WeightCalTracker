@@ -7,11 +7,14 @@ import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 class BackupTest {
@@ -104,7 +107,7 @@ class BackupTest {
         listOf(
             "not a zip".toByteArray(),
             zip("other.txt" to "hello"),
-            zip("format.csv" to "WeightCalTracker backup,3\r\n", weights, calories),
+            zip("format.csv" to "WeightCalTracker backup,4\r\n", weights, calories),
             zip(format, weights),
             zip(format, weights, badRow),
         ).forEach { bytes ->
@@ -139,5 +142,46 @@ class BackupTest {
                 Backup.read(zip(*files.toList().toTypedArray()))
             }
         }
+    }
+
+    @Test
+    fun noFieldCanRunAsASpreadsheetFormula() {
+        val data = LogData(
+            weighIns = listOf(
+                WeighIn(measuredAt = LocalDateTime.parse("2026-11-30T07:00"), grams = 95_000, note = "=HYPERLINK(\"http://x\")"),
+                WeighIn(measuredAt = LocalDateTime.parse("2026-12-01T07:00"), grams = 94_000, note = "'quoted already"),
+            ),
+            calorieEntries = listOf(
+                CalorieEntry(date = day, kcal = 5, expression = "-5+10", note = "@SUM(A1)"),
+                CalorieEntry(date = day, kcal = 10, expression = "10", note = "+1"),
+            ),
+        )
+        val bytes = Backup.write(data)
+
+        val written = ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().decodeToString() }
+        }
+        val fields = (Csv.read(written.getValue("weigh_ins.csv")) + Csv.read(written.getValue("calorie_entries.csv"))).flatten()
+        assertTrue(fields.none { it.firstOrNull() in listOf('=', '+', '-', '@') })
+        assertEquals(data, Backup.read(bytes))
+    }
+
+    @Test
+    fun anOlderBackupKeepsItsApostrophes() {
+        val format = "format.csv" to "WeightCalTracker backup,2\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n2026-11-30T07:00,95000,,,'til noon\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
+
+        assertEquals("'til noon", Backup.read(zip(format, weights, calories, goals)).weighIns.single().note)
+    }
+
+    @Test
+    fun protectingAFieldCanBeUndone() {
+        listOf("", "plain", "=1+1", "+1", "-5", "@x", "\tx", "'x", "''x").forEach {
+            assertEquals(it, Csv.unprotect(Csv.protect(it)))
+        }
+        assertEquals("plain", Csv.protect("plain"))
+        assertEquals("'=1+1", Csv.protect("=1+1"))
     }
 }

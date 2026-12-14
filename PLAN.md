@@ -243,13 +243,14 @@ One ZIP file, exported and restored from Settings:
 
 | File | Contents |
 |---|---|
-| `format.csv` | Marks the file as a backup and gives the format version (2) |
+| `format.csv` | Marks the file as a backup and gives the format version (3) |
 | `weigh_ins.csv` | date and time, weight in grams, expression, body fat in tenths, note |
 | `calorie_entries.csv` | date, kcal, expression, meal note |
 | `goals.csv` | type, start and end date, target, planned rate, range (version 2) |
 
 - Goals came with M4 as format version 2, which still reads version 1 (a version 1 backup has no goals).
-- A damaged or unknown file restores nothing.
+- Version 3 protects the CSV files against spreadsheet formulas: a field starting with `=`, `+`, `-`, `@`, a tab, a carriage return or `'` gets a leading `'`, which restoring removes. Versions 1 and 2 still read as before.
+- A damaged or unknown file restores nothing. Neither does one with a value the app does not allow when typing (such as a weight outside 1–500 kg or a note over 1000 characters): it counts as a damaged row.
 - Restoring asks each time whether to **merge** or **replace**:
   - *Merge* adds the entries the app does not have. A weigh-in counts as present if there is one at the same date and time; a calorie entry has to be identical, so one edited since the backup is added again.
   - *Replace* removes everything in the app first, goals included.

@@ -42,8 +42,14 @@ class BackupException(val problem: BackupProblem) : Exception(problem.toString()
  * Anything added to the format later needs a higher [VERSION].
  */
 object Backup {
-    /** Version 1 has no goals; it can still be read. */
-    private const val VERSION = 2
+    /**
+     * Version 1 has no goals, and in versions 1 and 2 fields are not protected against
+     * spreadsheet formulas ([Csv.protect]); both can still be read.
+     */
+    private const val VERSION = 3
+
+    /** The first version whose fields are protected. */
+    private const val PROTECTED_SINCE = 3
     private const val FORMAT_FILE = "format.csv"
     private const val WEIGHT_FILE = "weigh_ins.csv"
     private const val CALORIE_FILE = "calorie_entries.csv"
@@ -87,7 +93,7 @@ object Backup {
         ZipOutputStream(bytes).use { zip ->
             fun add(name: String, rows: List<List<String>>) {
                 zip.putNextEntry(ZipEntry(name))
-                zip.write(Csv.write(rows).toByteArray())
+                zip.write(Csv.write(rows.map { row -> row.map(Csv::protect) }).toByteArray())
                 zip.closeEntry()
             }
             add(FORMAT_FILE, listOf(listOf(APP, VERSION.toString())))
@@ -102,7 +108,8 @@ object Backup {
     fun read(bytes: ByteArray): LogData {
         val files = unzip(bytes)
         val version = checkFormat(files[FORMAT_FILE])
-        val weighIns = rows(files, WEIGHT_FILE, WEIGHT_COLUMNS) { row ->
+        val protected = version >= PROTECTED_SINCE
+        val weighIns = rows(files, WEIGHT_FILE, WEIGHT_COLUMNS, protected) { row ->
             WeighIn(
                 measuredAt = LocalDateTime.parse(row[0]),
                 grams = row[1].toInt(),
@@ -111,7 +118,7 @@ object Backup {
                 note = row[4].ifEmpty { null },
             ).also { require(it.isValid()) }
         }
-        val calories = rows(files, CALORIE_FILE, CALORIE_COLUMNS) { row ->
+        val calories = rows(files, CALORIE_FILE, CALORIE_COLUMNS, protected) { row ->
             CalorieEntry(
                 date = LocalDate.parse(row[0]),
                 kcal = row[1].toInt(),
@@ -123,7 +130,7 @@ object Backup {
         val goals = if (version < 2) {
             emptyList()
         } else {
-            rows(files, GOAL_FILE, GOAL_COLUMNS) { row ->
+            rows(files, GOAL_FILE, GOAL_COLUMNS, protected) { row ->
                 Goal(
                     type = GoalType.valueOf(row[0]),
                     startDate = LocalDate.parse(row[1]),
@@ -170,6 +177,7 @@ object Backup {
         files: Map<String, String>,
         name: String,
         columns: List<String>,
+        protected: Boolean,
         convert: (List<String>) -> T,
     ): List<T> {
         val text = files[name] ?: throw BackupException(BackupProblem.MissingFile(name))
@@ -181,7 +189,7 @@ object Backup {
             rows.drop(1).mapIndexed { index, values ->
                 row = index + 2
                 require(values.size == columns.size)
-                convert(values)
+                convert(if (protected) values.map(Csv::unprotect) else values)
             }
         } catch (e: RuntimeException) {
             // Unreadable numbers, dates and rows, and values the app does not allow, all end up here.

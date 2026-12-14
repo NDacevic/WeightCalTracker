@@ -2,6 +2,22 @@ package dev.nebojsadacevic.weightcaltracker.data
 
 /** Comma-separated values as in RFC 4180: quoted fields may hold commas, quotes and line breaks. */
 object Csv {
+    /** What a spreadsheet reads as the start of a formula (OWASP: CSV injection). */
+    private const val FORMULA_START = "=+-@\t\r"
+
+    /**
+     * [field] made safe to open in a spreadsheet: one that could start a formula gets a
+     * leading apostrophe, so that it is shown as text and never run. A field that already
+     * starts with an apostrophe gets one too, so that [unprotect] always gives it back.
+     */
+    fun protect(field: String): String {
+        val first = field.firstOrNull() ?: return field
+        return if (first in FORMULA_START || first == '\'') "'$field" else field
+    }
+
+    /** The field as it was before [protect]. */
+    fun unprotect(field: String): String = field.removePrefix("'")
+
     fun write(rows: List<List<String>>): String = buildString {
         for (row in rows) {
             row.joinTo(this, ",") { field ->
