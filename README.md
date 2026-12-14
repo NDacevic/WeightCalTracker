@@ -6,7 +6,7 @@ WeightCalTracker är en Android-app (Kotlin, Jetpack Compose, Room, DataStore) f
 |---|---|---|
 | 1. Arkitektur | Granskad, 3 fynd åtgärdade | `7798d31`, `796a033`, `c9e608c` |
 | 2. Säkerhet | Granskad, 5 fynd åtgärdade | `9c13c89`, `a60782a`, `22490d5`, `9c6f405`, `d80a595` |
-| 3. Kodkvalitet | Ej påbörjad | – |
+| 3. Kodkvalitet | Granskad, 4 av 5 fynd åtgärdade | `4e82477`, `909b1e6`, `76bbe6b`, `cef80c1` |
 
 Varje commit-meddelande beskriver också fyndet det åtgärdar och vilken princip det gäller.
 
@@ -58,7 +58,7 @@ Sökvägar: `P` = `app/src/main/java/dev/nebojsadacevic/weightcaltracker`.
 
 ### Verifiering
 - Varje commit byggdes och testades för sig med `./gradlew assembleDebug testUiTestUnitTest`. Slutläget kördes dessutom med `lintDebug` och `compileUiTestAndroidTestKotlin`: 286 enhetstester gick igenom, och lint gav inga nya varningar.
-- Efter åtgärderna läser bara `ui/AppState.kt` (`Today`) klockan, och `ui/` importerar inte längre `CALORIE_TARGET_RANGE` från `data/`.
+- Efter åtgärderna läser bara `Today` klockan (då i `ui/AppState.kt`, numera `ui/Today.kt`), och `ui/` importerar inte längre `CALORIE_TARGET_RANGE` från `data/`.
 - UI-testerna på telefonen körs separat med `sandbox\update-test-install.ps1`.
 
 ### Kvar att åtgärda
@@ -142,4 +142,56 @@ Debug-bygget, som installeras på telefonen, är inte längre debugbart. Testapp
 ---
 
 ## 3. Kodkvalitet
-*Ej påbörjad.*
+
+### Hur granskningen gjordes
+Agenten letade efter fyra saker:
+- funktioner som gör mer än en sak
+- otydlig namngivning
+- saknad felhantering för externa anrop
+- kod som är svår att läsa utan kommentarer
+
+Ett skript mätte längden på alla funktioner. Agenten sökte upp varje anrop till Room och DataStore och kontrollerade om fel fångas, gick igenom namnen på klasser, variabler och filer, och läste de mest täta algoritmerna. Därefter valdes de fem allvarligaste problemen, rangordnade efter vad de kan kosta användaren. Radnumren gäller koden före åtgärderna (commit `bfc6fba`).
+
+Sökvägar: `P` = `app/src/main/java/dev/nebojsadacevic/weightcaltracker`.
+
+### De fem allvarligaste problemen
+
+| # | Kategori | Problem | Var | Status |
+|---|---|---|---|---|
+| K1 | Saknad felhantering för externa anrop | Läsningen av DataStore saknade felhantering. Alla flöden var `store.data.map { … }` utan `.catch`, och `preferencesDataStore` saknade `corruptionHandler`. En skadad inställningsfil fick appen att krascha vid varje start, och den enda utvägen, att rensa appens data, raderar även vikt- och kaloriloggen. | `P/data/SettingsRepository.kt:54-92`, `:114` | **Åtgärdat i `4e82477`** |
+| K2 | Saknad felhantering för externa anrop | Skrivningar till Room och DataStore saknade felhantering: spara och ta bort i editorn, mål, inställningar och ångra. Om lagringen är full kraschar appen, och det inskrivna värdet går förlorat. | `P/ui/editor/EditorViewModel.kt:264`, `P/ui/goal/GoalViewModel.kt:57,62`, `P/ui/stats/StatisticsViewModel.kt:162-199`, `P/ui/UndoMessages.kt:24` | **Åtgärdat i `909b1e6`** |
+| K3 | Funktioner som gör mer än en sak | `WeightChart` (148 rader) höll state, hade en egen gestigenkänning på 70 rader, animerade och lade ut två diagram. `MainScreens` (186 rader) skötte navigering, skärmtitlar, topprad, bottenrad och åtta skärmar. | `P/ui/chart/WeightChart.kt:120`, `P/ui/AppRoot.kt:161` | **Åtgärdat i `76bbe6b`** |
+| K4 | Otydlig namngivning | `recentWeight` är en viktning (0–100 %), inte en kroppsvikt, men läses lätt som det. `StatSettings` innehöll bara trendinställningar. `stats` betydde två olika typer. Filen `AppState.kt` innehöll ingen `AppState`. `LogRepository` hette bara `repository`. | `P/domain/Trend.kt:10,16`, `P/ui/today/TodayViewModel.kt:68`, `P/ui/settings/SettingsScreen.kt:65`, `P/ui/AppState.kt`, `P/WeightCalApplication.kt:29` | **Åtgärdat i `cef80c1`** |
+| K5 | Svår att läsa utan kommentarer | Layouten i `CardHeader` mäter `measurables[2]`, `[0]` och `[1]` med magiska index, i en annan ordning än innehållet deklareras, och räknar ut placeringen utan förklaring. | `P/ui/stats/DetailsScreen.kt:603-621` | Kvar |
+
+Värt att nämna, men inte bland de fem: `EditorViewModel.saveWeight` och `SettingsViewModel.work` gör flera saker var, men är korta och läsbara. Trendformeln och gesthanteringen är däremot välkommenterade.
+
+### Åtgärdat
+
+**`4e82477` – Open with default settings when the settings file cannot be read** (K1)
+När inställningsfilen inte går att läsa (`IOException`) används standardvärden. En skadad fil ersätts av en tom (`resetDamagedSettings`), vilket bara återställer inställningarna; vikt- och kaloridata påverkas inte. Ett test bekräftar att samma skadade fil utan hanteraren ger `CorruptionException`.
+
+**`909b1e6` – Say when a change cannot be saved instead of crashing** (K2)
+`UndoMessages` heter nu `AppMessages`, och ångra är valfritt i ett meddelande. Den nya funktionen `AppMessages.attempt` kör en skrivning och visar "Not saved. The phone's storage may be full." om den misslyckas. Editorn förblir då öppen med det inskrivna värdet, och reglaget för viktning går tillbaka till det sparade värdet. Ett ångra som misslyckas säger det.
+
+**`76bbe6b` – Split the chart's gestures and the main screens' frame into parts** (K3)
+- Gesterna ligger nu i `ui/chart/ChartGestures.kt` (`Modifier.chartGestures`); glidningen efter ett svep är en egen funktion. `WeightChart` krympte från 148 till 91 rader.
+- `MainScreens` (39 rader) håller nu bara state och ramen; `MainTopBar`, `MainNavBar`, `MainNavHost` och `detailTitle` sköter var sin del.
+
+**`cef80c1` – Give the trend settings and a few other things clearer names** (K4)
+- `recentWeight` heter nu `weighting`, och `StatSettings` heter `TrendSettings`.
+- Sektionerna i inställningarna heter `TrendSettingsSection` och `CalorieSettingsSection`, så att de inte längre krockar med andra klassnamn.
+- `stats` heter nu `trendSettings` eller `statistics`, beroende på typ.
+- Appens `repository` heter `entries`.
+- `AppState.kt` är uppdelad i `Today.kt` och `LogStore.kt`.
+
+Lagrad data påverkas inte: DataStore-filen och nyckeln behåller sina gamla namn (`stat_settings`, `recent_weight`).
+
+### Verifiering
+- Nya enhetstester täcker oläsbara och skadade inställningar, misslyckade skrivningar i editorn, målen och inställningarna, samt ett misslyckat ångra. Totalt gick 303 enhetstester igenom.
+- `assembleDebug`, `lintDebug` (inga nya varningar) och `compileUiTestAndroidTestKotlin` lyckades.
+- Gesterna i diagrammet täcks av UI-testerna (svep och nyp), som körs på telefonen med `sandbox\update-test-install.ps1`.
+
+### Kvar
+- **K5:** `CardHeader` behöver namngivna mätvärden i stället för index, och kommentarer som förklarar placeringen.
+- **Läsfel:** fel vid läsning av databasen (editorns inläsning och `LogStore`) hanteras fortfarande inte. Appen kan inte fungera utan sin databas.
