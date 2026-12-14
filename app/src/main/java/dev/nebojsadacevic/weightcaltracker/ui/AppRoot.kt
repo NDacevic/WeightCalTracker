@@ -318,8 +318,8 @@ private fun MainNavHost(
             val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
             val goal by goalViewModel.state.collectAsStateWithLifecycle()
             val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
-            val stats by statsViewModel.state.collectAsStateWithLifecycle()
-            SettingsScreen(state, viewModel, goal, goalViewModel, stats, statsViewModel)
+            val statistics by statsViewModel.state.collectAsStateWithLifecycle()
+            SettingsScreen(state, viewModel, goal, goalViewModel, statistics, statsViewModel)
         }
         composable(WEIGH_INS_ROUTE) {
             val viewModel: DayViewModel = viewModel(factory = AppViewModels)

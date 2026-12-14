@@ -2,14 +2,14 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Keeps the settings in memory. */
-class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsRepository {
+class FakeSettingsRepository(initial: TrendSettings = TrendSettings()) : SettingsRepository {
     private val current = MutableStateFlow(initial)
-    override val settings: Flow<StatSettings> = current
+    override val settings: Flow<TrendSettings> = current
 
     /** While true, the trend settings cannot be written, as when the phone's storage is full. */
     var failWrites = false
@@ -55,8 +55,8 @@ class FakeSettingsRepository(initial: StatSettings = StatSettings()) : SettingsR
         current.value = current.value.copy(prediction = value)
     }
 
-    override suspend fun setRecentWeight(value: Int) {
+    override suspend fun setWeighting(value: Int) {
         write()
-        current.value = current.value.copy(recentWeight = value)
+        current.value = current.value.copy(weighting = value)
     }
 }

@@ -24,7 +24,7 @@ class StatsSummaryTest {
 
     @Test
     fun nothingLoggedGivesAnEmptySummary() {
-        val summary = statsSummary(emptyList(), today, StatSettings())
+        val summary = statsSummary(emptyList(), today, TrendSettings())
         assertNull(summary.trendGrams)
         assertNull(summary.basis)
         assertNull(summary.rate)
@@ -39,10 +39,10 @@ class StatsSummaryTest {
     fun trendAndItsBasisFollowTheSmoothingSetting() {
         // 10 days, 100 g heavier for each day further back
         val weights = List(10) { 90_000 + it * 100 }
-        val seven = statsSummary(days(weights), today, StatSettings(smoothing = 7))
+        val seven = statsSummary(days(weights), today, TrendSettings(smoothing = 7))
         assertEquals(90_300, seven.trendGrams)
         assertEquals(TrendBasis(today.minusDays(7), today.minusDays(1), 7), seven.basis)
-        val three = statsSummary(days(weights), today, StatSettings(smoothing = 3))
+        val three = statsSummary(days(weights), today, TrendSettings(smoothing = 3))
         assertEquals(90_100, three.trendGrams)
         assertEquals(3, three.basis!!.values)
     }
@@ -50,7 +50,7 @@ class StatsSummaryTest {
     @Test
     fun averagesAreOverTheThreeWindows() {
         val weights = List(40) { 90_000 + it * 10 }
-        val summary = statsSummary(days(weights), today, StatSettings())
+        val summary = statsSummary(days(weights), today, TrendSettings())
         assertEquals(listOf(7, 14, 30), summary.averages.map { it.window })
         assertEquals(90_030, summary.averages[0].weight!!.grams)
         assertEquals(14, summary.averages[1].weight!!.values)
@@ -60,21 +60,21 @@ class StatsSummaryTest {
     @Test
     fun weightAveragesAreNotAffectedByTheWeighting() {
         val weights = List(20) { 90_000 + it * 50 }
-        val plain = statsSummary(days(weights), today, StatSettings(recentWeight = 0))
-        val weighted = statsSummary(days(weights), today, StatSettings(recentWeight = 100))
+        val plain = statsSummary(days(weights), today, TrendSettings(weighting = 0))
+        val weighted = statsSummary(days(weights), today, TrendSettings(weighting = 100))
         assertEquals(plain.averages.map { it.weight }, weighted.averages.map { it.weight })
         assertTrue(plain.trendGrams != weighted.trendGrams)
     }
 
     @Test
     fun calorieAveragesSkipDaysWithoutAnEntryAndCountZero() {
-        val summary = statsSummary(days(emptyList(), mapOf(1 to 2000, 2 to 0, 4 to 1000)), today, StatSettings())
+        val summary = statsSummary(days(emptyList(), mapOf(1 to 2000, 2 to 0, 4 to 1000)), today, TrendSettings())
         assertEquals(CalorieAverage(1000, 3), summary.averages[0].calories)
     }
 
     @Test
     fun changeIsShownForSevenAndThirtyValues() {
-        val summary = statsSummary(days(List(40) { 95_000 - it * 100 }), today, StatSettings())
+        val summary = statsSummary(days(List(40) { 95_000 - it * 100 }), today, TrendSettings())
         assertEquals(listOf(7, 30), summary.changes.map { it.window })
         assertEquals(7, summary.changes[0].change!!.values)
         assertEquals(30, summary.changes[1].change!!.values)
@@ -84,7 +84,7 @@ class StatsSummaryTest {
     fun rateAndProjectionsUseThePredictionSetting() {
         // 100 g lighter each day: the trend with smoothing 1 falls 100 g a day
         val weights = List(20) { 90_000 + it * 100 }
-        val summary = statsSummary(days(weights), today, StatSettings(smoothing = 1, prediction = 5))
+        val summary = statsSummary(days(weights), today, TrendSettings(smoothing = 1, prediction = 5))
         val rate = summary.rate!!
         assertEquals(-700.0, rate.gramsPerWeek, 0.001)
         assertEquals(5, rate.values)
@@ -97,7 +97,7 @@ class StatsSummaryTest {
 
     @Test
     fun aSingleWeighedDayGivesATrendButNoRate() {
-        val summary = statsSummary(days(listOf(90_000)), today, StatSettings())
+        val summary = statsSummary(days(listOf(90_000)), today, TrendSettings())
         assertEquals(90_000, summary.trendGrams)
         assertNull(summary.rate)
         assertTrue(summary.projections.isEmpty())
@@ -111,7 +111,7 @@ class StatsSummaryTest {
             listOf(WeighIn(99, today.plusDays(2).atTime(7, 0), 120_000)),
             emptyList(),
         )
-        val summary = statsSummary(listOf(future) + days(listOf(90_000, 90_000)), today, StatSettings())
+        val summary = statsSummary(listOf(future) + days(listOf(90_000, 90_000)), today, TrendSettings())
         assertEquals(90_000, summary.trendGrams)
     }
 }

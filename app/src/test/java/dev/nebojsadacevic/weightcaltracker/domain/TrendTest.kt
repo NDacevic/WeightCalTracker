@@ -14,7 +14,7 @@ class TrendTest {
         WeightValue(LocalDate.parse("2026-12-10").minusDays(i.toLong()), g)
     }
 
-    private fun settings(n: Int = 7, m: Int = 14, r: Int = 0) = StatSettings(n, m, r)
+    private fun settings(n: Int = 7, m: Int = 14, r: Int = 0) = TrendSettings(n, m, r)
 
     /** How much each of five values counts, in percent, found by trending 100 g on one value and 0 on the rest. */
     private fun shares(r: Int): List<Double> = (0 until 5).map { k ->
@@ -159,11 +159,11 @@ class TrendTest {
 
     @Test
     fun settingsStayInTheirRanges() {
-        assertEquals(StatSettings(1, 60, 100), StatSettings.clamped(0, 99, 250))
-        assertEquals(StatSettings(1, 1, 0), StatSettings.clamped(-5, 0, -1))
-        assertThrows(IllegalArgumentException::class.java) { StatSettings(smoothing = 0) }
-        assertThrows(IllegalArgumentException::class.java) { StatSettings(prediction = 61) }
-        assertThrows(IllegalArgumentException::class.java) { StatSettings(recentWeight = 101) }
-        assertEquals(StatSettings(7, 14, 0), StatSettings())
+        assertEquals(TrendSettings(1, 60, 100), TrendSettings.clamped(0, 99, 250))
+        assertEquals(TrendSettings(1, 1, 0), TrendSettings.clamped(-5, 0, -1))
+        assertThrows(IllegalArgumentException::class.java) { TrendSettings(smoothing = 0) }
+        assertThrows(IllegalArgumentException::class.java) { TrendSettings(prediction = 61) }
+        assertThrows(IllegalArgumentException::class.java) { TrendSettings(weighting = 101) }
+        assertEquals(TrendSettings(7, 14, 0), TrendSettings())
     }
 }

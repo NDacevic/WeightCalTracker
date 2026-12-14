@@ -34,7 +34,7 @@ data class StatsSummary(
 )
 
 /** [days] is every day with data, newest first. */
-fun statsSummary(days: List<DaySummary>, today: LocalDate, settings: StatSettings): StatsSummary {
+fun statsSummary(days: List<DaySummary>, today: LocalDate, settings: TrendSettings): StatsSummary {
     val values = weightValues(days, today)
     val used = values.take(settings.smoothing)
     val rate = weeklyRate(values, settings)

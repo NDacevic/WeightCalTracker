@@ -47,12 +47,12 @@ class GoalViewModel(
         logStore.days.filterNotNull(),
         today.date,
         settings.settings,
-    ) { goals, days, date, stats ->
+    ) { goals, days, date, trendSettings ->
         val active = goals.firstOrNull { it.active }
         GoalUiState(
             today = date,
             active = active,
-            progress = active?.let { goalProgress(it, days, date, stats) },
+            progress = active?.let { goalProgress(it, days, date, trendSettings) },
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

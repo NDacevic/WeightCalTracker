@@ -10,7 +10,7 @@ import java.time.LocalDate
 
 class GoalTest {
     private val start = LocalDate.parse("2026-11-01")
-    private val settings = StatSettings(smoothing = 1, prediction = 14)
+    private val settings = TrendSettings(smoothing = 1, prediction = 14)
 
     /** One weigh-in a day from [start]; [gramsPerDay] is added each day. Returned newest first. */
     private fun daily(startGrams: Int, gramsPerDay: Int, count: Int): List<DaySummary> =

@@ -100,7 +100,7 @@ class FormatsTest {
     }
 
     private val start = java.time.LocalDate.parse("2026-11-01")
-    private val settings = dev.nebojsadacevic.weightcaltracker.domain.StatSettings(smoothing = 1, prediction = 14)
+    private val settings = dev.nebojsadacevic.weightcaltracker.domain.TrendSettings(smoothing = 1, prediction = 14)
 
     private fun daily(startGrams: Int, gramsPerDay: Int, count: Int) = (0 until count).map { i ->
         val date = start.plusDays(i.toLong())

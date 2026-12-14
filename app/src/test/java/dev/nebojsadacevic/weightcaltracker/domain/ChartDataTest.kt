@@ -8,7 +8,7 @@ import java.time.LocalDate
 
 class ChartDataTest {
     private val start = LocalDate.parse("2026-11-01")
-    private val plain = StatSettings(smoothing = 1, prediction = 14)
+    private val plain = TrendSettings(smoothing = 1, prediction = 14)
 
     private fun day(offset: Int, grams: List<Int> = emptyList(), kcal: List<Int> = emptyList()): DaySummary {
         val date = start.plusDays(offset.toLong())
@@ -54,7 +54,7 @@ class ChartDataTest {
     @Test
     fun barReachesFromTheTrendToTheFurthestWeighIn() {
         // Smoothing 2: day 2's trend is the average of 80 and 82, so 81 kg.
-        val settings = StatSettings(smoothing = 2, prediction = 14)
+        val settings = TrendSettings(smoothing = 2, prediction = 14)
         val above = chartData(listOf(day(2, listOf(82_000)), day(0, listOf(80_000))), date(2), settings).days[1]
         assertEquals(81_000.0, above.lowGrams, 0.01)
         assertEquals(82_000.0, above.highGrams, 0.01)
@@ -77,7 +77,7 @@ class ChartDataTest {
     @Test
     fun trendOnEachDayUsesTheValuesUpToIt() {
         val days = listOf(day(4, listOf(84_000)), day(2, listOf(82_000)), day(0, listOf(80_000)))
-        val data = chartData(days, date(4), StatSettings(smoothing = 2, prediction = 14))
+        val data = chartData(days, date(4), TrendSettings(smoothing = 2, prediction = 14))
         assertEquals(
             listOf(ChartPoint(date(0), 80_000.0), ChartPoint(date(2), 81_000.0), ChartPoint(date(4), 83_000.0)),
             data.trend,

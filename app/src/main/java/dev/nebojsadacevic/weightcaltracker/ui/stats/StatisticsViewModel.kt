@@ -12,7 +12,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import dev.nebojsadacevic.weightcaltracker.domain.StatsSummary
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.chartData
@@ -44,7 +44,7 @@ import java.time.LocalDate
 /** Everything the Statistics screen shows. */
 data class StatisticsUiState(
     /** The settings as stored. */
-    val settings: StatSettings,
+    val settings: TrendSettings,
     /** The weighting the slider shows: the one being dragged to, or else the stored one. */
     val weighting: Int,
     /** The trend, averages, changes and rate, with the weighting the slider shows. */
@@ -97,7 +97,7 @@ class StatisticsViewModel(
     private val trend = combine(
         days, today.date, settings.settings, draggedWeighting, goals.goals,
     ) { days, date, stored, dragged, allGoals ->
-        TrendInput(days, date, dragged?.let { stored.copy(recentWeight = it) } ?: stored, allGoals.firstOrNull { it.active })
+        TrendInput(days, date, dragged?.let { stored.copy(weighting = it) } ?: stored, allGoals.firstOrNull { it.active })
     }.mapLatest { (days, date, shown, goal) ->
         TrendPart(shown, statsSummary(days, date, shown), chartData(days, date, shown, goal), date)
     }
@@ -122,7 +122,7 @@ class StatisticsViewModel(
         combine(settings.settings, trend, calories) { stored, trend, calories ->
             StatisticsUiState(
                 settings = stored,
-                weighting = trend.shown.recentWeight,
+                weighting = trend.shown.weighting,
                 summary = trend.summary,
                 calorieWeeks = calories.weeks,
                 calorieTarget = calories.target,
@@ -187,7 +187,7 @@ class StatisticsViewModel(
     fun finishDragging() {
         val value = draggedWeighting.value ?: return
         saves.launch {
-            save { settings.setRecentWeight(value) }
+            save { settings.setWeighting(value) }
             // Saved or not, the slider goes back to what is stored.
             draggedWeighting.compareAndSet(value, null)
         }
@@ -212,9 +212,9 @@ class StatisticsViewModel(
         messages.attempt(uiText(R.string.change_not_saved), write)
     }
 
-    private data class TrendInput(val days: List<DaySummary>, val date: LocalDate, val shown: StatSettings, val goal: Goal?)
+    private data class TrendInput(val days: List<DaySummary>, val date: LocalDate, val shown: TrendSettings, val goal: Goal?)
 
-    private class TrendPart(val shown: StatSettings, val summary: StatsSummary, val chart: ChartData, val date: LocalDate)
+    private class TrendPart(val shown: TrendSettings, val summary: StatsSummary, val chart: ChartData, val date: LocalDate)
 
     private class CaloriePart(
         val weeks: Int,

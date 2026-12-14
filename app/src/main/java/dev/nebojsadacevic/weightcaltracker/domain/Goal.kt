@@ -84,7 +84,7 @@ private const val HEADING_OUT_DAYS = 28
  * The starting weight is the trend weight on the start date; with no weigh-in
  * that early, the oldest one is used.
  */
-fun goalProgress(goal: Goal, days: List<DaySummary>, today: LocalDate, settings: StatSettings): GoalProgress? {
+fun goalProgress(goal: Goal, days: List<DaySummary>, today: LocalDate, settings: TrendSettings): GoalProgress? {
     val values = weightValues(days, today)
     val trend = trendWeight(values, settings)?.roundToInt() ?: return null
     val rate = weeklyRate(values, settings)

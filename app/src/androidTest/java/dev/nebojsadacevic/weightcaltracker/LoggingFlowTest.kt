@@ -70,14 +70,14 @@ class LoggingFlowTest {
             "Refusing to delete the entries of the real app"
         }
         runBlocking {
-            val repository = application.repository
+            val repository = application.entries
             repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
             repository.allCalorieEntries().forEach { repository.deleteCalorieEntry(it.id) }
             application.goals.replaceAll(emptyList())
             // The settings are remembered between runs, so every test starts from the defaults.
             application.settings.setSmoothing(7)
             application.settings.setPrediction(14)
-            application.settings.setRecentWeight(0)
+            application.settings.setWeighting(0)
             application.settings.setAutoAdjustTarget(false)
             application.settings.setBurnWeeks(DEFAULT_BURN_WEEKS)
         }
@@ -323,7 +323,7 @@ class LoggingFlowTest {
     }
 
     private fun seedWeights(vararg gramsByDaysAgo: Pair<Int, Int>) = runBlocking {
-        val repository = (app.activity.application as WeightCalApplication).repository
+        val repository = (app.activity.application as WeightCalApplication).entries
         gramsByDaysAgo.forEach { (daysAgo, grams) ->
             repository.saveWeighIn(
                 WeighIn(measuredAt = LocalDate.now().minusDays(daysAgo.toLong()).atTime(7, 0), grams = grams),
@@ -332,7 +332,7 @@ class LoggingFlowTest {
     }
 
     private fun seedCalories(vararg kcalByDaysAgo: Pair<Int, Int>) = runBlocking {
-        val repository = (app.activity.application as WeightCalApplication).repository
+        val repository = (app.activity.application as WeightCalApplication).entries
         kcalByDaysAgo.forEach { (daysAgo, kcal) ->
             repository.saveCalorieEntry(
                 CalorieEntry(date = LocalDate.now().minusDays(daysAgo.toLong()), kcal = kcal, expression = "$kcal"),
@@ -394,7 +394,7 @@ class LoggingFlowTest {
     @Test
     fun historyShowsTheDayNumberBeforeAlignedWeekdays() {
         runBlocking {
-            val repository = (app.activity.application as WeightCalApplication).repository
+            val repository = (app.activity.application as WeightCalApplication).entries
             // Both are Thursdays: one with a one-digit day, one with two digits.
             listOf("2026-03-05", "2026-03-12").forEach {
                 repository.saveWeighIn(WeighIn(measuredAt = LocalDate.parse(it).atTime(7, 0), grams = 90_000))

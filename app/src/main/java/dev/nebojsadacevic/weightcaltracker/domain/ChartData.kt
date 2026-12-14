@@ -118,7 +118,7 @@ data class ChartData(
 fun chartData(
     days: List<DaySummary>,
     today: LocalDate,
-    settings: StatSettings,
+    settings: TrendSettings,
     goal: Goal? = null,
     calorieTargetKcal: Int? = null,
 ): ChartData {
@@ -152,7 +152,7 @@ fun chartData(
 }
 
 /** Uses the same start weight and planned date as the Goal screen (PLAN 6.2). */
-private fun chartGoal(goal: Goal, days: List<DaySummary>, today: LocalDate, settings: StatSettings): ChartGoal? =
+private fun chartGoal(goal: Goal, days: List<DaySummary>, today: LocalDate, settings: TrendSettings): ChartGoal? =
     when (val progress = goalProgress(goal, days, today, settings) ?: return null) {
         is GoalProgress.Maintain -> ChartGoal(
             type = goal.type,

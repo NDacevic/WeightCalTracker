@@ -2,7 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import dev.nebojsadacevic.weightcaltracker.domain.recentStart
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.stats.TYPING_PAUSE_MILLIS
@@ -61,7 +61,7 @@ class StatisticsViewModelTest {
     fun showsTheStoredSettingsAndWhereTheCalorieAverageStarts() = runTest {
         watch(viewModel.state, dispatcher)
 
-        assertEquals(StatSettings(7, 14, 0), state.settings)
+        assertEquals(TrendSettings(7, 14, 0), state.settings)
         assertEquals(0, state.weighting)
         assertEquals(1, state.calorieWeeks)
         assertEquals(recentStart(today, 1), state.calorieStart)
@@ -73,7 +73,7 @@ class StatisticsViewModelTest {
         viewModel.stepPrediction(21)
         viewModel.stepCalorieWeeks(3)
 
-        assertEquals(StatSettings(10, 21, 0), stored())
+        assertEquals(TrendSettings(10, 21, 0), stored())
         assertEquals(3, settings.calorieWeeks.first())
     }
 
@@ -139,11 +139,11 @@ class StatisticsViewModelTest {
 
         assertEquals(100, state.weighting)
         assertNotEquals(plain, state.summary.trendGrams)
-        assertEquals(0, stored().recentWeight)
+        assertEquals(0, stored().weighting)
 
         viewModel.finishDragging()
 
-        assertEquals(100, stored().recentWeight)
+        assertEquals(100, stored().weighting)
         assertEquals(100, state.weighting)
     }
 
@@ -236,6 +236,6 @@ class StatisticsViewModelTest {
         viewModel.dragWeighting(100)
         viewModel.finishDragging()
         dragged.await()
-        assertEquals(stored().recentWeight, state.weighting)
+        assertEquals(stored().weighting, state.weighting)
     }
 }

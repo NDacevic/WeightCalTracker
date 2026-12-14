@@ -26,12 +26,12 @@ class WeightCalApplication : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val database: AppDatabase by lazy { AppDatabase.open(this) }
-    val repository: LogRepository by lazy { RoomLogRepository(database) }
+    val entries: LogRepository by lazy { RoomLogRepository(database) }
     val goals: GoalRepository by lazy { RoomGoalRepository(database) }
     val settings: SettingsRepository by lazy { settingsRepository(this) }
 
     val today = Today()
-    val logStore: LogStore by lazy { LogStore(repository, scope) }
+    val logStore: LogStore by lazy { LogStore(entries, scope) }
     val appMessages = AppMessages(scope)
 
     override fun onCreate() {

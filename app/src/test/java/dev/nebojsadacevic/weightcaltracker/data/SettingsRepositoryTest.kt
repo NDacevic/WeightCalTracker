@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +44,7 @@ class SettingsRepositoryTest {
 
     @Test
     fun startsWithTheDefaults() = runBlocking {
-        assertEquals(StatSettings(7, 14, 0), DataStoreSettingsRepository(store()).settings.first())
+        assertEquals(TrendSettings(7, 14, 0), DataStoreSettingsRepository(store()).settings.first())
     }
 
     @Test
@@ -53,11 +53,11 @@ class SettingsRepositoryTest {
         DataStoreSettingsRepository(PreferenceDataStoreFactory.create(scope = firstRun, produceFile = { file })).run {
             setSmoothing(30)
             setPrediction(5)
-            setRecentWeight(60)
+            setWeighting(60)
         }
         // Closing the first store, and waiting for it, stands in for the app being closed.
         firstRun.coroutineContext[Job]!!.cancelAndJoin()
-        assertEquals(StatSettings(30, 5, 60), DataStoreSettingsRepository(store()).settings.first())
+        assertEquals(TrendSettings(30, 5, 60), DataStoreSettingsRepository(store()).settings.first())
     }
 
     @Test
@@ -65,8 +65,8 @@ class SettingsRepositoryTest {
         val repository = DataStoreSettingsRepository(store())
         repository.setSmoothing(500)
         repository.setPrediction(0)
-        repository.setRecentWeight(-3)
-        assertEquals(StatSettings(60, 1, 0), repository.settings.first())
+        repository.setWeighting(-3)
+        assertEquals(TrendSettings(60, 1, 0), repository.settings.first())
     }
 
     @Test
@@ -76,16 +76,16 @@ class SettingsRepositoryTest {
             it[intPreferencesKey("smoothing")] = 99
             it[intPreferencesKey("recent_weight")] = -1
         }
-        assertEquals(StatSettings(60, 14, 0), DataStoreSettingsRepository(store).settings.first())
+        assertEquals(TrendSettings(60, 14, 0), DataStoreSettingsRepository(store).settings.first())
     }
 
     @Test
     fun changingOneSettingKeepsTheOthers() = runBlocking {
         val repository = DataStoreSettingsRepository(store())
         repository.setSmoothing(10)
-        repository.setRecentWeight(40)
+        repository.setWeighting(40)
         repository.setSmoothing(12)
-        assertEquals(StatSettings(12, 14, 40), repository.settings.first())
+        assertEquals(TrendSettings(12, 14, 40), repository.settings.first())
     }
 
     @Test
@@ -125,7 +125,7 @@ class SettingsRepositoryTest {
         }
         val repository = DataStoreSettingsRepository(unreadable)
 
-        assertEquals(StatSettings(7, 14, 0), repository.settings.first())
+        assertEquals(TrendSettings(7, 14, 0), repository.settings.first())
         assertEquals(null, repository.calorieTarget.first())
         assertEquals(false, repository.autoAdjustTarget.first())
     }
@@ -135,6 +135,6 @@ class SettingsRepositoryTest {
         file.writeBytes(byteArrayOf(0x0a, 0x7f, 0x12, 0x00, 0x7f, 0x7f, 0x7f))
         val store = PreferenceDataStoreFactory.create(corruptionHandler = resetDamagedSettings, scope = scope, produceFile = { file })
 
-        assertEquals(StatSettings(7, 14, 0), DataStoreSettingsRepository(store).settings.first())
+        assertEquals(TrendSettings(7, 14, 0), DataStoreSettingsRepository(store).settings.first())
     }
 }

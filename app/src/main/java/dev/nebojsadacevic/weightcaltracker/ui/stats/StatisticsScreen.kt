@@ -38,7 +38,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.chart.WeightChart
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 
 /**
  * The charts (PLAN 8.5), filling the screen without a card. The figures behind them are on
@@ -61,7 +61,7 @@ fun StatisticsScreen(state: StatisticsUiState, modifier: Modifier = Modifier) {
 
 /** Smoothing, prediction and weighting, for the Settings screen. */
 @Composable
-fun TrendSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
+fun TrendSettingsSection(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
     // Where the thumb is while it is dragged, so that it follows the finger at once while the
     // statistics are worked out again for each position.
     var dragging by remember { mutableStateOf<Int?>(null) }
@@ -106,7 +106,7 @@ fun TrendSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modi
  * burn, and how many weeks the burn averages (PLAN 5.6), for the Settings screen.
  */
 @Composable
-fun CalorieSettings(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
+fun CalorieSettingsSection(state: StatisticsUiState, viewModel: StatisticsViewModel, modifier: Modifier = Modifier) {
     Column(modifier.testTag("calorie settings"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Stepper(
             stringResource(R.string.weeks), stringResource(R.string.weeks_hint), state.calorieWeeks,
@@ -161,7 +161,7 @@ private fun Stepper(
     onStep: (Int) -> Unit,
     onType: (Int?) -> Unit,
     tag: String,
-    range: IntRange = StatSettings.WINDOW_RANGE,
+    range: IntRange = TrendSettings.WINDOW_RANGE,
 ) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     val typed = text.toIntOrNull()

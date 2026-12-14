@@ -3,7 +3,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import dev.nebojsadacevic.weightcaltracker.ui.today.TodayViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +110,7 @@ class TodayViewModelTest {
 
     @Test
     fun usesTheStoredSettings() = runTest {
-        val custom = FakeSettingsRepository(StatSettings(smoothing = 2))
+        val custom = FakeSettingsRepository(TrendSettings(smoothing = 2))
         val store = LogStore(repository, CoroutineScope(dispatcher), dispatcher)
         val other = TodayViewModel(store, today, custom, goals, dispatcher)
         repository.givenWeighIns(clock, count = 10)

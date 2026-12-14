@@ -7,18 +7,18 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The statistics settings (PLAN 5.2). */
-data class StatSettings(
+data class TrendSettings(
     /** How many values are averaged into the trend weight, 1 to 60. */
     val smoothing: Int = DEFAULT_SMOOTHING,
     /** How many values back the rate of change is measured, 1 to 60. */
     val prediction: Int = DEFAULT_PREDICTION,
     /** How much more recent values count in the trend weight, 0 to 100 %. */
-    val recentWeight: Int = DEFAULT_RECENT_WEIGHT,
+    val weighting: Int = DEFAULT_WEIGHTING,
 ) {
     init {
         require(smoothing in WINDOW_RANGE) { "Smoothing must be 1 to 60, was $smoothing" }
         require(prediction in WINDOW_RANGE) { "Prediction must be 1 to 60, was $prediction" }
-        require(recentWeight in WEIGHTING_RANGE) { "Weighting must be 0 to 100, was $recentWeight" }
+        require(weighting in WEIGHTING_RANGE) { "Weighting must be 0 to 100, was $weighting" }
     }
 
     companion object {
@@ -26,13 +26,13 @@ data class StatSettings(
         val WEIGHTING_RANGE = 0..100
         const val DEFAULT_SMOOTHING = 7
         const val DEFAULT_PREDICTION = 14
-        const val DEFAULT_RECENT_WEIGHT = 0
+        const val DEFAULT_WEIGHTING = 0
 
         /** Settings from stored or typed numbers, with anything out of range brought into it. */
-        fun clamped(smoothing: Int, prediction: Int, recentWeight: Int) = StatSettings(
+        fun clamped(smoothing: Int, prediction: Int, weighting: Int) = TrendSettings(
             smoothing.coerceIn(WINDOW_RANGE),
             prediction.coerceIn(WINDOW_RANGE),
-            recentWeight.coerceIn(WEIGHTING_RANGE),
+            weighting.coerceIn(WEIGHTING_RANGE),
         )
     }
 }
@@ -54,14 +54,14 @@ fun weightValues(days: List<DaySummary>, today: LocalDate): List<WeightValue> =
  * [skip] drops that many of the newest, which gives the trend as it was then.
  *
  * It is a weighted average of up to `smoothing` values (PLAN 5.3): a value of age k
- * counts `(1 - k / n) ^ p`, where n is how many values are used and p = recentWeight / 25.
+ * counts `(1 - k / n) ^ p`, where n is how many values are used and p = weighting / 25.
  * At 0 % that is a plain average. With fewer values than the setting asks for, the
  * ones there are get used.
  */
-fun trendWeight(values: List<WeightValue>, settings: StatSettings, skip: Int = 0): Double? {
+fun trendWeight(values: List<WeightValue>, settings: TrendSettings, skip: Int = 0): Double? {
     val used = values.drop(skip).take(settings.smoothing)
     if (used.isEmpty()) return null
-    val p = settings.recentWeight / 25.0
+    val p = settings.weighting / 25.0
     var weighted = 0.0
     var total = 0.0
     used.forEachIndexed { k, value ->
@@ -100,7 +100,7 @@ private class TrendDelta(val now: Double, val change: Double, val steps: Int)
  * The trend weight now against [back] values ago. With fewer values it goes back as far
  * as it can. Null with fewer than two values.
  */
-private fun trendDelta(values: List<WeightValue>, settings: StatSettings, back: Int): TrendDelta? {
+private fun trendDelta(values: List<WeightValue>, settings: TrendSettings, back: Int): TrendDelta? {
     if (values.size < 2) return null
     val steps = minOf(back, values.size - 1)
     val now = trendWeight(values, settings) ?: return null
@@ -112,7 +112,7 @@ private fun trendDelta(values: List<WeightValue>, settings: StatSettings, back: 
  * How much the trend weight changed compared with [back] values ago. With fewer values
  * it goes back as far as it can. Null with fewer than two values.
  */
-fun trendChangeOver(values: List<WeightValue>, settings: StatSettings, back: Int): TrendChange? =
+fun trendChangeOver(values: List<WeightValue>, settings: TrendSettings, back: Int): TrendChange? =
     trendDelta(values, settings, back)?.let { TrendChange(it.change.roundToInt(), it.steps) }
 
 /**
@@ -142,7 +142,7 @@ fun WeeklyRate.projections(): List<Projection> = PROJECTION_WEEKS.map { weeks ->
 }
 
 /** Null with fewer than two values. */
-fun weeklyRate(values: List<WeightValue>, settings: StatSettings): WeeklyRate? {
+fun weeklyRate(values: List<WeightValue>, settings: TrendSettings): WeeklyRate? {
     val delta = trendDelta(values, settings, settings.prediction) ?: return null
     val to = values.first().date
     val from = values[delta.steps].date

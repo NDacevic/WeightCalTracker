@@ -24,8 +24,8 @@ class StatisticsTest {
         calorieSummary(days, today, weeks, target).need!!
 
     /** The change in trend weight over [window] weighed days, as Today shows it. */
-    private fun trendChange(days: List<DaySummary>, window: Int = this.window, recentWeight: Int = 0): TrendChange? {
-        val settings = StatSettings(smoothing = window, recentWeight = recentWeight)
+    private fun trendChange(days: List<DaySummary>, window: Int = this.window, weighting: Int = 0): TrendChange? {
+        val settings = TrendSettings(smoothing = window, weighting = weighting)
         return trendChangeOver(weightValues(days, LocalDate.MAX), settings, back = settings.smoothing)
     }
 

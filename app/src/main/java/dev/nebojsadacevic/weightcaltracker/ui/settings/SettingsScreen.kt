@@ -42,10 +42,10 @@ import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalSettings
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalUiState
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
-import dev.nebojsadacevic.weightcaltracker.ui.stats.CalorieSettings
+import dev.nebojsadacevic.weightcaltracker.ui.stats.CalorieSettingsSection
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsUiState
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
-import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettings
+import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettingsSection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
@@ -54,7 +54,7 @@ private const val LISTED_REJECTIONS = 5
 
 /**
  * The settings: the goal, the trend and calorie settings behind Graph and Home (null [goal]
- * and [stats] while they load), then importing, backing up and restoring the data.
+ * and [statistics] while they load), then importing, backing up and restoring the data.
  */
 @Composable
 fun SettingsScreen(
@@ -62,7 +62,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     goal: GoalUiState?,
     goalViewModel: GoalViewModel,
-    stats: StatisticsUiState?,
+    statistics: StatisticsUiState?,
     statsViewModel: StatisticsViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -90,11 +90,11 @@ fun SettingsScreen(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
         }
-        if (stats != null) {
+        if (statistics != null) {
             SectionHeading(R.string.trend)
-            TrendSettings(stats, statsViewModel, Modifier.padding(horizontal = 16.dp))
+            TrendSettingsSection(statistics, statsViewModel, Modifier.padding(horizontal = 16.dp))
             SectionHeading(R.string.calories)
-            CalorieSettings(stats, statsViewModel, Modifier.padding(horizontal = 16.dp))
+            CalorieSettingsSection(statistics, statsViewModel, Modifier.padding(horizontal = 16.dp))
         }
         SectionHeading(R.string.data)
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())

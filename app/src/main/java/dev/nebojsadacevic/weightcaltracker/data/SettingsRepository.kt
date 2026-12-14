@@ -14,7 +14,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
-import dev.nebojsadacevic.weightcaltracker.domain.StatSettings
+import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -23,13 +23,13 @@ import java.io.IOException
 /** The smoothing, prediction and weighting settings, remembered between runs. */
 interface SettingsRepository {
     /** The current settings. Emits again whenever one changes. */
-    val settings: Flow<StatSettings>
+    val settings: Flow<TrendSettings>
 
     suspend fun setSmoothing(value: Int)
 
     suspend fun setPrediction(value: Int)
 
-    suspend fun setRecentWeight(value: Int)
+    suspend fun setWeighting(value: Int)
 
     /** The calories the user intends to eat per day; null while none is set. */
     val calorieTarget: Flow<Int?>
@@ -63,21 +63,21 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         if (e is IOException) emit(emptyPreferences()) else throw e
     }
 
-    override val settings: Flow<StatSettings> = stored.map { preferences ->
+    override val settings: Flow<TrendSettings> = stored.map { preferences ->
         // A stored value outside its range (never written by this app) is brought into it.
-        StatSettings.clamped(
-            smoothing = preferences[SMOOTHING] ?: StatSettings.DEFAULT_SMOOTHING,
-            prediction = preferences[PREDICTION] ?: StatSettings.DEFAULT_PREDICTION,
-            recentWeight = preferences[RECENT_WEIGHT] ?: StatSettings.DEFAULT_RECENT_WEIGHT,
+        TrendSettings.clamped(
+            smoothing = preferences[SMOOTHING] ?: TrendSettings.DEFAULT_SMOOTHING,
+            prediction = preferences[PREDICTION] ?: TrendSettings.DEFAULT_PREDICTION,
+            weighting = preferences[WEIGHTING] ?: TrendSettings.DEFAULT_WEIGHTING,
         )
     }
 
-    override suspend fun setSmoothing(value: Int) = write(SMOOTHING, value.coerceIn(StatSettings.WINDOW_RANGE))
+    override suspend fun setSmoothing(value: Int) = write(SMOOTHING, value.coerceIn(TrendSettings.WINDOW_RANGE))
 
-    override suspend fun setPrediction(value: Int) = write(PREDICTION, value.coerceIn(StatSettings.WINDOW_RANGE))
+    override suspend fun setPrediction(value: Int) = write(PREDICTION, value.coerceIn(TrendSettings.WINDOW_RANGE))
 
-    override suspend fun setRecentWeight(value: Int) =
-        write(RECENT_WEIGHT, value.coerceIn(StatSettings.WEIGHTING_RANGE))
+    override suspend fun setWeighting(value: Int) =
+        write(WEIGHTING, value.coerceIn(TrendSettings.WEIGHTING_RANGE))
 
     override val calorieTarget: Flow<Int?> = stored.map { preferences ->
         preferences[CALORIE_TARGET]?.takeIf { it in CALORIE_TARGET_RANGE }
@@ -114,7 +114,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     private companion object {
         val SMOOTHING = intPreferencesKey("smoothing")
         val PREDICTION = intPreferencesKey("prediction")
-        val RECENT_WEIGHT = intPreferencesKey("recent_weight")
+        // Keeps the setting's first name, so that what is already stored is still read.
+        val WEIGHTING = intPreferencesKey("recent_weight")
         val CALORIE_TARGET = intPreferencesKey("calorie_target")
         val CALORIE_WEEKS = intPreferencesKey("calorie_weeks")
         val AUTO_ADJUST_TARGET = booleanPreferencesKey("auto_adjust_target")
@@ -129,10 +130,11 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
 internal val resetDamagedSettings = ReplaceFileCorruptionHandler { emptyPreferences() }
 
 /** The app's settings file, in its private storage. */
-private val Context.statSettingsStore: DataStore<Preferences> by preferencesDataStore(
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    // The file's first name, which it keeps so that the stored settings are still found.
     name = "stat_settings",
     corruptionHandler = resetDamagedSettings,
 )
 
 fun settingsRepository(context: Context): SettingsRepository =
-    DataStoreSettingsRepository(context.applicationContext.statSettingsStore)
+    DataStoreSettingsRepository(context.applicationContext.settingsStore)

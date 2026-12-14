@@ -65,7 +65,7 @@ class TodayViewModel(
         settings.settings,
         settings.calorieSettings(),
         goals.goals,
-    ) { days, date, stats, calorieSettings, allGoals ->
+    ) { days, date, trendSettings, calorieSettings, allGoals ->
         val goal = allGoals.firstOrNull { it.active }
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
         val target = calorieSettings.targetWith(burn, goal)
@@ -73,9 +73,9 @@ class TodayViewModel(
             today = date,
             day = days.on(date),
             lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= date },
-            trend = trendChangeOver(weightValues(days, date), stats, back = stats.smoothing),
+            trend = trendChangeOver(weightValues(days, date), trendSettings, back = trendSettings.smoothing),
             calories = calorieSummary(days, date, calorieSettings.weeks, target),
-            goal = goal?.let { goalProgress(it, days, date, stats) },
+            goal = goal?.let { goalProgress(it, days, date, trendSettings) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
             burn = burn,
         )

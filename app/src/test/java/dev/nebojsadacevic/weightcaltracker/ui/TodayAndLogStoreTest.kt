@@ -15,7 +15,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AppStateTest {
+class TodayAndLogStoreTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeRepository()
 
