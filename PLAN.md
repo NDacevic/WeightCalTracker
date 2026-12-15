@@ -608,3 +608,5 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-13 | Auto-adjust built (5.6): the calorie target follows the estimated burn and the goal while on, and keeps its value when turned off. The weeks the burn averages are a setting |
 | 2026-12-14 | Graph: the weight axis no longer refits while panning. A drag moves the chart in any direction and the axis stays put; a pinch zooms each axis by the way the fingers spread; an arrow finds the line when it is off the chart, and a double tap or range button fits it. The calorie axis refits only at rest |
 | 2026-12-14 | Details: the cards alternate in shade, so Trend weight is raised like the first card; its header shows only the dates of the days the trend is made of, which fit between the title and the (i) |
+| 2026-12-15 | Details: the Goal & Pace badge shows only the status, and the rate has its own row above the projections. The Calorie average captions break onto a second line by design ("Over target" / "since 1 Dec") |
+| 2026-12-15 | History: a day's note, body fat and weigh-in count start at the left edge, under the date, instead of under the weight |

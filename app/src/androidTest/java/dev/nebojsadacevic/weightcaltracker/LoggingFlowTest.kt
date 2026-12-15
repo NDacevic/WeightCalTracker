@@ -767,6 +767,7 @@ class LoggingFlowTest {
         click(hasTestTag("goal card"))
         waitFor(hasTestTag("goal progress"))
         waitFor(hasTestTag("goal status"))
+        waitFor(hasTestTag("goal rate") and hasText("kg/week", substring = true))
         waitFor(hasTestTag("goal progress bar"))
         waitForText("Started → Now")
         waitForText("Planned target")

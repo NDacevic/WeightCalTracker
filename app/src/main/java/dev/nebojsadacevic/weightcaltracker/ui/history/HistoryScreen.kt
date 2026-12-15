@@ -189,6 +189,7 @@ private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit
             bodyFat?.let(::add)
             day.weighIns.mapNotNull { it.note }.forEach { add(it) }
         }
+        // Under the whole row, from the left edge of the date, so it has the most room.
         if (details.isNotEmpty()) {
             Text(
                 details.joinToString(" · "),
@@ -199,7 +200,7 @@ private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit
                 modifier = Modifier
                     .clickable(onClick = onWeight)
                     .fillMaxWidth()
-                    .padding(start = DATE_WIDTH, end = 8.dp, bottom = 8.dp),
+                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             )
         }
     }

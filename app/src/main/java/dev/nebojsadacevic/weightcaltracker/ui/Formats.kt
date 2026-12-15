@@ -259,13 +259,6 @@ object Formats {
             ?.let { if (progress.goal.type == GoalType.LOSE) -it else it }
     }
 
-    /** How the goal is going and the current rate, such as "On track · −0.70 kg/week". */
-    fun goalStatus(progress: GoalProgress): UiText {
-        val status = goalStatusText(progress)
-        val perWeek = displayedRate(progress) ?: return status
-        return uiText(R.string.with_rate, status, weeklyRate(perWeek))
-    }
-
     /** Why a typed value cannot be used. */
     fun problem(problem: FieldProblem): UiText = when (problem) {
         FieldProblem.Required -> uiText(R.string.problem_required)

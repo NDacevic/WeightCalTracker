@@ -120,7 +120,6 @@
     <string name="goal_out_of_range">Out of range</string>
     <string name="goal_target_reached">Target reached</string>
     <string name="goal_needs_weigh_ins">Needs more weigh-ins</string>
-    <string name="with_rate">%1$s · %2$s</string>
 
     <!-- Problems with typed values -->
     <string name="problem_required">Required</string>
@@ -246,14 +245,15 @@
     <string name="started_now_value">%1$s → %2$s kg</string>
     <string name="planned_target">Planned target</string>
     <string name="projection">Projection</string>
+    <string name="rate">Rate</string>
     <string name="projection_item">%1$dw: %2$s</string>
     <string name="separated">%1$s · %2$s</string>
-    <string name="including_today_previous">Incl. today (prev. %1$d)</string>
+    <string name="including_today_previous">Incl. today\nprev. %1$d</string>
     <string name="including_today">Incl. today</string>
     <string name="today_not_logged">Today not logged</string>
     <string name="kcal_value_text">%1$s kcal</string>
-    <string name="over_target_since">Over target (since %1$s)</string>
-    <string name="under_target_since">Under target (since %1$s)</string>
+    <string name="over_target_since">Over target\nsince %1$s</string>
+    <string name="under_target_since">Under target\nsince %1$s</string>
     <string name="trend_basis_range">%1$s – %2$s</string>
     <string name="change_over_days">%1$s: %2$s</string>
     <string name="about_goal_and_pace">About goal and pace</string>
@@ -261,7 +261,7 @@
     <string name="about_calorie_average">About calorie average</string>
     <string name="about_trend_weight">About trend weight</string>
     <string name="about_rolling_averages">About rolling averages</string>
-    <string name="info_goal_pace">The badge compares how fast the trend weight is moving with the goal\'s planned rate per week. Within 0,1 kg/week of it is on track.</string>
+    <string name="info_goal_pace">The badge compares the rate, how fast the trend weight is moving, with the goal\'s planned rate per week. Within 0,1 kg/week of it is on track.</string>
     <string name="info_goal_progress">Done and left are measured from the start, the trend weight on the day the goal was set, to the target. Planned target is the day the target is reached from the start at the planned rate.</string>
     <string name="info_goal_maintain">The badge says whether the trend weight is within the goal\'s range around the target. From the target is how far the trend weight is above (+) or below (−) it. A warning shows when the current rate would take it further out of the range within 4 weeks.</string>
     <string name="info_rate">The rate compares the latest trend weight with the trend as many weigh-in days back as Prediction is set to in Settings, as kg per week. The projections draw a straight line from the latest trend weight at that rate, 2, 4 and 12 weeks ahead. A short Prediction reacts to day-to-day swings and can give extreme estimates.</string>

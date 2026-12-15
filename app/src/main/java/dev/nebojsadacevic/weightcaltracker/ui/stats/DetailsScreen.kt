@@ -166,7 +166,7 @@ private fun GoalPaceCard(
 ) {
     DetailsCard(Ocean.Elevated, Modifier.testTag("goal progress")) {
         CardHeader(R.drawable.ic_flag, stringResource(R.string.goal_and_pace), InfoAction(R.string.about_goal_and_pace, onInfo)) {
-            progress?.let { PacePill(Formats.goalStatus(it), offPace(it), Modifier.testTag("goal status")) }
+            progress?.let { PacePill(Formats.goalStatusText(it), offPace(it), Modifier.testTag("goal status")) }
         }
         val goal = progress?.goal
         Row(
@@ -203,7 +203,7 @@ private fun GoalPaceCard(
                 if (p.headingOut) Text(stringResource(R.string.heading_out), style = LabelSmall, color = Ocean.Rose)
             }
         }
-        ProjectionFooter(state.summary.projections)
+        ProjectionFooter(state.summary.projections, rate = progress?.let(Formats::displayedRate))
     }
 }
 
@@ -298,26 +298,36 @@ private fun Tile(@StringRes label: Int, value: UiText, modifier: Modifier) {
     }
 }
 
-/** "Projection" and where the weight is in 2, 4 and 12 weeks at the current rate. */
+/**
+ * With a goal, the current [rate] in grams per week; then "Projection" and where the weight
+ * is in 2, 4 and 12 weeks at that rate.
+ */
 @Composable
-private fun ProjectionFooter(projections: List<Projection>, divider: Boolean = true) {
-    if (projections.isEmpty()) return
+private fun ProjectionFooter(projections: List<Projection>, divider: Boolean = true, rate: Double? = null) {
+    if (projections.isEmpty() && rate == null) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (divider) HorizontalDivider(thickness = 1.dp, color = Ocean.Border)
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.projection), style = LabelSmall, color = Ocean.Mist)
-            Text(
-                Formats.projections(projections).resolve(),
-                style = LabelSmall,
-                color = Ocean.Ice,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f).testTag("projections"),
-            )
-        }
+        rate?.let { FooterRow(R.string.rate, Formats.weeklyRate(it), "goal rate") }
+        if (projections.isNotEmpty()) FooterRow(R.string.projection, Formats.projections(projections), "projections")
+    }
+}
+
+/** A name on the left and its value, in the brighter colour, on the right. */
+@Composable
+private fun FooterRow(@StringRes label: Int, value: UiText, tag: String) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(label), style = LabelSmall, color = Ocean.Mist)
+        Text(
+            value.resolve(),
+            style = LabelSmall,
+            color = Ocean.Ice,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f).testTag(tag),
+        )
     }
 }
 
