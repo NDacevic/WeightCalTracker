@@ -275,7 +275,7 @@ The data only exists on the phone, so:
 | **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
 | **Calculators** | Calorie calculators (8.4), later |
 | **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
-| **History** | Days listed newest first; tap to edit. Opened from Graph's top bar, not a tab of its own |
+| **History** | Days listed newest first, grouped by month with the month's averages (history redesign): a date tile (cobalt for today) beside a card with the weight, body fat, calories and notes. This month and the last are open; older months are one row each until tapped. Tap the weight or calories to edit, or the + pill to add. Opened from Graph's top bar, not a tab of its own |
 | **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) in the top right corner of every card, which opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
 | **Settings** | The goal card, then trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
@@ -538,7 +538,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Top bar, bottom navigation and snackbar moved to the new design
   - [x] App icon in the new design
   - [x] Details designed and built (`details_screen_ui_spec_coding_agent.md`, `screens/deep-ocean-telemetry-tactile/details.html`)
-  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, History, Settings, and the editor
+  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, Settings, and the editor (History done)
   - [ ] Old components removed once the last screen has moved
   - [ ] Light theme (optional, when you decide to do it)
 - [x] **M5 – Charts** (Statistics becomes the chart view, 8.5)
@@ -610,3 +610,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-14 | Details: the cards alternate in shade, so Trend weight is raised like the first card; its header shows only the dates of the days the trend is made of, which fit between the title and the (i) |
 | 2026-12-15 | Details: the Goal & Pace badge shows only the status, and the rate has its own row above the projections. The Calorie average captions break onto a second line by design ("Over target" / "since 1 Dec") |
 | 2026-12-15 | History: a day's note, body fat and weigh-in count start at the left edge, under the date, instead of under the weight |
+| 2026-12-15 | History redesigned: date tiles and day cards, month headers with averages, older months closed until tapped. No colouring of values over the target. The weigh-in count is gone from the list; the app's decimal comma and no thousands separator kept |

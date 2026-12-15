@@ -364,6 +364,8 @@ private fun MainNavHost(
                     state = it,
                     pickingMonth = pickingMonth,
                     onPickingMonthDone = onPickingMonthDone,
+                    onToggleMonth = viewModel::toggle,
+                    onOpenMonth = viewModel::open,
                     onAddWeight = { date -> editorViewModel.addWeight(date) },
                     onEditWeight = editorViewModel::editWeight,
                     onAddCalories = { date -> editorViewModel.addCalories(date) },

@@ -4,6 +4,7 @@ import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
+import dev.nebojsadacevic.weightcaltracker.domain.MonthAverage
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
@@ -66,6 +67,20 @@ object Formats {
 
     /** Weight in kg with one decimal and the unit, such as "95,4 kg". */
     fun kgText(grams: Int): UiText = uiText(R.string.kg_value, kg(grams))
+
+    /**
+     * A month's averages in History, such as "96,4 kg · 2812 kcal", with " avg" after them
+     * when [avg]. Null for a month without weights or calories, which cannot happen.
+     */
+    fun monthAverage(average: MonthAverage, avg: Boolean): UiText? {
+        val weight = average.grams?.let(::kgText)
+        val kcal = average.kcal?.let { uiText(R.string.kcal_value, it) }
+        val both = when {
+            weight != null && kcal != null -> uiText(R.string.separated, weight, kcal)
+            else -> weight ?: kcal ?: return null
+        }
+        return if (avg) uiText(R.string.month_average, both) else both
+    }
 
     fun tenths(value: Int): String = decimal(BigDecimal(value).movePointLeft(1))
 

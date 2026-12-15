@@ -3,6 +3,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
+import dev.nebojsadacevic.weightcaltracker.domain.MonthAverage
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import org.junit.Assert.assertEquals
@@ -216,5 +217,15 @@ class FormatsTest {
                 ),
             ).en(),
         )
+    }
+
+    @Test
+    fun aMonthsAveragesWithOrWithoutAvg() {
+        val both = MonthAverage(grams = 96_440, kcal = 2812)
+        assertEquals("96,4 kg · 2812 kcal avg", Formats.monthAverage(both, avg = true)!!.en())
+        assertEquals("96,4 kg · 2812 kcal", Formats.monthAverage(both, avg = false)!!.en())
+        val kcalOnly = MonthAverage(grams = null, kcal = 2000)
+        assertEquals("2000 kcal avg", Formats.monthAverage(kcalOnly, avg = true)!!.en())
+        assertEquals(null, Formats.monthAverage(MonthAverage(null, null), avg = true))
     }
 }

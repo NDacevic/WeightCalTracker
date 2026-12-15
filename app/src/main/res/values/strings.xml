@@ -151,8 +151,13 @@
     <!-- History -->
     <string name="nothing_logged_yet">Nothing logged yet</string>
     <string name="add_another">Add another</string>
-    <string name="add_weight_placeholder">+ weight</string>
+    <string name="add_weight_placeholder">+ kg</string>
     <string name="add_kcal_placeholder">+ kcal</string>
+    <string name="add_weight_for">Add weight for %1$s</string>
+    <string name="add_calories_for">Add calories for %1$s</string>
+    <string name="month_average">%1$s avg</string>
+    <string name="show_days">Show the days</string>
+    <string name="hide_days">Hide the days</string>
 
     <!-- Keypad -->
     <string name="delete_hold_to_clear">Delete, hold to clear</string>

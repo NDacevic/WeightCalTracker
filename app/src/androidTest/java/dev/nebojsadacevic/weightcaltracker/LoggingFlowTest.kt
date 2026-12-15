@@ -215,7 +215,7 @@ class LoggingFlowTest {
         waitForText("Edit weigh-in")
         screenshot("6-weight-edit")
         click(hasText("Delete weigh-in"))
-        waitForText("+ weight")
+        waitForText("+ kg")
         click(hasText("Undo"))
         waitForText("95,4 kg")
     }
@@ -394,32 +394,31 @@ class LoggingFlowTest {
     }
 
     @Test
-    fun historyShowsTheDayNumberBeforeAlignedWeekdays() {
+    fun historyKeepsOlderMonthsClosedUntilTapped() {
         runBlocking {
             val repository = (app.activity.application as WeightCalApplication).entries
-            // Both are Thursdays: one with a one-digit day, one with two digits.
+            repository.saveWeighIn(WeighIn(measuredAt = LocalDate.now().atTime(7, 0), grams = 95_600, bodyFatTenths = 180, note = "A long note"))
+            // Both are Thursdays, months before the last one
             listOf("2026-03-05", "2026-03-12").forEach {
                 repository.saveWeighIn(WeighIn(measuredAt = LocalDate.parse(it).atTime(7, 0), grams = 90_000))
             }
         }
         openHistory()
+        // Today: the weight, body fat and note, and a button to add calories
+        waitForText("95,6 kg")
+        waitForText("18,0 % fat")
+        waitForText("A long note")
+        waitFor(hasContentDescription("Add calories for ", substring = true))
+        // March is one row with its average, its days hidden
+        waitFor(hasTestTag("month 2026-03") and hasText("90,0 kg", substring = true))
+        app.onAllNodes(hasText("Thu")).assertCountEquals(0)
+        screenshot("5b-history-closed-month")
+
+        click(hasTestTag("month 2026-03"))
         waitForText("Thu")
-
-        fun bounds(text: String) = app.onNode(hasText(text), useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val oneDigit = bounds("5")
-        val twoDigits = bounds("12")
-        val weekdays = app.onAllNodes(hasText("Thu"), useUnmergedTree = true)
-            .fetchSemanticsNodes().map { it.boundsInRoot }
-
-        // The number comes first, then the weekday, starting at the same place on every row
-        assertEquals(2, weekdays.size)
-        assertEquals(weekdays[0].left, weekdays[1].left, 0.5f)
-        assertTrue(oneDigit.right < weekdays[0].left)
-        // The numbers end at the same place, so the gap to the weekday is the same.
-        // (Their boxes have a fixed width, so only the right edge can be compared.)
-        assertEquals(oneDigit.right, twoDigits.right, 0.5f)
-        assertEquals(oneDigit.width, twoDigits.width, 0.5f)
+        app.onAllNodes(hasText("Thu")).assertCountEquals(2)
+        click(hasTestTag("month 2026-03"))
+        waitUntilGone(hasText("Thu"))
     }
 
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */

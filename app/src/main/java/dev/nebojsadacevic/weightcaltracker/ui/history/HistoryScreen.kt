@@ -1,19 +1,15 @@
 package dev.nebojsadacevic.weightcaltracker.ui.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,9 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,35 +29,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
-import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
-import dev.nebojsadacevic.weightcaltracker.ui.resolve
+import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
+import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInRow
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val DATE_WIDTH = 76.dp
-
-/** Wide enough for two digits. */
-private val DAY_NUMBER_WIDTH = 20.dp
-
 /**
- * Logged days, newest first, grouped by month.
+ * Logged days, newest first, grouped by month (redesign_docs/history.md). Each day is a date
+ * tile and a card; this month and the last are open, older months are one row each until
+ * tapped.
  *
  * @param pickingMonth whether the "jump to month" dialog is open.
+ * @param onToggleMonth a month's row was tapped, to open or close it.
+ * @param onOpenMonth a month was picked to jump to, so it should be open.
  */
 @Composable
 fun HistoryScreen(
     state: HistoryUiState,
     pickingMonth: Boolean,
     onPickingMonthDone: () -> Unit,
+    onToggleMonth: (YearMonth) -> Unit,
+    onOpenMonth: (YearMonth) -> Unit,
     onAddWeight: (LocalDate) -> Unit,
     onEditWeight: (WeighIn) -> Unit,
     onAddCalories: (LocalDate) -> Unit,
@@ -72,7 +64,7 @@ fun HistoryScreen(
 ) {
     if (state.isEmpty) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.nothing_logged_yet))
+            Text(stringResource(R.string.nothing_logged_yet), style = OceanType.LabelMedium, color = Ocean.Mist)
         }
         return
     }
@@ -89,16 +81,29 @@ fun HistoryScreen(
         jumpTo = null
     }
 
-    LazyColumn(modifier.fillMaxSize(), state = listState) {
-        state.rows.forEach { row ->
+    LazyColumn(
+        modifier
+            .fillMaxSize()
+            .navigationBarsPadding(),
+        state = listState,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        state.rows.forEachIndexed { index, row ->
             when (row) {
-                is HistoryRow.Month -> stickyHeader(key = row.month.toString()) {
-                    MonthHeader(row.month)
+                is HistoryRow.Month -> if (row.open) {
+                    stickyHeader(key = row.month.toString()) {
+                        MonthHeader(row, first = index == 0) { onToggleMonth(row.month) }
+                    }
+                } else {
+                    item(key = row.month.toString()) {
+                        ClosedMonth(row, first = index == 0) { onToggleMonth(row.month) }
+                    }
                 }
                 is HistoryRow.Day -> item(key = row.day.date.toEpochDay()) {
                     val day = row.day
                     DayRow(
-                        day = day,
+                        row = row,
                         onWeight = {
                             when (day.weighIns.size) {
                                 0 -> onAddWeight(day.date)
@@ -111,7 +116,6 @@ fun HistoryScreen(
                             else onShowCalories(day.date)
                         },
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -140,123 +144,8 @@ fun HistoryScreen(
     if (pickingMonth) {
         MonthPicker(
             years = state.years,
-            onPick = { jumpTo = it; onPickingMonthDone() },
+            onPick = { onOpenMonth(it); jumpTo = it; onPickingMonthDone() },
             onDismiss = onPickingMonthDone,
-        )
-    }
-}
-
-@Composable
-private fun MonthHeader(month: YearMonth) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Text(
-                Formats.month(month.atDay(1)),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun DayRow(day: DaySummary, onWeight: () -> Unit, onCalories: () -> Unit) {
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DayLabel(day.date)
-            ValueCell(
-                value = day.averageGrams?.let { Formats.kgText(it).resolve() },
-                placeholder = stringResource(R.string.add_weight_placeholder),
-                onClick = onWeight,
-                modifier = Modifier.weight(1f),
-            )
-            ValueCell(
-                value = day.totalKcal?.let { stringResource(R.string.kcal_value, it) },
-                placeholder = stringResource(R.string.add_kcal_placeholder),
-                onClick = onCalories,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        val weighIns = pluralStringResource(R.plurals.weigh_ins, day.weighIns.size, day.weighIns.size)
-        val bodyFat = day.weighIns.mapNotNull { it.bodyFatTenths }.lastOrNull()
-            ?.let { stringResource(R.string.body_fat_percent, Formats.tenths(it)) }
-        val details = buildList {
-            if (day.weighIns.size > 1) add(weighIns)
-            bodyFat?.let(::add)
-            day.weighIns.mapNotNull { it.note }.forEach { add(it) }
-        }
-        // Under the whole row, from the left edge of the date, so it has the most room.
-        if (details.isNotEmpty()) {
-            Text(
-                details.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clickable(onClick = onWeight)
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            )
-        }
-    }
-}
-
-/**
- * The day number, then the weekday. The numbers are right-aligned in a column of their
- * own, so a one-digit day is as far from the weekday as a two-digit one, and the weekdays
- * all start at the same place.
- */
-@Composable
-private fun DayLabel(date: LocalDate) {
-    Row(
-        Modifier
-            .width(DATE_WIDTH)
-            .padding(start = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            Formats.dayNumber(date),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(DAY_NUMBER_WIDTH),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(Formats.weekday(date), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun ValueCell(
-    value: String?,
-    placeholder: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier
-            .clickable(onClick = onClick)
-            .heightIn(min = 52.dp),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        Text(
-            value ?: placeholder,
-            style = if (value != null) {
-                MaterialTheme.typography.titleMedium
-            } else {
-                MaterialTheme.typography.bodyMedium
-            },
-            color = if (value != null) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.outline
-            },
-            textAlign = TextAlign.End,
-            modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
 }

@@ -23,7 +23,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.today.TodayViewModel
 val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     initializer { with(app()) { EditorViewModel(entries, logStore, today, appMessages) } }
     initializer { with(app()) { TodayViewModel(logStore, today, settings, goals) } }
-    initializer { with(app()) { HistoryViewModel(logStore) } }
+    initializer { with(app()) { HistoryViewModel(logStore, today) } }
     initializer {
         val date = dateFromArgument(createSavedStateHandle().get<String>(DATE_ARGUMENT))
         with(app()) { DayViewModel(logStore, today, date) }
