@@ -10,7 +10,7 @@ class StringsTest {
     fun aWeighInRowKeepsItsWideGaps() {
         assertEquals("07:00   95.4 kg", uiText(R.string.weigh_in_row, "07:00", "95.4").en())
         assertEquals(
-            "07:00   95.4 kg   12.5 % fat",
+            "07:00   95.4 kg   12.5% bf",
             uiText(R.string.weigh_in_row_with_fat, "07:00", "95.4", "12.5").en(),
         )
     }

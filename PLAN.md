@@ -611,3 +611,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | Details: the Goal & Pace badge shows only the status, and the rate has its own row above the projections. The Calorie average captions break onto a second line by design ("Over target" / "since 1 Dec") |
 | 2026-12-15 | History: a day's note, body fat and weigh-in count start at the left edge, under the date, instead of under the weight |
 | 2026-12-15 | History redesigned: date tiles and day cards, month headers with averages, older months closed until tapped. No colouring of values over the target. The weigh-in count is gone from the list; the app's decimal comma and no thousands separator kept |
+| 2026-12-15 | Body fat is written "18,0% bf" everywhere (History and the weigh-ins list); in History it sits on the same baseline as the weight and calories |

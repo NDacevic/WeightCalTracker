@@ -154,16 +154,17 @@ internal fun DayRow(row: HistoryRow.Day, onWeight: () -> Unit, onCalories: () ->
                 val notes = row.notes.isNotEmpty()
                 // Less room under the figures when a note follows them.
                 val cell = Modifier.padding(top = 10.dp, bottom = if (notes) 2.dp else 10.dp)
+                // The body fat sits on the same baseline as the weight and calories.
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .alignByBaseline()
                             .clickable(onClick = onWeight)
                             .then(cell)
                             .padding(start = 14.dp, end = 4.dp),
@@ -173,16 +174,20 @@ internal fun DayRow(row: HistoryRow.Day, onWeight: () -> Unit, onCalories: () ->
                     }
                     row.bodyFatTenths?.let {
                         Text(
-                            stringResource(R.string.body_fat_percent, Formats.tenths(it)),
+                            stringResource(R.string.body_fat_value, Formats.tenths(it)),
                             style = OceanType.LabelSmall,
                             color = Ocean.Mist,
-                            modifier = Modifier.clickable(onClick = onWeight).padding(vertical = 4.dp),
+                            modifier = Modifier
+                                .alignByBaseline()
+                                .clickable(onClick = onWeight)
+                                .padding(vertical = 4.dp),
                         )
                     }
                     Box(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .alignByBaseline()
                             .clickable(onClick = onCalories)
                             .then(cell)
                             .padding(start = 4.dp, end = 14.dp),

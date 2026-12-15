@@ -280,7 +280,7 @@ class LoggingFlowTest {
 
         // Body fat and note are shown in the list of weigh-ins
         click(hasText("1 weigh-in"))
-        waitForText("12,5 % fat")
+        waitForText("12,5% bf")
         waitForText("Salty dinner")
 
         // A likely typo asks before saving
@@ -406,7 +406,7 @@ class LoggingFlowTest {
         openHistory()
         // Today: the weight, body fat and note, and a button to add calories
         waitForText("95,6 kg")
-        waitForText("18,0 % fat")
+        waitForText("18,0% bf")
         waitForText("A long note")
         waitFor(hasContentDescription("Add calories for ", substring = true))
         // March is one row with its average, its days hidden
