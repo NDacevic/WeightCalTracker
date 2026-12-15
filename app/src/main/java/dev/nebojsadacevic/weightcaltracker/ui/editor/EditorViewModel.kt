@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
-import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
@@ -13,8 +12,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.domain.allWeighIns
-import dev.nebojsadacevic.weightcaltracker.domain.latestUpTo
-import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.domain.tenthsToGrams
 import dev.nebojsadacevic.weightcaltracker.domain.unusualChangeFrom
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
@@ -25,12 +22,11 @@ import dev.nebojsadacevic.weightcaltracker.ui.AppMessages
 import dev.nebojsadacevic.weightcaltracker.ui.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -45,31 +41,19 @@ class EditorViewModel(
     /** Null when no editor is open. */
     val state: StateFlow<EditorState?> = mutableState.asStateFlow()
 
-    /**
-     * The logged days, kept in memory while the app runs, so that what a new entry is shown
-     * against is found at once when the date or time changes.
-     */
-    private val days: StateFlow<List<DaySummary>?> =
-        logStore.days.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    private var loading: Job? = null
     private var writing: Job? = null
 
     fun addWeight(date: LocalDate = today.date.value) {
-        load { days ->
-            val time = today.time().truncatedTo(ChronoUnit.MINUTES)
-            EditorState.Weight(
-                original = null,
-                date = date,
-                today = today.date.value,
-                time = time,
-                weight = ExpressionInput(),
-            ).withPrevious(days)
-        }
+        mutableState.value = EditorState.Weight(
+            original = null,
+            date = date,
+            today = today.date.value,
+            time = today.time().truncatedTo(ChronoUnit.MINUTES),
+            weight = ExpressionInput(),
+        )
     }
 
     fun editWeight(weighIn: WeighIn) {
-        loading?.cancel()
         mutableState.value = EditorState.Weight(
             original = weighIn,
             date = weighIn.measuredAt.toLocalDate(),
@@ -81,25 +65,22 @@ class EditorViewModel(
             ),
             bodyFat = weighIn.bodyFatTenths?.let {
                 ExpressionInput(Formats.tenths(it), selected = true)
-            },
-            note = weighIn.note,
+            } ?: ExpressionInput(),
+            note = weighIn.note.orEmpty(),
         )
     }
 
     fun addCalories(date: LocalDate = today.date.value) {
-        load { days ->
-            EditorState.Calories(
-                original = null,
-                date = date,
-                today = today.date.value,
-                input = ExpressionInput(),
-            ).withDayTotal(days)
-        }
+        mutableState.value = EditorState.Calories(
+            original = null,
+            date = date,
+            today = today.date.value,
+            input = ExpressionInput(),
+        )
     }
 
     /** A calculation opens with the cursor at its end, so that it can be added to. */
     fun editCalories(entry: CalorieEntry) {
-        loading?.cancel()
         mutableState.value = EditorState.Calories(
             original = entry,
             date = entry.date,
@@ -113,7 +94,6 @@ class EditorViewModel(
     }
 
     fun close() {
-        loading?.cancel()
         mutableState.value = null
     }
 
@@ -123,6 +103,19 @@ class EditorViewModel(
 
     fun clearInput() = updateInput { ExpressionInput() }
 
+    /**
+     * The = key: a finished calculation becomes its result, rounded as the field keeps it.
+     * Anything else is left as it is.
+     */
+    fun evaluate() {
+        val field = mutableState.value?.activeField ?: return
+        updateInput { input ->
+            if (!Expression.isCalculation(input.text)) return@updateInput input
+            val value = Expression.evaluate(input.text) ?: return@updateInput input
+            ExpressionInput(Formats.decimal(value.setScale(field.decimals, RoundingMode.HALF_UP)))
+        }
+    }
+
     fun moveCursor(field: NumberField, position: Int) {
         selectField(field)
         updateInput { it.moveCursor(position) }
@@ -130,32 +123,29 @@ class EditorViewModel(
 
     fun selectField(field: NumberField) = updateWeight { it.copy(activeField = field) }
 
-    fun addBodyFat() = updateWeight {
-        it.copy(bodyFat = it.bodyFat ?: ExpressionInput(), activeField = NumberField.BODY_FAT)
+    /** Empties the body fat, so that the weigh-in is saved without it. */
+    fun clearBodyFat() = updateWeight {
+        it.copy(bodyFat = ExpressionInput(), activeField = NumberField.WEIGHT)
     }
 
-    fun removeBodyFat() = updateWeight {
-        it.copy(bodyFat = null, activeField = NumberField.WEIGHT)
-    }
-
-    /** Null removes the note field of a weigh-in. Text past [MAX_NOTE_LENGTH] is left out. */
-    fun setNote(note: String?) = mutableState.update {
-        val kept = note?.take(MAX_NOTE_LENGTH)
+    /** The note of a weigh-in or the meal of a calorie entry. Text past [MAX_NOTE_LENGTH] is left out. */
+    fun setNote(note: String) = mutableState.update {
+        val kept = note.take(MAX_NOTE_LENGTH)
         when (it) {
             is EditorState.Weight -> it.copy(note = kept)
-            is EditorState.Calories -> it.copy(note = kept.orEmpty())
+            is EditorState.Calories -> it.copy(note = kept)
             null -> null
         }
     }
 
     fun setTime(hour: Int, minute: Int) = updateWeight {
-        it.copy(time = it.time.withHour(hour).withMinute(minute)).withPrevious(currentDays())
+        it.copy(time = it.time.withHour(hour).withMinute(minute))
     }
 
     fun setDate(date: LocalDate) = mutableState.update {
         when (it) {
-            is EditorState.Weight -> it.copy(date = date).withPrevious(currentDays())
-            is EditorState.Calories -> it.copy(date = date).withDayTotal(currentDays())
+            is EditorState.Weight -> it.copy(date = date)
+            is EditorState.Calories -> it.copy(date = date)
             null -> null
         }
     }
@@ -208,7 +198,7 @@ class EditorViewModel(
                 return
             }
         }
-        val bodyFat = editor.bodyFat?.let { NumberField.BODY_FAT.parse(it.text) }
+        val bodyFat = NumberField.BODY_FAT.parse(editor.bodyFat.text)
         val undo = repository.saveWeighIn(
             WeighIn(
                 id = originalId,
@@ -216,7 +206,7 @@ class EditorViewModel(
                 grams = grams,
                 expression = editor.weight.text.takeIf(Expression::isCalculation),
                 bodyFatTenths = (bodyFat as? FieldValue.Valid)?.steps,
-                note = editor.note?.trim()?.takeIf { it.isNotEmpty() },
+                note = editor.note.trim().takeIf { it.isNotEmpty() },
             )
         )
         finish(AppMessage(uiText(R.string.saved_kg, Formats.kg(grams)), undo))
@@ -239,23 +229,6 @@ class EditorViewModel(
     private suspend fun finish(message: AppMessage) {
         mutableState.value = null
         appMessages.send(message)
-    }
-
-    /** The days as last read. Only empty before the first read, which [load] waits for. */
-    private fun currentDays(): List<DaySummary> = days.value.orEmpty()
-
-    /** For a new weigh-in, finds the latest saved one up to its date and time. */
-    private fun EditorState.Weight.withPrevious(days: List<DaySummary>) =
-        if (original != null) this else copy(previous = latestUpTo(days.allWeighIns(), measuredAt))
-
-    /** For a new calorie entry, finds what is already logged on its day. */
-    private fun EditorState.Calories.withDayTotal(days: List<DaySummary>) =
-        if (original != null) this else copy(dayTotal = days.on(date)?.totalKcal)
-
-    /** Opens the editor once the logged days have been read. */
-    private fun load(block: (List<DaySummary>) -> EditorState) {
-        loading?.cancel()
-        loading = viewModelScope.launch { mutableState.value = block(logStore.current()) }
     }
 
     /**

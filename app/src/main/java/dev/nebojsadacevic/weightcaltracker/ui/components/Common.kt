@@ -43,16 +43,6 @@ fun Line(label: String, value: String) {
     }
 }
 
-/** Marks what opens when tapped. */
-@Composable
-fun Chevron() {
-    Icon(
-        painterResource(R.drawable.ic_chevron_right),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
 /** An arrow for the way the trend weight is heading: up, down, or right when steady. */
 @Composable
 fun TrendArrow(

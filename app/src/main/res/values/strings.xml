@@ -27,8 +27,6 @@
     <string name="details">Details</string>
     <string name="trend">Trend</string>
     <string name="data">Data</string>
-    <string name="add">Add</string>
-    <string name="update">Update</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
@@ -142,11 +140,11 @@
     <!-- Weigh-ins and calorie day -->
     <string name="no_weigh_ins_today">No weigh-ins today</string>
     <!-- In quotes, as Android otherwise turns several spaces into one. -->
-    <string name="weigh_in_row">"%1$s   %2$s kg"</string>
-    <string name="weigh_in_row_with_fat">"%1$s   %2$s kg   %3$s%% bf"</string>
     <string name="body_fat_value">%1$s%% bf</string>
     <string name="no_calories_on_day">No calories logged on this day</string>
     <string name="total">Total</string>
+    <string name="logged_today">Logged today</string>
+    <string name="average_short">Avg: %1$s</string>
 
     <!-- History -->
     <string name="nothing_logged_yet">Nothing logged yet</string>
@@ -173,17 +171,14 @@
     <string name="unusual_weight_text">This differs a lot from %1$s kg on %2$s. Save it anyway?</string>
     <string name="correct_it">Correct it</string>
     <string name="body_fat">Body fat</string>
-    <string name="changing_saved_kg">Changing the saved %1$s kg</string>
-    <string name="changing_saved_kcal">Changing the saved %1$d kcal</string>
-    <string name="already_logged">Already logged that day: %1$d kcal</string>
-    <string name="note">Note</string>
     <string name="meal_optional">Meal (optional)</string>
-    <string name="add_body_fat">Add body fat</string>
     <string name="remove_body_fat">Remove body fat</string>
-    <string name="add_note">Add note</string>
-    <string name="remove_note">Remove note</string>
-    <string name="delete_weigh_in">Delete weigh-in</string>
-    <string name="delete_entry">Delete entry</string>
+    <string name="note_placeholder">Add a note (optional)…</string>
+    <string name="clear_note">Clear note</string>
+    <string name="clear_meal">Clear meal</string>
+    <string name="delete">Delete</string>
+    <string name="save_weigh_in">Save weigh-in</string>
+    <string name="save_calories">Save calories</string>
     <string name="weight_deleted">Weight deleted</string>
     <string name="calorie_entry_deleted">Calorie entry deleted</string>
     <string name="saved_kg">Saved %1$s kg</string>

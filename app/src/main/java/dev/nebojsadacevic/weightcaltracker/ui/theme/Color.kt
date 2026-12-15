@@ -20,7 +20,7 @@ object Ocean {
     /** Hairline borders and dividers on dark surfaces. */
     val Border = Color(0xFF1E3557)
 
-    /** The Calories card, the selected tab and the snackbar's action. */
+    /** The Calories card, the selected tab, and the Save and Add buttons. */
     val Cobalt = Color(0xFF1D4ED8)
 
     /** The progress track and divider on the Calories card. */
@@ -49,8 +49,4 @@ object Ocean {
 
     /** The background of a rose pill. */
     val RoseSoft = Color(0xFF3B1526)
-
-    /** The snackbar, light so that it stands out. */
-    val SnackSurface = Color(0xFFE6F2FF)
-    val SnackInk = Color(0xFF081529)
 }

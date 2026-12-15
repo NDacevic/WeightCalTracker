@@ -36,7 +36,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
 import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
-import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInRow
+import dev.nebojsadacevic.weightcaltracker.ui.today.WeighInCard
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -126,9 +126,9 @@ fun HistoryScreen(
             onDismissRequest = { openDay = null },
             title = { Text(Formats.date(day.date)) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     day.weighIns.forEach { weighIn ->
-                        WeighInRow(weighIn, onClick = { openDay = null; onEditWeight(weighIn) })
+                        WeighInCard(weighIn, onClick = { openDay = null; onEditWeight(weighIn) })
                     }
                 }
             },

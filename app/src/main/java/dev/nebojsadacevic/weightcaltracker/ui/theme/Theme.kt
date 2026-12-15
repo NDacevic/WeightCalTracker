@@ -36,8 +36,8 @@ private val OceanColors = darkColorScheme(
     surfaceContainer = Ocean.Surface,
     surfaceContainerHigh = Ocean.Elevated,
     surfaceContainerHighest = Ocean.Elevated,
-    inverseSurface = Ocean.SnackSurface,
-    inverseOnSurface = Ocean.SnackInk,
+    inverseSurface = Ocean.Elevated,
+    inverseOnSurface = Ocean.Ice,
     // Text field borders need to stand out more than the hairlines between parts.
     outline = Ocean.Mist,
     outlineVariant = Ocean.Border,

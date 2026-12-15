@@ -5,13 +5,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,7 +46,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavBar
 import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavItem
 import dev.nebojsadacevic.weightcaltracker.ui.components.ScreenTitle
 import dev.nebojsadacevic.weightcaltracker.ui.components.SquareIconButton
-import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorScreen
+import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorSheet
+import dev.nebojsadacevic.weightcaltracker.ui.components.OceanSnackbar
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
@@ -148,7 +150,17 @@ fun AppRoot(
             enter = fadeIn(tween(FADE_MILLIS)),
             exit = fadeOut(tween(FADE_MILLIS)),
         ) {
-            shown?.let { EditorScreen(it, editorViewModel) }
+            shown?.let {
+                EditorSheet(
+                    it,
+                    editorViewModel,
+                    // The sheet rises from the bottom while the screen behind it darkens.
+                    Modifier.animateEnterExit(
+                        enter = slideInVertically(tween(FADE_MILLIS)) { height -> height },
+                        exit = slideOutVertically(tween(FADE_MILLIS)) { height -> height },
+                    ),
+                )
+            }
         }
     }
 }
@@ -187,7 +199,7 @@ private fun MainScreens(
         },
         snackbarHost = {
             SnackbarHost(snackbar) { data ->
-                Snackbar(data, Modifier.widthIn(max = 350.dp), shape = CircleShape)
+                OceanSnackbar(data)
             }
         },
     ) { padding ->

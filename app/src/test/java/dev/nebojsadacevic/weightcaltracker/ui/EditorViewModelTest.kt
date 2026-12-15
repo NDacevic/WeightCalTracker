@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
@@ -62,35 +63,19 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun newWeighInStartsEmptyAndKnowsTheLastWeight() = runTest {
-        givenWeight(95_300)
-
+    fun newWeighInStartsEmptyAtTheTimeNow() = runTest {
         viewModel.addWeight()
 
         assertEquals("", weightEditor.weight.text)
         assertFalse(weightEditor.canSave)
-        assertEquals(95_300, weightEditor.previous?.grams)
         assertEquals("2026-11-30T08:15", weightEditor.measuredAt.toString())
-    }
-
-    @Test
-    fun theLastWeightFollowsTheChosenDate() = runTest {
-        givenWeight(96_000, "2026-11-20T07:00")
-        givenWeight(95_300)
-        viewModel.addWeight()
-
-        viewModel.setDate(LocalDate.parse("2026-11-25"))
-        assertEquals(96_000, weightEditor.previous?.grams)
-
-        viewModel.setDate(LocalDate.parse("2026-11-10"))
-        assertNull(weightEditor.previous)
     }
 
     @Test
     fun savingAWeighInStoresItAndCanBeUndone() = runTest {
         viewModel.addWeight()
         type("95.4")
-        viewModel.addBodyFat()
+        viewModel.selectField(NumberField.BODY_FAT)
         type("12.5")
         viewModel.setNote("  salty dinner ")
 
@@ -111,7 +96,6 @@ class EditorViewModelTest {
     fun emptyBodyFatAndNoteAreLeftOut() = runTest {
         viewModel.addWeight()
         type("95")
-        viewModel.addBodyFat()
         viewModel.setNote("")
 
         viewModel.save()
@@ -129,7 +113,7 @@ class EditorViewModelTest {
         viewModel.save()
 
         viewModel.editWeight(repository.weighIns.value.single())
-        viewModel.setNote(null)
+        viewModel.setNote("")
         viewModel.save()
 
         assertNull(repository.weighIns.value.single().note)
@@ -170,15 +154,31 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun newCalorieEntryStartsEmptyAndShowsTheDaysTotal() = runTest {
-        givenCalories("450+620", 1070)
-        givenCalories("999", 999, yesterday)
-
+    fun newCalorieEntryStartsEmpty() = runTest {
         viewModel.addCalories()
 
         assertEquals("", calorieEditor.input.text)
-        assertEquals(1070, calorieEditor.dayTotal)
         assertFalse(calorieEditor.canDelete)
+    }
+
+    @Test
+    fun equalsTurnsAFinishedCalculationIntoItsResult() = runTest {
+        viewModel.addCalories()
+        type("(450+620)÷2")
+        viewModel.evaluate()
+        assertEquals("535", calorieEditor.input.text)
+
+        // An unfinished calculation stays as it is
+        viewModel.clearInput()
+        type("450+")
+        viewModel.evaluate()
+        assertEquals("450+", calorieEditor.input.text)
+
+        // A weight keeps one decimal, with the app's comma
+        viewModel.addWeight()
+        type("95,4+0,25")
+        viewModel.evaluate()
+        assertEquals("95,7", weightEditor.weight.text)
     }
 
     @Test
@@ -268,7 +268,6 @@ class EditorViewModelTest {
         viewModel.setDate(yesterday)
 
         assertEquals("200", calorieEditor.input.text)
-        assertEquals(1500, calorieEditor.dayTotal)
         viewModel.save()
         assertEquals(
             listOf(yesterday, yesterday),
@@ -277,33 +276,11 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun theLastWeightFollowsTheChosenTime() = runTest {
-        givenWeight(96_000, "2026-11-30T06:00")
-        givenWeight(95_300, "2026-11-30T07:00")
-        viewModel.addWeight()
-        assertEquals(95_300, weightEditor.previous?.grams)
-
-        viewModel.setTime(6, 30)
-
-        assertEquals(96_000, weightEditor.previous?.grams)
-    }
-
-    @Test
     fun theEditorKnowsTheAppsToday() = runTest {
         viewModel.addCalories(yesterday)
 
         assertEquals(today, calorieEditor.today)
         assertEquals(yesterday, calorieEditor.date)
-    }
-
-    @Test
-    fun anEditedEntryIsNotShownAgainstAnother() = runTest {
-        givenWeight(96_000, "2026-11-29T06:00")
-        givenWeight(95_300)
-
-        viewModel.editWeight(repository.weighIns.value.last())
-
-        assertNull(weightEditor.previous)
     }
 
     @Test

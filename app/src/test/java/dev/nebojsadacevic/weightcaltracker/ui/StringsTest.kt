@@ -7,15 +7,6 @@ import org.junit.Test
 /** The texts in strings.xml come out as the screens need them. */
 class StringsTest {
     @Test
-    fun aWeighInRowKeepsItsWideGaps() {
-        assertEquals("07:00   95.4 kg", uiText(R.string.weigh_in_row, "07:00", "95.4").en())
-        assertEquals(
-            "07:00   95.4 kg   12.5% bf",
-            uiText(R.string.weigh_in_row_with_fat, "07:00", "95.4", "12.5").en(),
-        )
-    }
-
-    @Test
     fun textIsReadAsAndroidReadsIt() {
         // Outside quotes, spaces collapse and are dropped at the ends.
         assertEquals("a b", TestStrings.asAndroidReadsIt("  a   \n  b  "))
@@ -29,5 +20,6 @@ class StringsTest {
         assertEquals("Today's weigh-ins", uiText(R.string.todays_weigh_ins).en())
         assertEquals("40 %", uiText(R.string.percent_value, 40).en())
         assertEquals("%", uiText(R.string.unit_percent).en())
+        assertEquals("18,0% bf", uiText(R.string.body_fat_value, "18,0").en())
     }
 }

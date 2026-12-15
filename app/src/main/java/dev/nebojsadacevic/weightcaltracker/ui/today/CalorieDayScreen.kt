@@ -1,26 +1,30 @@
 package dev.nebojsadacevic.weightcaltracker.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
-import dev.nebojsadacevic.weightcaltracker.ui.components.Detail
-import dev.nebojsadacevic.weightcaltracker.ui.components.EntryList
-import dev.nebojsadacevic.weightcaltracker.ui.components.EntryRow
-import dev.nebojsadacevic.weightcaltracker.ui.components.NoEntries
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryBadge
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryFigure
+import dev.nebojsadacevic.weightcaltracker.ui.components.EntryList
+import dev.nebojsadacevic.weightcaltracker.ui.components.NoEntries
+import dev.nebojsadacevic.weightcaltracker.ui.components.SectionHeader
+import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
+import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 
-/** One day's calorie entries with their total. */
+/** One day's calorie entries, newest first, with their total. */
 @Composable
 fun CalorieDayScreen(
     state: DayUiState,
@@ -32,29 +36,33 @@ fun CalorieDayScreen(
     val total = day?.totalKcal
 
     EntryList(stringResource(R.string.add_entry), onAdd, modifier) {
-        if (total == null) {
-            item { NoEntries(stringResource(R.string.no_calories_on_day)) }
-        } else {
-            item(key = "total") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(stringResource(R.string.total), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(R.string.kcal_value, total), style = MaterialTheme.typography.headlineSmall)
-                }
-                HorizontalDivider()
+        item(key = "total") {
+            SectionHeader(stringResource(R.string.total)) {
+                total?.let { Text(stringResource(R.string.kcal_value, it), style = EntryFigure, color = Ocean.Ice) }
             }
         }
+        if (total == null) {
+            item { NoEntries(stringResource(R.string.no_calories_on_day)) }
+        }
         items(day?.calories.orEmpty(), key = { it.id }) { entry ->
-            EntryRow(onClick = { onEdit(entry) }, horizontalPadding = 16.dp) {
-                Text(stringResource(R.string.kcal_value, entry.kcal), style = MaterialTheme.typography.bodyLarge)
-                if (Expression.isCalculation(entry.expression)) Detail(entry.expression)
-                entry.note?.let { Detail(it) }
+            CalorieCard(entry, onClick = { onEdit(entry) })
+        }
+    }
+}
+
+/** A calorie entry: a meal badge, the calories, and the meal and calculation below them. */
+@Composable
+private fun CalorieCard(entry: CalorieEntry, onClick: () -> Unit) {
+    EntryCard(onClick, PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+        EntryBadge(Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_restaurant), contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.kcal_value, entry.kcal), style = EntryFigure)
+            entry.note?.let { Text(it, style = OceanType.LabelSmall, color = Ocean.Mist) }
+            if (Expression.isCalculation(entry.expression)) {
+                Text(entry.expression, style = OceanType.LabelSmall, color = Ocean.Mist)
             }
-            HorizontalDivider()
         }
     }
 }

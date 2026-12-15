@@ -289,16 +289,16 @@ Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Setti
 **Fast entry**
 - Logging a weight from the home screen takes: tap the weight card, type, save. This holds for the first weigh-in of the day; once the day has one, the card opens the list instead (below).
 - The keypad opens immediately, with no extra tap on a text field.
-- Date and time default to now. Another day can be picked from the same editor screen.
-- A new weigh-in starts with an empty weight field; the last weight is shown below it for reference.
-- Adding and editing a weigh-in look different: title, the line below the number, the button (*Add* or *Update*) and a labelled delete button when editing.
+- Date and time default to now. Another day can be picked from the same editor sheet.
+- A new weigh-in starts with an empty weight field. The editor shows no "last weight" line (dropped with the entry redesign).
+- The editor is a sheet rising over the screen it was opened from (entry redesign): date and time pills, the weight with body fat always beside it (7 to 3; left empty, no body fat is saved), the note always shown with an × to clear it, *Save weigh-in* and, when editing, *Delete* beside it, and the keypad with ( ) ⌫ ÷, digits, × − +, and = which turns a calculation into its result. Adding and editing differ by the title and the Delete button.
 - Cards on Today can be tapped anywhere. Empty ones say *Tap to log*, and a chevron marks what opens for editing.
 - The weight card stays small: it shows the day's average and the number of weigh-ins. While the day has no weigh-in, tapping anywhere on the card opens a new one. Once it has one, tapping anywhere on the card opens the list, with *Add weigh-in* at the top and each weigh-in below it for editing.
 - The calorie card works like the weight card: it shows the day's total and the number of entries. While the day has none, tapping anywhere on the card adds an entry; after that it opens the day's list (8.3).
 - Long-pressing the app icon offers *Add weight* and *Add calories*.
 
 **Occasional values stay out of the way**
-- Body fat is added with one tap in the weight editor, beside the weight. It adds no steps when left out, and starts empty for each new weigh-in.
+- Body fat has its own box beside the weight in the weight editor, always shown. Left empty, the weigh-in is saved without body fat; it starts empty for each new weigh-in.
 
 **Comfortable to use**
 - Keypad and Save button sit at the bottom, reachable with one thumb.
@@ -348,10 +348,9 @@ In History, tapping a calorie value works on that day:
 - The note is optional. An entry needs calories to be saved.
 
 **Adding and editing**
-- Same pattern as weigh-ins: each entry has its own editor, with *Add* or *Update*.
+- Same pattern as weigh-ins: each entry has its own editor sheet, with *Save calories*.
 - The newest entry is listed first **(proposed)**.
 - A saved calculation opens with the cursor at its end, so that it can be added to. A single number opens selected.
-- A new entry shows what is already logged on its day; an edited one shows the saved value.
 - Changing the date in the editor moves the entry to that day.
 - Entries are deleted individually from the editor, with undo.
 
@@ -538,7 +537,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Top bar, bottom navigation and snackbar moved to the new design
   - [x] App icon in the new design
   - [x] Details designed and built (`details_screen_ui_spec_coding_agent.md`, `screens/deep-ocean-telemetry-tactile/details.html`)
-  - [ ] Styling for the other screens, one by one, when you supply the designs: Weigh-ins, Calorie day, Settings, and the editor (History done)
+  - [ ] Styling for the other screens, one by one, when you supply the designs: Settings (History, Weigh-ins, Calorie day and the editor done)
   - [ ] Old components removed once the last screen has moved
   - [ ] Light theme (optional, when you decide to do it)
 - [x] **M5 – Charts** (Statistics becomes the chart view, 8.5)
@@ -612,3 +611,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | History: a day's note, body fat and weigh-in count start at the left edge, under the date, instead of under the weight |
 | 2026-12-15 | History redesigned: date tiles and day cards, month headers with averages, older months closed until tapped. No colouring of values over the target. The weigh-in count is gone from the list; the app's decimal comma and no thousands separator kept |
 | 2026-12-15 | Body fat is written "18,0% bf" everywhere (History and the weigh-ins list); in History it sits on the same baseline as the weight and calories |
+| 2026-12-15 | Entry redesign: the editor is a sheet with the keypad in Ocean colours, an = key, the note always shown with an × to clear it, and Delete beside Save when editing; the "last weight" and "already logged" lines are gone. Today's weigh-ins and calories are cards under a summary header, newest first. The snackbar is dark with an Undo pill on every screen |

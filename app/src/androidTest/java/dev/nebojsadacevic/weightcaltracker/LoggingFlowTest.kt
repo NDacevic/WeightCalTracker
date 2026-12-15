@@ -117,12 +117,12 @@ class LoggingFlowTest {
         keys.forEach { app.onNodeWithTag("key $it").performClick() }
     }
 
-    private fun save() = app.onNodeWithTag("key Save").performClick()
+    private fun save() = app.onNodeWithTag("save button").performClick()
 
     /**
      * Types a note with the system keyboard. While the keyboard opens, the keypad gives way to
-     * a single Save key that slides up above it, and a tap during the slide can miss. So this
-     * waits until the keypad is gone and the Save key has stopped moving.
+     * it and the Save button slides up, and a tap during the slide can miss. So this waits
+     * until the keypad is gone and the Save button has stopped moving.
      */
     private fun typeNote(text: String) {
         waitFor(hasSetTextAction())
@@ -130,7 +130,7 @@ class LoggingFlowTest {
         app.waitUntil(timeoutMillis = 10_000) {
             app.onAllNodes(hasTestTag("key 0")).fetchSemanticsNodes().isEmpty()
         }
-        waitUntilStill(hasTestTag("key Save"))
+        waitUntilStill(hasTestTag("save button"))
     }
 
     /** Waits until the node has kept the same place for a moment. */
@@ -175,9 +175,9 @@ class LoggingFlowTest {
 
         // The count opens the list, where a row opens a weigh-in for editing
         click(hasText("1 weigh-in"))
-        click(hasText("   95,4 kg", substring = true))
+        waitForText("Avg: 95,4 kg")
+        click(hasText("95,4 kg") and hasClickAction())
         waitForText("Edit weigh-in")
-        waitForText("Changing the saved 95,4 kg")
         click(hasContentDescription("Close without saving"))
         click(hasContentDescription("Back"))
 
@@ -214,7 +214,7 @@ class LoggingFlowTest {
         click(hasText("95,4 kg"))
         waitForText("Edit weigh-in")
         screenshot("6-weight-edit")
-        click(hasText("Delete weigh-in"))
+        click(hasText("Delete") and hasClickAction())
         waitForText("+ kg")
         click(hasText("Undo"))
         waitForText("95,4 kg")
@@ -242,13 +242,17 @@ class LoggingFlowTest {
 
         click(hasText("1 entry"))
         click(hasText("Porridge"))
-        waitForText("Changing the saved 500 kcal")
-        press("650")
+        waitForText("Edit calorie entry")
+        // = turns the calculation into its result before saving
+        press("600+50")
+        waitForText("= 650 kcal")
+        press("=")
+        waitForNoText("= 650 kcal")
         save()
         waitForText("Saved 650 kcal")
 
         click(hasText("Porridge"))
-        click(hasText("Delete entry"))
+        click(hasText("Delete") and hasClickAction())
         waitForText("No calories logged on this day")
         click(hasText("Undo"))
         waitForText("Porridge")
@@ -268,16 +272,15 @@ class LoggingFlowTest {
         waitForText("Cancel")
         click(hasText("Cancel"))
 
-        click(hasText("Add body fat"))
+        // Body fat sits beside the weight from the start; its × appears once something is typed
+        app.onAllNodes(hasContentDescription("Remove body fat")).assertCountEquals(0)
+        click(hasText("Body fat"))
         press("12,5")
-        // Still reachable without scrolling
-        app.onNodeWithText("Add note").assertIsDisplayed()
-        app.onNodeWithText("Remove body fat").assertIsDisplayed()
-        click(hasText("Add note"))
+        app.onNode(hasContentDescription("Remove body fat")).assertIsDisplayed()
+        app.onAllNodes(hasContentDescription("Clear note")).assertCountEquals(0)
         typeNote("Salty dinner")
-        // With a note, its button removes it
-        app.onNodeWithText("Remove note").assertIsDisplayed()
-        app.onAllNodes(hasText("Add note")).assertCountEquals(0)
+        // With a note, an × clears it
+        app.onNode(hasContentDescription("Clear note")).assertIsDisplayed()
         screenshot("8-weight-with-extras")
         save()
 
