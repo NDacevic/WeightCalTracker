@@ -4,12 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,12 +90,16 @@ fun EditorSheet(editor: EditorState, viewModel: EditorViewModel, modifier: Modif
     val dismissAt = with(LocalDensity.current) { DISMISS_DRAG.toPx() }
     val scope = rememberCoroutineScope()
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Ocean.Abyss.copy(alpha = 0.7f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = viewModel::close),
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        // The dimmed screen behind the sheet. It sits beside the sheet rather than around it,
+        // so that the sheet's buttons stay buttons of their own for tests and TalkBack;
+        // Back and the × close it for them.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Ocean.Abyss.copy(alpha = 0.7f))
+                .pointerInput(Unit) { detectTapGestures { viewModel.close() } },
+        )
         Surface(
             modifier = modifier
                 .align(Alignment.BottomCenter)
