@@ -275,6 +275,9 @@ class LoggingFlowTest {
         app.onNodeWithText("Remove body fat").assertIsDisplayed()
         click(hasText("Add note"))
         typeNote("Salty dinner")
+        // With a note, its button removes it
+        app.onNodeWithText("Remove note").assertIsDisplayed()
+        app.onAllNodes(hasText("Add note")).assertCountEquals(0)
         screenshot("8-weight-with-extras")
         save()
 

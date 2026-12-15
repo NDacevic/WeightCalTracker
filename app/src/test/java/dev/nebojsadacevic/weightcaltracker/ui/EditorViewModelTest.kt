@@ -122,6 +122,20 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun removingTheNoteOfASavedWeighInDeletesIt() = runTest {
+        viewModel.addWeight()
+        type("95")
+        viewModel.setNote("Salty dinner")
+        viewModel.save()
+
+        viewModel.editWeight(repository.weighIns.value.single())
+        viewModel.setNote(null)
+        viewModel.save()
+
+        assertNull(repository.weighIns.value.single().note)
+    }
+
+    @Test
     fun anUnusualWeightNeedsConfirmation() = runTest {
         givenWeight(95_300)
         viewModel.addWeight()

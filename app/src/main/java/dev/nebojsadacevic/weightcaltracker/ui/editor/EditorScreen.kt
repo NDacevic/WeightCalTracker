@@ -320,6 +320,10 @@ private fun WeightFields(editor: EditorState.Weight, viewModel: EditorViewModel)
             TextButton(onClick = { focusNewNote = true; viewModel.setNote("") }) {
                 Text(stringResource(R.string.add_note))
             }
+        } else {
+            TextButton(onClick = { focusManager.clearFocus(); viewModel.setNote(null) }) {
+                Text(stringResource(R.string.remove_note))
+            }
         }
     }
 

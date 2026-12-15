@@ -181,6 +181,7 @@
     <string name="add_body_fat">Add body fat</string>
     <string name="remove_body_fat">Remove body fat</string>
     <string name="add_note">Add note</string>
+    <string name="remove_note">Remove note</string>
     <string name="delete_weigh_in">Delete weigh-in</string>
     <string name="delete_entry">Delete entry</string>
     <string name="weight_deleted">Weight deleted</string>
