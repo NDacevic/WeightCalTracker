@@ -63,6 +63,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.components.ButtonLook
 import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
 import dev.nebojsadacevic.weightcaltracker.ui.components.OceanButton
+import dev.nebojsadacevic.weightcaltracker.ui.components.rememberTypedText
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.Keypad
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.ResultLine
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.resultLine
@@ -215,9 +216,10 @@ fun FormTextField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(16.dp)
+    val typed = rememberTypedText(value)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = typed.field,
+        onValueChange = { typed.type(it, onValueChange) },
         singleLine = true,
         textStyle = OceanType.LabelMedium.copy(color = Ocean.Ice),
         cursorBrush = SolidColor(Ocean.Sky),
@@ -240,7 +242,7 @@ fun FormTextField(
             ) {
                 leading?.invoke()
                 Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    if (value.isEmpty()) Text(placeholder, style = OceanType.LabelMedium, color = Ocean.Mist)
+                    if (typed.field.text.isEmpty()) Text(placeholder, style = OceanType.LabelMedium, color = Ocean.Mist)
                     field()
                 }
                 trailing?.invoke()
