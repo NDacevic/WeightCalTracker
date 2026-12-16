@@ -829,7 +829,7 @@ class LoggingFlowTest {
         seedCalories(1 to 2400, 2 to 2500)
         click(hasText("Calculators") and hasClickAction())
         // The period's average from the log
-        waitFor(hasTestTag("app values strip") and hasText("2450", substring = true), unmerged = true)
+        waitFor(hasText("2450") and hasAnyAncestor(hasTestTag("app values strip")))
         screenshot("16-calculators")
 
         click(hasTestTag("tile target_average"))
