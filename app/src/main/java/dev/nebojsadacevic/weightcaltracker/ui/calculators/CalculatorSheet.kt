@@ -5,9 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,7 +49,6 @@ import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
-import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchRow
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.Keypad
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.SimpleKeypad
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
@@ -183,25 +185,31 @@ private fun Inputs(calculator: Calculator, state: CalculatorsUiState, viewModel:
     }
 
     if (calculator == Calculator.WEEK_SPLIT) FixedPartChoice(state.fixedPart, viewModel::setFixedPart)
-    TwoColumns(inputs) { input, modifier ->
-        InputCard(
-            input,
-            state.fixedPart,
-            active = state.active == input.input,
-            onClick = if (locked == null) ({ viewModel.select(input.input) }) else null,
-            modifier = modifier,
+    val cards = inputs.map<InputState, @Composable (Modifier) -> Unit> { input ->
+        { modifier ->
+            InputCard(
+                input,
+                state.fixedPart,
+                active = state.active == input.input,
+                onClick = if (locked == null) ({ viewModel.select(input.input) }) else null,
+                modifier = modifier,
+            )
+        }
+    }
+    // The diet's start sits beside the break calories, so that the sheet stays short.
+    val dietStart: (@Composable (Modifier) -> Unit)? = if (calculator != Calculator.DIET_BREAK) null else { modifier ->
+        DateCard(
+            stringResource(R.string.in_diet_start), state.dietStart.date, state.dietStart.source,
+            onClick = { pickingDate = true }, tag = "diet start", modifier = modifier, short = true,
         )
     }
+    TwoColumns(cards + listOfNotNull(dietStart)) { card, modifier -> card(modifier) }
     when (calculator) {
         Calculator.DIET_BREAK -> {
-            DateCard(
-                stringResource(R.string.in_diet_start), state.dietStart.date, state.dietStart.source,
-                onClick = { pickingDate = true }, tag = "diet start",
-            )
             if (pickingDate) {
                 PickDate(state.dietStart.date ?: state.app.today, latest = null, onPick = viewModel::setDietStart) { pickingDate = false }
             }
-            BreakSwitches(state, viewModel)
+            BreakToggles(state, viewModel)
         }
         Calculator.REVERSE_DIET -> {
             DateCard(
@@ -246,25 +254,30 @@ private fun PickDate(initial: LocalDate, latest: LocalDate?, onPick: (LocalDate)
     }
 }
 
-/** Whether the break's calories are the estimated burn, and whether they become the daily target. */
+/**
+ * Whether the break's calories are the estimated burn, and whether they become the daily
+ * target, side by side.
+ */
 @Composable
-private fun BreakSwitches(state: CalculatorsUiState, viewModel: CalculatorsViewModel) {
+private fun BreakToggles(state: CalculatorsUiState, viewModel: CalculatorsViewModel) {
     val saved = state.app.dietBreak
     val burn = state.app.burnKcal
-    SwitchRow(
-        title = stringResource(R.string.use_estimated_burn),
-        hint = if (burn != null) stringResource(R.string.use_estimated_burn_now, burn) else stringResource(R.string.use_estimated_burn_none),
-        on = saved.useBurn,
-        onChange = viewModel::setBreakUseBurn,
-        modifier = Modifier.testTag("break use burn"),
-    )
     val plan = state.dietBreak
-    SwitchRow(
-        title = stringResource(R.string.use_for_target),
-        hint = plan?.let { stringResource(R.string.use_for_target_dates, Formats.date(it.breakStart), Formats.date(it.breakEnd)) }
-            ?: stringResource(R.string.use_for_target_undated),
-        on = saved.setsTarget,
-        onChange = viewModel::setBreakSetsTarget,
-        modifier = Modifier.testTag("break sets target"),
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+        ToggleCard(
+            title = stringResource(R.string.use_estimated_burn),
+            detail = if (burn != null) stringResource(R.string.break_burn_now, burn) else stringResource(R.string.break_burn_none),
+            on = saved.useBurn,
+            onChange = viewModel::setBreakUseBurn,
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("break use burn"),
+        )
+        ToggleCard(
+            title = stringResource(R.string.use_for_target),
+            detail = plan?.let { stringResource(R.string.break_target_dates, Formats.shortDate(it.breakStart), Formats.shortDate(it.breakEnd)) }
+                ?: stringResource(R.string.break_target_undated),
+            on = saved.setsTarget,
+            onChange = viewModel::setBreakSetsTarget,
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("break sets target"),
+        )
+    }
 }

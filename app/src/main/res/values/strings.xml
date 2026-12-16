@@ -533,11 +533,11 @@
     <string name="in_break_length">Break length</string>
     <string name="in_break_kcal">Break calories</string>
     <string name="use_estimated_burn">Use estimated burn</string>
-    <string name="use_estimated_burn_now">The estimated burn is %1$d kcal now. Without an estimate, the break calories typed above are used.</string>
-    <string name="use_estimated_burn_none">There is no estimate yet, so the break calories typed above are used.</string>
+    <string name="break_burn_now">%1$d kcal now</string>
+    <string name="break_burn_none">No estimate yet: typed kcal</string>
     <string name="use_for_target">Use for my target</string>
-    <string name="use_for_target_dates">From %1$s to %2$s, the break calories are your daily target.</string>
-    <string name="use_for_target_undated">During the break, its calories become your daily target.</string>
+    <string name="break_target_dates">%1$s – %2$s</string>
+    <string name="break_target_undated">During the break</string>
     <string name="on_break">On break</string>
     <string name="diet_break_flag">Diet break</string>
 </resources>

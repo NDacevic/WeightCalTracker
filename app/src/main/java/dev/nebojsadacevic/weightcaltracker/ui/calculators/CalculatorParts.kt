@@ -2,16 +2,20 @@ package dev.nebojsadacevic.weightcaltracker.ui.calculators
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -23,6 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -145,7 +152,11 @@ internal fun SourceBadge(source: InputSource) {
     }
 }
 
-/** A date input, such as the diet's start; tapping it opens a date picker. */
+/**
+ * A date input, such as the diet's start; tapping it opens a date picker.
+ *
+ * @param short the date without its weekday, for a card half a row wide.
+ */
 @Composable
 internal fun DateCard(
     label: String,
@@ -154,6 +165,7 @@ internal fun DateCard(
     onClick: (() -> Unit)?,
     tag: String,
     modifier: Modifier = Modifier,
+    short: Boolean = false,
 ) {
     val content: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -164,9 +176,10 @@ internal fun DateCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, tint = Ocean.Sky, modifier = Modifier.size(16.dp))
                 Text(
-                    date?.let(Formats::date) ?: stringResource(R.string.pick_date),
+                    date?.let { if (short) Formats.dateWithoutWeekday(it) else Formats.date(it) } ?: stringResource(R.string.pick_date),
                     style = if (date == null) OceanType.LabelMedium else Metric.copy(fontSize = 16.sp),
                     color = if (date == null) Ocean.Mist else Ocean.Ice,
+                    maxLines = 1,
                 )
             }
         }
@@ -179,14 +192,40 @@ internal fun DateCard(
     }
 }
 
-/** Cards two to a row; an odd last one takes the whole row. */
+/** Cards two to a row, as tall as each other; an odd last one takes the whole row. */
 @Composable
 internal fun <T> TwoColumns(items: List<T>, card: @Composable (T, Modifier) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { card(it, Modifier.weight(1f)) }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { card(it, Modifier.weight(1f).fillMaxHeight()) }
             }
+        }
+    }
+}
+
+/** A choice that is on or off, in a card: its [title] with a tick when on, and a [detail] under it. */
+@Composable
+internal fun ToggleCard(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        checked = on,
+        onCheckedChange = onChange,
+        modifier = modifier.semantics { role = Role.Switch },
+        shape = InputShape,
+        color = if (on) Ocean.CyanSoft else Ocean.Elevated,
+        contentColor = Ocean.Ice,
+        border = BorderStroke(1.dp, if (on) Ocean.Sky else Ocean.Border),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, style = OceanType.LabelSmall, color = if (on) Ocean.Sky else Ocean.Ice, modifier = Modifier.weight(1f))
+                if (on) {
+                    Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = Ocean.Sky, modifier = Modifier.size(16.dp))
+                } else {
+                    Box(Modifier.size(16.dp).border(1.5.dp, Ocean.Mist, CircleShape))
+                }
+            }
+            Text(detail, style = Micro, color = Ocean.Mist)
         }
     }
 }
