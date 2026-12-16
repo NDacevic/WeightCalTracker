@@ -292,6 +292,9 @@ object Formats {
         NumberField.CALORIES -> uiText(R.string.unit_kcal)
         NumberField.DAYS, NumberField.DAYS_AHEAD, NumberField.TRAINING_DAYS -> uiText(R.string.unit_days)
         NumberField.WEEKS -> uiText(R.string.unit_weeks)
+        NumberField.FOOD_KCAL -> uiText(R.string.unit_kcal)
+        // The unit of an amount depends on the food, and is shown beside it.
+        NumberField.FOOD_AMOUNT -> UiText.Raw("")
     }
 
     /** The day of the month without a leading zero. */

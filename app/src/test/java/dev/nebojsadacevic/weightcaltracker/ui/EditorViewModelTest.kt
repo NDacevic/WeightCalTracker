@@ -2,6 +2,10 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.MAX_NOTE_LENGTH
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.ui.editor.FoodPicker
+import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
+import dev.nebojsadacevic.weightcaltracker.domain.FoodUnit
+import dev.nebojsadacevic.weightcaltracker.domain.Food
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
@@ -310,5 +314,87 @@ class EditorViewModelTest {
         appMessages.undo(AppMessage(saved.text) { repository.deleteCalorieEntry(1) })
 
         assertEquals("The change could not be undone.", problem.await().text.en())
+    }
+
+    @Test
+    fun pickedFoodsAreAddedToTheCalculationAndNameTheMeal() = runTest {
+        repository.saveFood(Food(name = "Grilled chicken", unit = FoodUnit.PER_100_G, kcal = 239))
+        repository.saveFood(Food(name = "Cooked rice", unit = FoodUnit.PER_100_G, kcal = 121))
+        watch(viewModel.pickerState, dispatcher)
+        viewModel.addCalories()
+
+        viewModel.openFoods()
+        viewModel.pickFood(repository.foods.value[0])
+        type("150")
+        assertEquals(359, viewModel.pickerState.value?.amountKcal)
+        viewModel.addFoodToEntry()
+
+        assertNull(viewModel.pickerState.value)
+        assertEquals("239×1,5", calorieEditor.input.text)
+        assertEquals("Grilled chicken", calorieEditor.note)
+        assertEquals(now.withSecond(0).withNano(0).toLocalDate(), repository.foods.value[0].lastUsed?.toLocalDate())
+
+        // A second food comes after a +, and the meal keeps its name
+        viewModel.openFoods()
+        assertEquals(listOf("Grilled chicken"), viewModel.pickerState.value?.recent?.map { it.name })
+        viewModel.pickFood(repository.foods.value[1])
+        type("200")
+        viewModel.addFoodToEntry()
+        assertEquals("239×1,5+121×2", calorieEditor.input.text)
+        assertEquals("Grilled chicken", calorieEditor.note)
+        assertEquals(601, (NumberField.CALORIES.parse(calorieEditor.input.text) as FieldValue.Valid).steps)
+    }
+
+    @Test
+    fun anAmountMustBeAboveNothingAndCalculationsAreWorkedOut() = runTest {
+        repository.saveFood(Food(name = "Pizza dough", unit = FoodUnit.PER_ITEM, kcal = 750, itemName = "dough"))
+        watch(viewModel.pickerState, dispatcher)
+        viewModel.addCalories()
+        viewModel.openFoods()
+        viewModel.pickFood(repository.foods.value.single())
+
+        type("0")
+        assertNull(viewModel.pickerState.value?.amountKcal)
+        viewModel.addFoodToEntry()
+        assertTrue(viewModel.pickerState.value?.step is FoodPicker.Amount)
+
+        viewModel.clearInput()
+        type("1÷2")
+        viewModel.addFoodToEntry()
+        assertEquals("750×0,5", calorieEditor.input.text)
+    }
+
+    @Test
+    fun aNewFoodFromThePickerIsSavedAndPicked() = runTest {
+        watch(viewModel.pickerState, dispatcher)
+        viewModel.addCalories()
+        viewModel.openFoods()
+        viewModel.searchFoods("Kiwi")
+        assertTrue(viewModel.pickerState.value!!.sections.isEmpty())
+
+        viewModel.newFood()
+        assertEquals("Kiwi", viewModel.pickerState.value?.form?.form?.name)
+        type("56")
+        viewModel.saveNewFood()
+
+        val step = viewModel.pickerState.value?.step as FoodPicker.Amount
+        assertEquals("Kiwi", step.food.name)
+        assertEquals(listOf("Kiwi"), repository.foods.value.map { it.name })
+    }
+
+    @Test
+    fun backLeavesThePickerAStepAtATime() = runTest {
+        repository.saveFood(Food(name = "Kiwi", unit = FoodUnit.PER_100_G, kcal = 56))
+        watch(viewModel.pickerState, dispatcher)
+        viewModel.addCalories()
+        viewModel.openFoods()
+        viewModel.searchFoods("ki")
+        viewModel.pickFood(repository.foods.value.single())
+
+        viewModel.backFromFoods()
+        assertEquals(FoodPicker.Choosing("ki"), viewModel.pickerState.value?.step)
+        viewModel.backFromFoods()
+        assertNull(viewModel.pickerState.value)
+        assertEquals("", calorieEditor.input.text)
     }
 }

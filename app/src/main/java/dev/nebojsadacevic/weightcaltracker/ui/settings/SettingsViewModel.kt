@@ -182,17 +182,19 @@ fun backupProblem(problem: BackupProblem): UiText = when (problem) {
     is BackupProblem.DamagedRow -> uiText(R.string.backup_damaged_row, problem.file, problem.row)
 }
 
-/** For example "3 weigh-ins and 1 calorie entry", or "3 weigh-ins, 1 calorie entry and 2 goals". */
+/** For example "3 weigh-ins and 1 calorie entry", or "3 weigh-ins, 1 calorie entry, 2 goals and 5 saved foods". */
 fun describe(data: LogData): UiText {
     val parts = buildList {
         if (data.weighIns.isNotEmpty()) add(uiPlural(R.plurals.weigh_ins, data.weighIns.size))
         if (data.calorieEntries.isNotEmpty()) add(uiPlural(R.plurals.calorie_entries, data.calorieEntries.size))
         if (data.goals.isNotEmpty()) add(uiPlural(R.plurals.goals, data.goals.size))
+        if (data.foods.isNotEmpty()) add(uiPlural(R.plurals.saved_foods, data.foods.size))
     }
     return when (parts.size) {
         0 -> uiPlural(R.plurals.weigh_ins, 0)
         1 -> parts[0]
         2 -> uiText(R.string.list_two, parts[0], parts[1])
-        else -> uiText(R.string.list_three, parts[0], parts[1], parts[2])
+        3 -> uiText(R.string.list_three, parts[0], parts[1], parts[2])
+        else -> uiText(R.string.list_four, parts[0], parts[1], parts[2], parts[3])
     }
 }

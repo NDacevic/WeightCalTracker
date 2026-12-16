@@ -35,3 +35,15 @@ object AddGoals : Migration(2, 3) {
         )
     }
 }
+
+/** Version 4: saved foods (PLAN 3.2). */
+object AddFoods : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `food` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`category` TEXT, `unit` TEXT NOT NULL, `kcal` INTEGER NOT NULL, " +
+                "`item_name` TEXT, `last_used` INTEGER)"
+        )
+    }
+}

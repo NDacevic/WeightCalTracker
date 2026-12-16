@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Food
+import dev.nebojsadacevic.weightcaltracker.domain.FoodUnit
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
@@ -43,10 +45,13 @@ class BackupException(val problem: BackupProblem) : Exception(problem.toString()
  */
 object Backup {
     /**
-     * Version 1 has no goals, and in versions 1 and 2 fields are not protected against
-     * spreadsheet formulas ([Csv.protect]); both can still be read.
+     * Version 1 has no goals, versions before 4 have no saved foods, and in versions 1 and 2
+     * fields are not protected against spreadsheet formulas ([Csv.protect]); all can still be read.
      */
-    private const val VERSION = 3
+    private const val VERSION = 4
+
+    /** The first version with saved foods. */
+    private const val FOODS_SINCE = 4
 
     /** The first version whose fields are protected. */
     private const val PROTECTED_SINCE = 3
@@ -54,6 +59,7 @@ object Backup {
     private const val WEIGHT_FILE = "weigh_ins.csv"
     private const val CALORIE_FILE = "calorie_entries.csv"
     private const val GOAL_FILE = "goals.csv"
+    private const val FOOD_FILE = "foods.csv"
     private const val APP = "WeightCalTracker backup"
     private val WEIGHT_COLUMNS =
         listOf("measured_at", "weight_grams", "expression", "body_fat_tenths", "note")
@@ -61,6 +67,7 @@ object Backup {
     private val GOAL_COLUMNS = listOf(
         "type", "start_date", "end_date", "target_grams", "weekly_rate_grams", "range_grams",
     )
+    private val FOOD_COLUMNS = listOf("name", "category", "unit", "kcal", "item_name", "last_used")
 
     /** Far more than a lifetime of entries needs; also guards against picking the wrong file. */
     internal const val MAX_FILE_BYTES = 20_000_000
@@ -89,6 +96,16 @@ object Backup {
                 it.rangeGrams.toString(),
             )
         }
+        val foods = data.foods.sortedBy { it.id }.map {
+            listOf(
+                it.name,
+                it.category.orEmpty(),
+                it.unit.name,
+                it.kcal.toString(),
+                it.itemName.orEmpty(),
+                it.lastUsed?.toString().orEmpty(),
+            )
+        }
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             fun add(name: String, rows: List<List<String>>) {
@@ -100,6 +117,7 @@ object Backup {
             add(WEIGHT_FILE, listOf(WEIGHT_COLUMNS) + weighIns)
             add(CALORIE_FILE, listOf(CALORIE_COLUMNS) + calories)
             add(GOAL_FILE, listOf(GOAL_COLUMNS) + goals)
+            add(FOOD_FILE, listOf(FOOD_COLUMNS) + foods)
         }
         return bytes.toByteArray()
     }
@@ -141,7 +159,26 @@ object Backup {
                 ).also { require(it.isValid()) }
             }
         }
-        return LogData(weighIns, calories, goals)
+        val foods = if (version < FOODS_SINCE) {
+            emptyList()
+        } else {
+            rows(files, FOOD_FILE, FOOD_COLUMNS, protected) { row ->
+                Food(
+                    name = row[0],
+                    category = row[1].ifEmpty { null },
+                    unit = FoodUnit.valueOf(row[2]),
+                    kcal = row[3].toInt(),
+                    itemName = row[4].ifEmpty { null },
+                    lastUsed = row[5].ifEmpty { null }?.let(LocalDateTime::parse),
+                ).also { require(it.isValid()) }
+            }.also { foods ->
+                // Names are unique in the app, so a file with the same name twice is not one it wrote.
+                val seen = mutableSetOf<String>()
+                val repeated = foods.indexOfFirst { !seen.add(it.name.trim().lowercase()) }
+                if (repeated >= 0) throw BackupException(BackupProblem.DamagedRow(FOOD_FILE, repeated + 2))
+            }
+        }
+        return LogData(weighIns, calories, goals, foods)
     }
 
     private fun unzip(bytes: ByteArray): Map<String, String> = try {

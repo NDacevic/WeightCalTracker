@@ -1,10 +1,13 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Food
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 
 /** Reverses the change that returned it. */
 typealias Undo = suspend () -> Unit
@@ -17,7 +20,18 @@ interface LogRepository {
 
     suspend fun allCalorieEntries(): List<CalorieEntry>
 
-    /** Every weigh-in, calorie entry and goal, read at one moment. */
+    /** The saved foods, in the order they were saved. */
+    val foods: Flow<List<Food>>
+
+    /** Adds the food if its id is 0, otherwise replaces the one with that id. Returns its id. */
+    suspend fun saveFood(food: Food): Long
+
+    suspend fun deleteFood(id: Long): Undo
+
+    /** Notes that the food was picked [at] that time, for the recently used foods. */
+    suspend fun markFoodUsed(id: Long, at: LocalDateTime)
+
+    /** Every weigh-in, calorie entry, goal and saved food, read at one moment. */
     suspend fun snapshot(): LogData
 
     /** Adds the weigh-in if its id is 0, otherwise replaces the one with that id. */
@@ -30,10 +44,10 @@ interface LogRepository {
 
     suspend fun deleteCalorieEntry(id: Long): Undo
 
-    /** Adds all of [data], goals included, as new entries in one step. */
+    /** Adds all of [data], goals and foods included, as new entries in one step. */
     suspend fun add(data: LogData): Undo
 
-    /** Removes every weigh-in, calorie entry and goal and puts [data] in their place, in one step. */
+    /** Removes every weigh-in, calorie entry, goal and food and puts [data] in their place, in one step. */
     suspend fun replaceAll(data: LogData): Undo
 
     /** Like [replaceAll], but only for weigh-ins. */
@@ -44,6 +58,24 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
     private val weightDao = database.weightDao()
     private val calorieDao = database.calorieDao()
     private val bulkDao = database.bulkDao()
+    private val foodDao = database.foodDao()
+
+    override val foods: Flow<List<Food>> = foodDao.observeAll().map { list -> list.map { it.toModel() } }
+
+    override suspend fun saveFood(food: Food): Long {
+        val entity = food.toEntity()
+        if (food.id != 0L && foodDao.find(food.id) != null) {
+            foodDao.update(entity)
+            return food.id
+        }
+        return foodDao.insert(entity.copy(id = 0))
+    }
+
+    override suspend fun deleteFood(id: Long): Undo =
+        delete(id, foodDao::find, foodDao::delete, foodDao::insert)
+
+    override suspend fun markFoodUsed(id: Long, at: LocalDateTime) =
+        foodDao.markUsed(id, at.toEpochSecond(ZoneOffset.UTC))
 
     override val weighIns: Flow<List<WeighIn>> =
         weightDao.observeAll().map { list -> list.map { it.toModel() } }

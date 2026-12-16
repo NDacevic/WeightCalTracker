@@ -27,6 +27,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.RoundingMode
+import dev.nebojsadacevic.weightcaltracker.domain.Food
+import dev.nebojsadacevic.weightcaltracker.domain.FoodCheck
+import dev.nebojsadacevic.weightcaltracker.domain.appendTerm
+import dev.nebojsadacevic.weightcaltracker.domain.foodFactor
+import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodForm
+import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodFormEditor
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -42,6 +52,17 @@ class EditorViewModel(
     val state: StateFlow<EditorState?> = mutableState.asStateFlow()
 
     private var writing: Job? = null
+
+    private val picker = MutableStateFlow<FoodPicker?>(null)
+
+    /** The form of a food added from the picker. */
+    val foodForm = FoodFormEditor()
+
+    /** The food picker over the calorie editor; null while it is closed. */
+    val pickerState: StateFlow<FoodPickerUiState?> =
+        combine(picker, repository.foods, foodForm.form) { step, foods, form ->
+            step?.let { foodPickerState(it, foods, form) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addWeight(date: LocalDate = today.date.value) {
         mutableState.value = EditorState.Weight(
@@ -94,26 +115,114 @@ class EditorViewModel(
     }
 
     fun close() {
+        closeFoods()
         mutableState.value = null
     }
 
-    fun type(key: Char) = updateInput { it.type(key) }
+    fun type(key: Char) = keypad({ it.type(key) }) { updateInput { it.type(key) } }
 
-    fun backspace() = updateInput { it.backspace() }
+    fun backspace() = keypad({ it.backspace() }) { updateInput { it.backspace() } }
 
-    fun clearInput() = updateInput { ExpressionInput() }
+    fun clearInput() = keypad({ ExpressionInput() }) { updateInput { ExpressionInput() } }
+
+    /** Opens the food picker over the calorie editor. */
+    fun openFoods() {
+        if (mutableState.value is EditorState.Calories) picker.value = FoodPicker.Choosing()
+    }
+
+    fun closeFoods() {
+        picker.value = null
+        foodForm.close()
+    }
+
+    fun searchFoods(query: String) = picker.update { (it as? FoodPicker.Choosing)?.copy(query = query) ?: it }
+
+    /** Goes on to typing how much of [food]. */
+    fun pickFood(food: Food) = picker.update { FoodPicker.Amount(food, query = it?.query.orEmpty()) }
+
+    /** From the amount or a new food back to the list; from the list, closes the picker. */
+    fun backFromFoods() {
+        when (val step = picker.value) {
+            null -> Unit
+            is FoodPicker.Choosing -> closeFoods()
+            else -> {
+                foodForm.close()
+                picker.value = FoodPicker.Choosing(step.query)
+            }
+        }
+    }
+
+    /** Opens the food form, named after what was searched for. */
+    fun newFood() {
+        val query = picker.value?.query.orEmpty()
+        foodForm.open(FoodForm(name = query.trim()))
+        picker.value = FoodPicker.NewFood(query)
+    }
+
+    /** Saves the new food and goes on to typing how much of it. */
+    fun saveNewFood() {
+        foodForm.submit() ?: return
+        val food = (pickerState.value?.form?.check as? FoodCheck.Valid)?.food ?: return
+        viewModelScope.launch {
+            appMessages.attempt(uiText(R.string.change_not_saved)) {
+                val id = repository.saveFood(food)
+                foodForm.close()
+                picker.value = FoodPicker.Amount(food.copy(id = id), query = "")
+            }
+        }
+    }
+
+    /**
+     * Adds the amount of the picked food to the kcal field, after a + when something is there,
+     * names the meal after it if it has no name yet, and closes the picker.
+     */
+    fun addFoodToEntry() {
+        val step = picker.value as? FoodPicker.Amount ?: return
+        val amount = foodAmount(step.amount.text) ?: return
+        val term = "${step.food.kcal}×${Formats.decimal(foodFactor(step.food, amount))}"
+        mutableState.update { editor ->
+            if (editor !is EditorState.Calories) return@update editor
+            editor.copy(
+                input = ExpressionInput(appendTerm(editor.input.text, term)),
+                note = editor.note.ifBlank { step.food.name },
+            )
+        }
+        closeFoods()
+        val usedAt = LocalDateTime.of(today.date.value, today.time())
+        viewModelScope.launch { appMessages.attempt(uiText(R.string.change_not_saved)) { repository.markFoodUsed(step.food.id, usedAt) } }
+    }
+
+    /** Sends a key to the food picker's amount or new food when one is open, otherwise to the editor. */
+    private fun keypad(amount: (ExpressionInput) -> ExpressionInput, editor: () -> Unit) {
+        when (val step = picker.value) {
+            is FoodPicker.Amount -> picker.value = step.copy(amount = amount(step.amount))
+            is FoodPicker.NewFood -> foodForm.form.value?.let { foodForm.open(it.copy(kcal = amount(it.kcal))) }
+            else -> editor()
+        }
+    }
 
     /**
      * The = key: a finished calculation becomes its result, rounded as the field keeps it.
      * Anything else is left as it is.
      */
     fun evaluate() {
-        val field = mutableState.value?.activeField ?: return
-        updateInput { input ->
-            if (!Expression.isCalculation(input.text)) return@updateInput input
-            val value = Expression.evaluate(input.text) ?: return@updateInput input
-            ExpressionInput(Formats.decimal(value.setScale(field.decimals, RoundingMode.HALF_UP)))
+        when (val step = picker.value) {
+            is FoodPicker.Amount -> {
+                picker.value = step.copy(amount = evaluated(step.amount, NumberField.FOOD_AMOUNT))
+                return
+            }
+            is FoodPicker.NewFood -> return foodForm.evaluate()
+            else -> Unit
         }
+        val field = mutableState.value?.activeField ?: return
+        updateInput { evaluated(it, field) }
+    }
+
+    /** A finished calculation turned into its result, rounded as [field] keeps it; anything else as it is. */
+    private fun evaluated(input: ExpressionInput, field: NumberField): ExpressionInput {
+        if (!Expression.isCalculation(input.text)) return input
+        val value = Expression.evaluate(input.text) ?: return input
+        return ExpressionInput(Formats.decimal(value.setScale(field.decimals, RoundingMode.HALF_UP)))
     }
 
     fun moveCursor(field: NumberField, position: Int) {

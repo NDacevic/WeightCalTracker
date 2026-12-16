@@ -4,6 +4,8 @@ import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +45,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** The date, and for a weigh-in the time, as small buttons that open their pickers. */
+/**
+ * The date, and for a weigh-in the time, as small buttons that open their pickers. A calorie
+ * entry has the Foods button opposite them.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
@@ -51,7 +56,7 @@ internal fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     val today = editor.today
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PickerPill(R.drawable.ic_calendar, Formats.relativeDate(editor.date, today).resolve(), OceanType.LabelSmall) {
             pickingDate = true
         }
@@ -59,6 +64,10 @@ internal fun DateAndTime(editor: EditorState, viewModel: EditorViewModel) {
             PickerPill(R.drawable.ic_schedule, Formats.time(editor.time), OceanType.LabelSmall.copy(fontFamily = Headline)) {
                 pickingTime = true
             }
+        }
+        if (editor is EditorState.Calories) {
+            Spacer(Modifier.weight(1f))
+            FoodsButton(viewModel::openFoods)
         }
     }
 

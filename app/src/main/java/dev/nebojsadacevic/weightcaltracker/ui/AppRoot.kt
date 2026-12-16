@@ -49,6 +49,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.SquareIconButton
 import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalculatorsScreen
 import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalculatorsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorSheet
+import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodsScreen
+import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.components.OceanSnackbar
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
@@ -73,6 +75,7 @@ import java.time.LocalDate
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
     TODAY("today", R.string.home, R.drawable.ic_home),
     CALCULATORS("calculators", R.string.calculators, R.drawable.ic_calculate),
+    FOODS("foods", R.string.foods, R.drawable.ic_restaurant),
     STATISTICS("statistics", R.string.graph, R.drawable.ic_show_chart),
 }
 
@@ -363,6 +366,11 @@ private fun MainNavHost(
             val viewModel: CalculatorsViewModel = viewModel(factory = AppViewModels)
             val state by viewModel.state.collectAsStateWithLifecycle()
             state?.let { CalculatorsScreen(it, viewModel) }
+        }
+        composable(Destination.FOODS.route) {
+            val viewModel: FoodsViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let { FoodsScreen(it, viewModel) }
         }
         composable(Destination.STATISTICS.route) {
             val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)

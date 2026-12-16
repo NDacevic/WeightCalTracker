@@ -56,6 +56,21 @@ data class GoalEntity(
     @ColumnInfo(name = "range_grams") val rangeGrams: Int,
 )
 
+/** A saved food (PLAN 3.2). */
+@Entity(tableName = "food")
+data class FoodEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Null when the food has no category. */
+    val category: String?,
+    /** The name of a [dev.nebojsadacevic.weightcaltracker.domain.FoodUnit]. */
+    val unit: String,
+    val kcal: Int,
+    @ColumnInfo(name = "item_name") val itemName: String?,
+    /** Local wall-clock time as seconds since 1970, without any time zone; null if never picked. */
+    @ColumnInfo(name = "last_used") val lastUsed: Long?,
+)
+
 /** Every goal, oldest first. */
 private const val ALL_GOALS = "SELECT * FROM goal ORDER BY start_date, id"
 
@@ -64,6 +79,30 @@ private const val ALL_WEIGHTS = "SELECT * FROM weight_entry ORDER BY measured_at
 
 /** Every calorie entry, in the order they were logged. */
 private const val ALL_CALORIES = "SELECT * FROM calorie_entry ORDER BY date, id"
+
+/** Every saved food, in the order they were saved. */
+private const val ALL_FOODS = "SELECT * FROM food ORDER BY id"
+
+@Dao
+interface FoodDao {
+    @Query(ALL_FOODS)
+    fun observeAll(): Flow<List<FoodEntity>>
+
+    @Query("SELECT * FROM food WHERE id = :id")
+    suspend fun find(id: Long): FoodEntity?
+
+    @Insert
+    suspend fun insert(entity: FoodEntity): Long
+
+    @Update
+    suspend fun update(entity: FoodEntity)
+
+    @Query("DELETE FROM food WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("UPDATE food SET last_used = :lastUsed WHERE id = :id")
+    suspend fun markUsed(id: Long, lastUsed: Long)
+}
 
 @Dao
 interface GoalDao {
@@ -139,11 +178,12 @@ interface CalorieDao {
     suspend fun delete(id: Long)
 }
 
-/** Rows of the three tables, as read or to be written together. */
+/** Rows of the four tables, as read or to be written together. */
 data class Rows(
     val weights: List<WeightEntity> = emptyList(),
     val calories: List<CalorieEntity> = emptyList(),
     val goals: List<GoalEntity> = emptyList(),
+    val foods: List<FoodEntity> = emptyList(),
 )
 
 /** The ids of rows added together, so that they can be removed together. */
@@ -151,11 +191,12 @@ data class RowIds(
     val weights: List<Long>,
     val calories: List<Long>,
     val goals: List<Long>,
+    val foods: List<Long> = emptyList(),
 )
 
 /**
- * Changes to many entries at once. Each change covers weigh-ins, calorie entries and
- * goals in one transaction, so it is applied completely or not at all.
+ * Changes to many entries at once. Each change covers weigh-ins, calorie entries, goals
+ * and saved foods in one transaction, so it is applied completely or not at all.
  */
 @Dao
 interface BulkDao {
@@ -168,6 +209,9 @@ interface BulkDao {
     @Insert
     suspend fun insertGoals(entities: List<GoalEntity>): List<Long>
 
+    @Insert
+    suspend fun insertFoods(entities: List<FoodEntity>): List<Long>
+
     @Query("DELETE FROM weight_entry WHERE id IN (:ids)")
     suspend fun deleteWeights(ids: List<Long>)
 
@@ -176,6 +220,9 @@ interface BulkDao {
 
     @Query("DELETE FROM goal WHERE id IN (:ids)")
     suspend fun deleteGoals(ids: List<Long>)
+
+    @Query("DELETE FROM food WHERE id IN (:ids)")
+    suspend fun deleteFoods(ids: List<Long>)
 
     @Query("DELETE FROM weight_entry")
     suspend fun clearWeights()
@@ -186,6 +233,9 @@ interface BulkDao {
     @Query("DELETE FROM goal")
     suspend fun clearGoals()
 
+    @Query("DELETE FROM food")
+    suspend fun clearFoods()
+
     @Query(ALL_WEIGHTS)
     suspend fun weights(): List<WeightEntity>
 
@@ -195,14 +245,18 @@ interface BulkDao {
     @Query(ALL_GOALS)
     suspend fun goals(): List<GoalEntity>
 
+    @Query(ALL_FOODS)
+    suspend fun foods(): List<FoodEntity>
+
     /** Everything, read at one moment. */
     @Transaction
-    suspend fun snapshot(): Rows = Rows(weights(), calories(), goals())
+    suspend fun snapshot(): Rows = Rows(weights(), calories(), goals(), foods())
 
     /** Returns the ids of the added rows. */
     @Transaction
-    suspend fun add(rows: Rows): RowIds =
-        RowIds(insertWeights(rows.weights), insertCalories(rows.calories), insertGoals(rows.goals))
+    suspend fun add(rows: Rows): RowIds = RowIds(
+        insertWeights(rows.weights), insertCalories(rows.calories), insertGoals(rows.goals), insertFoods(rows.foods),
+    )
 
     @Transaction
     suspend fun remove(ids: RowIds) {
@@ -210,6 +264,7 @@ interface BulkDao {
         ids.weights.chunked(500).forEach { deleteWeights(it) }
         ids.calories.chunked(500).forEach { deleteCalories(it) }
         ids.goals.chunked(500).forEach { deleteGoals(it) }
+        ids.foods.chunked(500).forEach { deleteFoods(it) }
     }
 
     /** Returns the weigh-ins that were there before. */
@@ -221,19 +276,20 @@ interface BulkDao {
         return before
     }
 
-    /** Puts [rows] in place of every row of the three tables. Returns what was there before. */
+    /** Puts [rows] in place of every row of the four tables. Returns what was there before. */
     @Transaction
     suspend fun replaceAll(rows: Rows): Rows {
         val before = snapshot()
         clearWeights()
         clearCalories()
         clearGoals()
+        clearFoods()
         add(rows)
         return before
     }
 }
 
-@Database(entities = [WeightEntity::class, CalorieEntity::class, GoalEntity::class], version = 3)
+@Database(entities = [WeightEntity::class, CalorieEntity::class, GoalEntity::class, FoodEntity::class], version = 4)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
@@ -243,11 +299,13 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun goalDao(): GoalDao
 
+    abstract fun foodDao(): FoodDao
+
     companion object {
         fun open(context: Context, name: String = "weightcaltracker.db"): AppDatabase =
             Room.databaseBuilder<AppDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(CaloriesBecomeEntries, AddGoals)
+                .addMigrations(CaloriesBecomeEntries, AddGoals, AddFoods)
                 .build()
     }
 }

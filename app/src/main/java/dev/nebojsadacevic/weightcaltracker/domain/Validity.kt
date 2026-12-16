@@ -35,3 +35,10 @@ fun Goal.isValid(): Boolean {
         rangeGrams in GRAMS_PER_TENTH_KG..MAX_RANGE_GRAMS &&
         (endDate == null || !endDate.isBefore(startDate))
 }
+
+/** Whether this food could have come from the food form. */
+fun Food.isValid(): Boolean =
+    name.isNotBlank() && name.length <= MAX_FOOD_NAME_LENGTH &&
+        (category == null || (category.isNotBlank() && category.length <= MAX_FOOD_NAME_LENGTH)) &&
+        kcal in 0..MAX_FOOD_KCAL &&
+        (itemName == null || (unit == FoodUnit.PER_ITEM && itemName.isNotBlank() && itemName.length <= MAX_FOOD_NAME_LENGTH))

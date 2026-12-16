@@ -62,12 +62,6 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Weekly and monthly summaries, for example every four weeks: "From 3 Aug to 31 Aug you lost 2,0 kg, at 0,5 kg/week. 6,0 kg to go"
 - Body fat trend and statistics
 - Body fat from tape measurements (US Navy method): log waist, neck and, for women, hip; sex and height in Settings. Men: 86,010 × log₁₀(waist − neck) − 70,041 × log₁₀(height) + 36,76; women: 163,205 × log₁₀(waist + hip − neck) − 97,684 × log₁₀(height) − 78,387 (inches). Shown beside the body fat logged by hand, with a trend
-- Saved foods, picked in the calorie editor so that "239 × 1,5" needs no lookup. Each food has its kcal per unit, in one of three kinds of unit:
-  - per 100 g, for most foods (grilled whole chicken 239, cooked rice 121)
-  - per cl, for drinks (whiskey and rum 25, Innis & Gunn 60)
-  - per item, for things counted whole (a pizza dough 750)
-  
-  Foods can be grouped (meat, cheese, bread, vegetables, fruit, alcohol, custom). The "Food Items" sheet in the Caloriecounters spreadsheet is the starting list, about 20 foods with these units and groups
 - Home screen widget for quick entry
 - Health Connect integration (read weight from a smart scale)
 - Automatic scheduled backup
@@ -242,17 +236,19 @@ One ZIP file, exported and restored from Settings:
 
 | File | Contents |
 |---|---|
-| `format.csv` | Marks the file as a backup and gives the format version (3) |
+| `format.csv` | Marks the file as a backup and gives the format version (4) |
 | `weigh_ins.csv` | date and time, weight in grams, expression, body fat in tenths, note |
 | `calorie_entries.csv` | date, kcal, expression, meal note |
 | `goals.csv` | type, start and end date, target, planned rate, range (version 2) |
+| `foods.csv` | name, category, unit, kcal per unit, item name, when last picked (version 4) |
 
 - Goals came with M4 as format version 2, which still reads version 1 (a version 1 backup has no goals).
+- Saved foods came with format version 4; earlier versions restore without foods. A file with two foods of the same name (capitals not counting) counts as damaged.
 - Version 3 protects the CSV files against spreadsheet formulas: a field starting with `=`, `+`, `-`, `@`, a tab, a carriage return or `'` gets a leading `'`, which restoring removes. Versions 1 and 2 still read as before.
 - A damaged or unknown file restores nothing. Neither does one with a value the app does not allow when typing (such as a weight outside 1–500 kg or a note over 1000 characters): it counts as a damaged row.
 - Restoring asks each time whether to **merge** or **replace**:
-  - *Merge* adds the entries the app does not have. A weigh-in counts as present if there is one at the same date and time; a calorie entry has to be identical, so one edited since the backup is added again.
-  - *Replace* removes everything in the app first, goals included.
+  - *Merge* adds the entries the app does not have. A weigh-in counts as present if there is one at the same date and time; a calorie entry has to be identical, so one edited since the backup is added again. A food counts as present if one has the same name, and the app's own is kept.
+  - *Replace* removes everything in the app first, goals and foods included.
 - Imports and restores can be undone from the message that follows.
 
 ### 7.3 Keeping data safe
@@ -271,15 +267,16 @@ The data only exists on the phone, so:
 |---|---|
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
 | **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
-| **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
+| **Calorie day** | One day's calorie entries and their total, to add or edit (8.3). The calorie editor's Foods button opens a picker: recently used foods (5), then all by category, a search and New food. A food's amount (grams, cl or items, on the keypad, with its kcal shown) is added to the kcal field as `239×1,5`, after a + when something is there, and names the meal if it has none |
 | **Calculators** | A tab between Home and Graph: the period average, target and estimated burn, then a tile per calculator that opens it in a sheet with its answer, inputs and keypad (8.4) |
+| **Foods** | A tab between Calculators and Graph (saved foods redesign): the number of saved foods, a search with Add food, and the foods by category (categories in Swedish alphabetical order, No category last). A food opens the food form in a sheet: name, category (one in use, a new one, or none), unit (per 100 g, per cl, per item, with an optional item name), kcal per unit on the keypad, Save and Delete (with Undo). A category exists while a food is in it. Changing or deleting a food leaves logged entries as they are |
 | **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
 | **History** | Days listed newest first, grouped by month with the month's averages (history redesign): a date tile (cobalt for today) beside a card with the weight, body fat, calories and notes. This month and the last are open; older months are one row each until tapped. Tap the weight or calories to edit, or the + pill to add. Opened from Graph's top bar, not a tab of its own |
 | **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) in the top right corner of every card, which opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
 | **Settings** | The goal card (elevated, with Change goal and End goal, or Set goal), then cards under Trend (smoothing and prediction steppers, the weighting slider), Calories (weeks, daily target, the auto-adjust switch, burn weeks) and Data (Libra import, backup export and restore), as in the settings redesign |
 
-Bottom navigation between the main screens: Home, Calculators and Graph; Settings reached from the top bar. Dark only.
+Bottom navigation between the main screens: Home, Calculators, Foods and Graph; Settings reached from the top bar. Dark only.
 
 Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Settings (data only).
 
@@ -552,6 +549,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Daily calories chart sharing the time axis
   - [x] Details button in the Statistics top bar, opening the figures on their own screen; the statistics settings moved to the Settings screen
 - [ ] **M6 – Extras:** picked from 3.2
+  - [x] Saved foods (database version 4, backup format version 4)
 - [x] **Calculators** (8.4): target average, what-if average, weekdays and weekends, training and rest days, diet break planner, reverse diet planner
 
 ### Open questions
@@ -620,3 +618,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-16 | Settings redesigned: the goal card on the elevated surface with Change goal and End goal side by side, Trend, Calories and Data as cards under sky-blue headers, steppers whose number can still be typed, a slider and a switch in Ocean colours, and Data rows with icon badges. The goal form keeps its fields, restyled. The last old components are removed |
 | 2026-12-16 | Calculators built (8.4), from the calculators redesign: a tab between Home and Graph with six tiles, each opening a sheet. A started reverse diet sets the daily target until its last step, with auto-adjust waiting; the diet break's weeks are remembered |
 | 2026-12-16 | Reminder notifications dropped from the ideas: not wanted |
+| 2026-12-16 | Saved foods built from the saved foods redesign: a Foods tab between Calculators and Graph, categories made by the user (one exists while a food is in it), and a picker in the calorie editor that adds a portion's calculation. Database version 4 and backup format version 4 add foods. The app starts without foods |

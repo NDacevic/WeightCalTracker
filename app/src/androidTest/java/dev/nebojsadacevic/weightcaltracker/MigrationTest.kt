@@ -9,12 +9,16 @@ import dev.nebojsadacevic.weightcaltracker.data.RoomLogRepository
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Food
+import dev.nebojsadacevic.weightcaltracker.domain.FoodUnit
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Opens a database as an earlier version of the app left it. */
 class MigrationTest {
@@ -101,6 +105,47 @@ class MigrationTest {
                 assertEquals(emptyList<Goal>(), goals.allGoals())
                 goals.setGoal(Goal(type = GoalType.LOSE, startDate = LocalDate.parse("2026-12-01"), targetGrams = 80_000, weeklyRateGrams = 500), LocalDate.parse("2026-12-01"))
                 assertEquals(1, goals.allGoals().size)
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun foodsAreAddedWithoutTouchingTheGoals() {
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        val connection = AndroidSQLiteDriver().open(file.path)
+        // Version 3, as in app/schemas/.../3.json
+        listOf(
+            "CREATE TABLE `weight_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`measured_at` INTEGER NOT NULL, `date` INTEGER NOT NULL, " +
+                "`weight_grams` INTEGER NOT NULL, `expression` TEXT, " +
+                "`body_fat_tenths` INTEGER, `note` TEXT)",
+            "CREATE INDEX `index_weight_entry_date` ON `weight_entry` (`date`)",
+            "CREATE TABLE `calorie_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`date` INTEGER NOT NULL, `kcal` INTEGER NOT NULL, " +
+                "`expression` TEXT NOT NULL, `note` TEXT)",
+            "CREATE INDEX `index_calorie_entry_date` ON `calorie_entry` (`date`)",
+            "CREATE TABLE `goal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, " +
+                "`start_date` INTEGER NOT NULL, `end_date` INTEGER, `target_grams` INTEGER NOT NULL, " +
+                "`weekly_rate_grams` INTEGER NOT NULL, `range_grams` INTEGER NOT NULL)",
+            "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+            "INSERT INTO goal (type, start_date, target_grams, weekly_rate_grams, range_grams) " +
+                "VALUES ('LOSE', 20000, 80000, 500, 1000)",
+            "PRAGMA user_version = 3",
+        ).forEach(connection::execSQL)
+        connection.close()
+
+        val database = AppDatabase.open(context, name)
+        try {
+            runBlocking {
+                assertEquals(1, RoomGoalRepository(database).allGoals().size)
+                val log = RoomLogRepository(database)
+                assertEquals(emptyList<Food>(), log.foods.first())
+                val id = log.saveFood(Food(name = "Kiwi", unit = FoodUnit.PER_100_G, kcal = 56))
+                log.markFoodUsed(id, LocalDateTime.parse("2026-12-16T12:00"))
+                assertEquals(LocalDateTime.parse("2026-12-16T12:00"), log.foods.first().single().lastUsed)
             }
         } finally {
             database.close()

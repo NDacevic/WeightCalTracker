@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.nebojsadacevic.weightcaltracker.WeightCalApplication
 import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalculatorsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
+import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.history.HistoryViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.settings.SettingsViewModel
@@ -33,6 +34,7 @@ val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     initializer { with(app()) { GoalViewModel(goals, logStore, today, settings, appMessages) } }
     initializer { with(app()) { SettingsViewModel(entries, appMessages, today) } }
     initializer { with(app()) { CalculatorsViewModel(logStore, today, settings, goals, appMessages) } }
+    initializer { with(app()) { FoodsViewModel(entries, appMessages) } }
 }
 
 private fun CreationExtras.app() = this[APPLICATION_KEY] as WeightCalApplication

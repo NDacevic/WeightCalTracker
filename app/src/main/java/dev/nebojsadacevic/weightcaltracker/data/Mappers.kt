@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Food
+import dev.nebojsadacevic.weightcaltracker.domain.FoodUnit
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
@@ -66,10 +68,31 @@ internal fun Goal.toEntity() = GoalEntity(
     rangeGrams = rangeGrams,
 )
 
+internal fun FoodEntity.toModel() = Food(
+    id = id,
+    name = name,
+    category = category,
+    unit = FoodUnit.valueOf(unit),
+    kcal = kcal,
+    itemName = itemName,
+    lastUsed = lastUsed?.let { LocalDateTime.ofEpochSecond(it, 0, ZoneOffset.UTC) },
+)
+
+internal fun Food.toEntity() = FoodEntity(
+    id = id,
+    name = name,
+    category = category,
+    unit = unit.name,
+    kcal = kcal,
+    itemName = itemName,
+    lastUsed = lastUsed?.toEpochSecond(ZoneOffset.UTC),
+)
+
 internal fun Rows.toModel() = LogData(
     weighIns = weights.map { it.toModel() },
     calorieEntries = calories.map { it.toModel() },
     goals = goals.map { it.toModel() },
+    foods = foods.map { it.toModel() },
 )
 
 /** Rows for everything in [LogData], as new rows that the database gives ids to. */
@@ -77,4 +100,5 @@ internal fun LogData.toNewRows() = Rows(
     weights = weighIns.map { it.copy(id = 0).toEntity() },
     calories = calorieEntries.map { it.copy(id = 0).toEntity() },
     goals = goals.map { it.copy(id = 0).toEntity() },
+    foods = foods.map { it.copy(id = 0).toEntity() },
 )

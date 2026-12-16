@@ -2,13 +2,14 @@ package dev.nebojsadacevic.weightcaltracker.domain
 
 import java.time.LocalDate
 
-/** A set of logged entries: everything in the app, or what a file holds. */
+/** A set of logged entries, goals and saved foods: everything in the app, or what a file holds. */
 data class LogData(
     val weighIns: List<WeighIn> = emptyList(),
     val calorieEntries: List<CalorieEntry> = emptyList(),
     val goals: List<Goal> = emptyList(),
+    val foods: List<Food> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = weighIns.isEmpty() && calorieEntries.isEmpty() && goals.isEmpty()
+    val isEmpty: Boolean get() = weighIns.isEmpty() && calorieEntries.isEmpty() && goals.isEmpty() && foods.isEmpty()
 
     // Built once, on first use, rather than once for each of the two dates below.
     private val dates: List<LocalDate> by lazy {
@@ -21,7 +22,8 @@ data class LogData(
 }
 
 /**
- * The entries of [incoming] that [existing] does not have yet, ready to be added.
+ * The entries of [incoming] that [existing] does not have yet, ready to be added, with its
+ * goals and foods likewise (see [missingGoals] and [missingFoods]).
  *
  * A weigh-in counts as present if there is one at the same date and time, so that
  * one corrected in the app is not added again. A calorie entry has no time, so
@@ -40,6 +42,7 @@ fun missingEntries(existing: LogData, incoming: LogData): LogData {
         weighIns.map { it.copy(id = 0) },
         calories.map { it.copy(id = 0) },
         missingGoals(existing.goals, incoming.goals),
+        missingFoods(existing.foods, incoming.foods),
     )
 }
 

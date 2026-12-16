@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.data
 
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
+import dev.nebojsadacevic.weightcaltracker.domain.Food
+import dev.nebojsadacevic.weightcaltracker.domain.FoodUnit
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
@@ -66,6 +68,39 @@ class BackupTest {
     }
 
     @Test
+    fun foodsSurviveABackup() {
+        val data = LogData(
+            foods = listOf(
+                Food(name = "Grilled chicken, \"m. skinn\"", category = "Kött", unit = FoodUnit.PER_100_G, kcal = 239,
+                    lastUsed = LocalDateTime.parse("2026-12-16T12:30")),
+                Food(name = "Pizza dough", unit = FoodUnit.PER_ITEM, kcal = 750, itemName = "dough"),
+                Food(name = "=Whiskey", category = "Alkohol", unit = FoodUnit.PER_CL, kcal = 25),
+            ),
+        )
+        assertEquals(data, Backup.read(Backup.write(data)))
+    }
+
+    @Test
+    fun aBackupFromBeforeFoodsStillReads() {
+        val format = "format.csv" to "WeightCalTracker backup,3\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
+        assertEquals(LogData(), Backup.read(zip(format, weights, calories, goals)))
+    }
+
+    @Test
+    fun aBackupWithTheSameFoodTwiceRestoresNothing() {
+        val format = "format.csv" to "WeightCalTracker backup,4\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
+        val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
+        val foods = "foods.csv" to "name,category,unit,kcal,item_name,last_used\r\nKiwi,,PER_100_G,56,,\r\nkiwi,,PER_100_G,60,,\r\n"
+        val problem = assertThrows(BackupException::class.java) { Backup.read(zip(format, weights, calories, goals, foods)) }.problem
+        assertEquals(BackupProblem.DamagedRow("foods.csv", 3), problem)
+    }
+
+    @Test
     fun aBackupFromBeforeGoalsStillReads() {
         val format = "format.csv" to "WeightCalTracker backup,1\r\n"
         val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n2026-11-30T07:00,95000,,,\r\n"
@@ -107,7 +142,7 @@ class BackupTest {
         listOf(
             "not a zip".toByteArray(),
             zip("other.txt" to "hello"),
-            zip("format.csv" to "WeightCalTracker backup,4\r\n", weights, calories),
+            zip("format.csv" to "WeightCalTracker backup,5\r\n", weights, calories),
             zip(format, weights),
             zip(format, weights, badRow),
         ).forEach { bytes ->

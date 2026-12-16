@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,7 +78,9 @@ private val DISMISS_DRAG = 120.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorSheet(editor: EditorState, viewModel: EditorViewModel, modifier: Modifier = Modifier) {
-    BackHandler(onBack = viewModel::close)
+    val picker by viewModel.pickerState.collectAsStateWithLifecycle()
+    // Back leaves the food picker a step at a time before it closes the editor.
+    BackHandler { if (picker != null) viewModel.backFromFoods() else viewModel.close() }
     val focusManager = LocalFocusManager.current
     // The system keyboard is only used for the note.
     val typingNote = WindowInsets.isImeVisible
@@ -142,23 +145,30 @@ fun EditorSheet(editor: EditorState, viewModel: EditorViewModel, modifier: Modif
                             .size(width = 40.dp, height = 4.dp)
                             .background(Ocean.Border, CircleShape),
                     )
-                    Header(title(editor), viewModel::close)
-                    DateAndTime(editor, viewModel)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (editor) {
-                        is EditorState.Weight -> WeightFields(editor, viewModel)
-                        is EditorState.Calories -> CalorieFields(editor, viewModel)
+                    if (picker == null) {
+                        Header(title(editor), viewModel::close)
+                        DateAndTime(editor, viewModel)
                     }
                 }
-                Actions(editor, viewModel)
-                if (!typingNote) {
-                    Keypad(
-                        onKey = { focusManager.clearFocus(); viewModel.type(it) },
-                        onBackspace = viewModel::backspace,
-                        onClear = viewModel::clearInput,
-                        onEquals = viewModel::evaluate,
-                    )
+                val foods = picker
+                if (foods != null) {
+                    FoodPickerContent(foods, viewModel)
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        when (editor) {
+                            is EditorState.Weight -> WeightFields(editor, viewModel)
+                            is EditorState.Calories -> CalorieFields(editor, viewModel)
+                        }
+                    }
+                    Actions(editor, viewModel)
+                    if (!typingNote) {
+                        Keypad(
+                            onKey = { focusManager.clearFocus(); viewModel.type(it) },
+                            onBackspace = viewModel::backspace,
+                            onClear = viewModel::clearInput,
+                            onEquals = viewModel::evaluate,
+                        )
+                    }
                 }
             }
         }

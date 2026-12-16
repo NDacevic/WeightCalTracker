@@ -42,6 +42,7 @@
     <string name="no_value">–</string>
     <string name="list_two">%1$s and %2$s</string>
     <string name="list_three">%1$s, %2$s and %3$s</string>
+    <string name="list_four">%1$s, %2$s, %3$s and %4$s</string>
     <string name="date_range">From %1$s to %2$s</string>
 
     <plurals name="days">
@@ -478,4 +479,53 @@
         <item quantity="one">+%1$d / %2$d wk</item>
         <item quantity="other">+%1$d / %2$d wks</item>
     </plurals>
+    <plurals name="saved_foods">
+        <item quantity="one">%d saved food</item>
+        <item quantity="other">%d saved foods</item>
+    </plurals>
+
+    <!-- Saved foods (saved foods redesign) -->
+    <string name="foods">Foods</string>
+    <string name="search_foods">Search foods</string>
+    <string name="search_saved_foods">Search saved foods</string>
+    <string name="clear_search">Clear search</string>
+    <string name="add_food">Add food</string>
+    <string name="no_foods_title">No saved foods yet</string>
+    <string name="no_foods_text">Save foods with their calories per 100 g, cl or item, so that logging a portion takes one tap.</string>
+    <string name="no_match_title">No foods matching “%1$s”</string>
+    <string name="no_match_text">Check the spelling or add it as a new saved food.</string>
+    <string name="add_named">Add “%1$s”</string>
+    <string name="no_category">No category</string>
+    <string name="edit_food">Edit food</string>
+    <string name="food_name">Name</string>
+    <string name="food_name_hint">e.g. Grilled chicken, with skin</string>
+    <string name="category_optional">Category (optional)</string>
+    <string name="category_none">None</string>
+    <string name="new_category">+ New category</string>
+    <string name="new_category_hint">New category name</string>
+    <string name="food_unit">Unit</string>
+    <string name="per_100_g">per 100 g</string>
+    <string name="per_cl">per cl</string>
+    <string name="per_item">per item</string>
+    <string name="item_name_optional">Item name (optional)</string>
+    <string name="item_name_hint">e.g. dough, slice</string>
+    <string name="kcal_per">kcal / %1$s</string>
+    <string name="per_unit_line">%1$d kcal / %2$s</string>
+    <string name="unit_100_g">100 g</string>
+    <string name="unit_g">g</string>
+    <string name="unit_cl">cl</string>
+    <string name="unit_item">item</string>
+    <string name="save_food">Save food</string>
+    <string name="food_deleted">Deleted %1$s</string>
+    <string name="food_name_taken">Already a food called %1$s</string>
+    <string name="food_name_too_long">At most 100 characters</string>
+    <string name="foods_button">Foods</string>
+    <string name="pick_food">Pick a food</string>
+    <string name="new_food">New food</string>
+    <string name="recently_used">Recently used</string>
+    <string name="picker_empty">No saved foods yet. Add your first one with New food.</string>
+    <string name="back_to_foods">Back to foods</string>
+    <string name="amount">Amount</string>
+    <string name="amount_preview">%1$s %2$s of %3$s = %4$d kcal</string>
+    <string name="add_to_entry">Add to entry</string>
 </resources>

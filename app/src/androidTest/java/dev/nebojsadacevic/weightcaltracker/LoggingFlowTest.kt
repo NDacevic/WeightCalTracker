@@ -76,6 +76,7 @@ class LoggingFlowTest {
             val repository = application.entries
             repository.allWeighIns().forEach { repository.deleteWeighIn(it.id) }
             repository.allCalorieEntries().forEach { repository.deleteCalorieEntry(it.id) }
+            repository.snapshot().foods.forEach { repository.deleteFood(it.id) }
             application.goals.replaceAll(emptyList())
             // The settings are remembered between runs, so every test starts from the defaults.
             application.settings.setSmoothing(7)
@@ -866,5 +867,34 @@ class LoggingFlowTest {
         click(hasTestTag("stop reverse diet"))
         click(hasTestTag("confirm stop"))
         waitFor(hasTestTag("start reverse diet"))
+    }
+
+    @Test
+    fun aSavedFoodIsAddedToACalorieEntry() {
+        click(hasText("Foods") and hasClickAction())
+        waitForText("No saved foods yet")
+        click(hasTestTag("foods message action"))
+        app.onNodeWithTag("food name").performTextInput("Grilled chicken")
+        click(hasTestTag("food kcal"))
+        press("239")
+        click(hasTestTag("save food"))
+        waitForText("239 kcal / 100 g")
+        screenshot("17-foods")
+
+        // Picked in the calorie editor, its portion goes into the calculation and names the meal
+        click(hasText("Home") and hasClickAction())
+        click(hasTestTag("calories card"))
+        click(hasTestTag("foods button"))
+        waitForText("Pick a food")
+        screenshot("17b-food-picker")
+        click(hasTestTag("food Grilled chicken"))
+        press("150")
+        waitForText("= 359 kcal")
+        screenshot("17c-food-amount")
+        click(hasTestTag("add to entry"))
+        waitForText("239×1,5")
+        waitForText("Grilled chicken")
+        save()
+        waitForText("Saved 359 kcal")
     }
 }

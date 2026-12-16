@@ -52,7 +52,13 @@ enum class NumberField(
     TRAINING_DAYS(decimals = 0, min = 1, max = 6),
 
     /** A number of weeks, such as how long a diet runs before its break. */
-    WEEKS(decimals = 0, min = 1, max = 104);
+    WEEKS(decimals = 0, min = 1, max = 104),
+
+    /** A saved food's calories per 100 g, cl or item. */
+    FOOD_KCAL(decimals = 0, min = 0, max = MAX_FOOD_KCAL),
+
+    /** How much of a saved food: grams, cl or items, such as 0,5 of a pizza dough. */
+    FOOD_AMOUNT(decimals = 2, min = 0, max = 100_000);
 
     /** Whether [value] is within this field's limits. */
     operator fun contains(value: BigDecimal): Boolean = value >= BigDecimal(min) && value <= BigDecimal(max)
