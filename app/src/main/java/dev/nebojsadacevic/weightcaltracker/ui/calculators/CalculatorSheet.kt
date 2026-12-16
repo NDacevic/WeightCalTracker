@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -61,28 +63,35 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorSheet(calculator: Calculator, state: CalculatorsUiState, viewModel: CalculatorsViewModel) {
+    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ModalBottomSheet(
         onDismissRequest = viewModel::close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = shape,
         containerColor = Ocean.Surface,
         contentColor = Ocean.Ice,
         tonalElevation = 0.dp,
         scrimColor = Ocean.Abyss.copy(alpha = 0.75f),
-        dragHandle = {
+        // The handle and the room for the navigation bar are inside the hairline below.
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+    ) {
+        // The hairline goes round the content rather than the sheet: the sheet is moved into
+        // place after it is drawn, so a border on it would not line up with what is seen.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .border(Hairline, shape)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Box(
                 Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
+                    .align(Alignment.CenterHorizontally)
                     .size(width = 40.dp, height = 4.dp)
                     .background(Ocean.Border, CircleShape),
             )
-        },
-        modifier = Modifier.border(Hairline, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-    ) {
-        Column(
-            Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
             Header(calculator, onReset = { viewModel.reset(calculator) }, onClose = viewModel::close)
             Answer(calculator, state)
             Column(
