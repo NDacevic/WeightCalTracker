@@ -411,10 +411,8 @@ class LoggingFlowTest {
         runBlocking {
             val repository = (app.activity.application as WeightCalApplication).entries
             repository.saveWeighIn(WeighIn(measuredAt = LocalDate.now().atTime(7, 0), grams = 95_600, bodyFatTenths = 180, note = "A long note"))
-            // Both are Thursdays, months before the last one
-            listOf("2026-03-05", "2026-03-12").forEach {
-                repository.saveWeighIn(WeighIn(measuredAt = LocalDate.parse(it).atTime(7, 0), grams = 90_000))
-            }
+            // Two days in March, months before the last one, on a weekday other than today's
+            marchDays.forEach { repository.saveWeighIn(WeighIn(measuredAt = it.atTime(7, 0), grams = 90_000)) }
         }
         openHistory()
         // Today: the weight, body fat and note, and a button to add calories
@@ -424,14 +422,25 @@ class LoggingFlowTest {
         waitFor(hasContentDescription("Add calories for ", substring = true))
         // March is one row with its average, its days hidden
         waitFor(hasTestTag("month 2026-03") and hasText("90,0 kg", substring = true))
-        app.onAllNodes(hasText("Thu")).assertCountEquals(0)
+        val weekday = Formats.weekday(marchDays.first())
+        app.onAllNodes(hasText(weekday)).assertCountEquals(0)
         screenshot("5b-history-closed-month")
 
         click(hasTestTag("month 2026-03"))
-        waitForText("Thu")
-        app.onAllNodes(hasText("Thu")).assertCountEquals(2)
+        waitForText(weekday)
+        app.onAllNodes(hasText(weekday)).assertCountEquals(2)
         click(hasTestTag("month 2026-03"))
-        waitUntilGone(hasText("Thu"))
+        waitUntilGone(hasText(weekday))
+    }
+
+    /**
+     * Two days a week apart in March 2026, three weekdays after today's, so that today's row
+     * never shows the same weekday.
+     */
+    private val marchDays: List<LocalDate> by lazy {
+        val weekday = LocalDate.now().dayOfWeek.plus(3)
+        val first = generateSequence(LocalDate.of(2026, 3, 2)) { it.plusDays(1) }.first { it.dayOfWeek == weekday }
+        listOf(first, first.plusWeeks(1))
     }
 
     /** Ten weigh-ins, one a day, each 100 g heavier than the day after it. */
