@@ -68,7 +68,6 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
   - per item, for things counted whole (a pizza dough 750)
   
   Foods can be grouped (meat, cheese, bread, vegetables, fruit, alcohol, custom). The "Food Items" sheet in the Caloriecounters spreadsheet is the starting list, about 20 foods with these units and groups
-- Reminder notification (for example, morning weigh-in)
 - Home screen widget for quick entry
 - Health Connect integration (read weight from a smart scale)
 - Automatic scheduled backup
@@ -620,3 +619,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | Calculators (8.4): wait for a design; app keypad; target and what-if average from Home's interval up to Sunday; the reverse diet can step the daily target |
 | 2026-12-16 | Settings redesigned: the goal card on the elevated surface with Change goal and End goal side by side, Trend, Calories and Data as cards under sky-blue headers, steppers whose number can still be typed, a slider and a switch in Ocean colours, and Data rows with icon badges. The goal form keeps its fields, restyled. The last old components are removed |
 | 2026-12-16 | Calculators built (8.4), from the calculators redesign: a tab between Home and Graph with six tiles, each opening a sheet. A started reverse diet sets the daily target until its last step, with auto-adjust waiting; the diet break's weeks are remembered |
+| 2026-12-16 | Reminder notifications dropped from the ideas: not wanted |
