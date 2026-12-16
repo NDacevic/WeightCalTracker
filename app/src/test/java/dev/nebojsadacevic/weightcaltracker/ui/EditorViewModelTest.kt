@@ -362,6 +362,13 @@ class EditorViewModelTest {
         type("1÷2")
         viewModel.addFoodToEntry()
         assertEquals("750×0,5", calorieEditor.input.text)
+
+        // A whole item adds its kcal alone
+        viewModel.openFoods()
+        viewModel.pickFood(repository.foods.value.single())
+        type("1")
+        viewModel.addFoodToEntry()
+        assertEquals("750×0,5+750", calorieEditor.input.text)
     }
 
     @Test

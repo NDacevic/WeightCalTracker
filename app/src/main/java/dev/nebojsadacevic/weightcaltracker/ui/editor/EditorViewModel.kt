@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import java.math.RoundingMode
 import dev.nebojsadacevic.weightcaltracker.domain.Food
 import dev.nebojsadacevic.weightcaltracker.domain.FoodCheck
@@ -179,7 +180,9 @@ class EditorViewModel(
     fun addFoodToEntry() {
         val step = picker.value as? FoodPicker.Amount ?: return
         val amount = foodAmount(step.amount.text) ?: return
-        val term = "${step.food.kcal}×${Formats.decimal(foodFactor(step.food, amount))}"
+        val factor = foodFactor(step.food, amount)
+        // A whole portion, such as one item or 100 g of a food per 100 g, needs no ×1.
+        val term = if (factor.compareTo(BigDecimal.ONE) == 0) "${step.food.kcal}" else "${step.food.kcal}×${Formats.decimal(factor)}"
         mutableState.update { editor ->
             if (editor !is EditorState.Calories) return@update editor
             editor.copy(
