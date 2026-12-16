@@ -138,7 +138,6 @@ private fun TrainingAnswer(state: CalculatorsUiState) {
 private fun DietBreakAnswer(state: CalculatorsUiState) {
     val plan = state.dietBreak ?: return NeedsInput()
     val breakDate = Formats.date(plan.breakStart)
-    val burn = (state.app.burn as? Burn.Estimated)?.estimate?.kcal
     AnswerBanner(
         label = stringResource(R.string.diet_progress),
         value = when (plan.phase) {
@@ -154,10 +153,10 @@ private fun DietBreakAnswer(state: CalculatorsUiState) {
                     pluralStringResource(R.plurals.weeks_count, plan.weeksToBreak, plan.weeksToBreak),
                     breakDate,
                 )
-                DietPhase.BREAK_DUE -> stringResource(R.string.break_due_now, breakDate)
+                DietPhase.BREAK_DUE -> stringResource(R.string.break_due_now, breakDate, Formats.date(plan.breakEnd))
                 DietPhase.BREAK_PASSED -> stringResource(R.string.break_was_due, breakDate)
             },
-            burn?.let { stringResource(R.string.break_kcal, it) },
+            state.breakKcal?.let { stringResource(R.string.break_kcal, it) },
         ).joinToString("\n"),
     )
 }

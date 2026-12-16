@@ -61,6 +61,8 @@ internal fun CalcInput.label(fixedPart: FixedPart): Int = when (this) {
     CalcInput.TRAINING_DAYS -> R.string.in_training_days
     CalcInput.TRAINING_EXTRA -> R.string.in_training_extra
     CalcInput.BREAK_WEEKS -> R.string.in_break_weeks
+    CalcInput.BREAK_LENGTH -> R.string.in_break_length
+    CalcInput.BREAK_KCAL -> R.string.in_break_kcal
     CalcInput.REVERSE_FROM -> R.string.in_from
     CalcInput.REVERSE_TO -> R.string.in_to
     CalcInput.REVERSE_STEP -> R.string.in_step

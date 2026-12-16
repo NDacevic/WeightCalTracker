@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.components.Hairline
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchRow
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.Keypad
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.SimpleKeypad
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
@@ -199,6 +201,7 @@ private fun Inputs(calculator: Calculator, state: CalculatorsUiState, viewModel:
             if (pickingDate) {
                 PickDate(state.dietStart.date ?: state.app.today, latest = state.app.today, onPick = viewModel::setDietStart) { pickingDate = false }
             }
+            BreakSwitches(state, viewModel)
         }
         Calculator.REVERSE_DIET -> {
             DateCard(
@@ -241,4 +244,27 @@ private fun PickDate(initial: LocalDate, latest: LocalDate?, onPick: (LocalDate)
     ) {
         DatePicker(picker)
     }
+}
+
+/** Whether the break's calories are the estimated burn, and whether they become the daily target. */
+@Composable
+private fun BreakSwitches(state: CalculatorsUiState, viewModel: CalculatorsViewModel) {
+    val saved = state.app.dietBreak
+    val burn = state.app.burnKcal
+    SwitchRow(
+        title = stringResource(R.string.use_estimated_burn),
+        hint = if (burn != null) stringResource(R.string.use_estimated_burn_now, burn) else stringResource(R.string.use_estimated_burn_none),
+        on = saved.useBurn,
+        onChange = viewModel::setBreakUseBurn,
+        modifier = Modifier.testTag("break use burn"),
+    )
+    val plan = state.dietBreak
+    SwitchRow(
+        title = stringResource(R.string.use_for_target),
+        hint = plan?.let { stringResource(R.string.use_for_target_dates, Formats.date(it.breakStart), Formats.date(it.breakEnd)) }
+            ?: stringResource(R.string.use_for_target_undated),
+        on = saved.setsTarget,
+        onChange = viewModel::setBreakSetsTarget,
+        modifier = Modifier.testTag("break sets target"),
+    )
 }

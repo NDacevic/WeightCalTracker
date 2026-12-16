@@ -59,7 +59,8 @@ class CalculatorsTest {
         assertEquals(1, dietBreak(start, 16, start.plusDays(6)).week)
         assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 8)).phase)
         assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 14)).phase)
-        assertEquals(DietPhase.BREAK_PASSED, dietBreak(start, 16, LocalDate.of(2027, 2, 15)).phase)
+        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 21)).phase)
+        assertEquals(DietPhase.BREAK_PASSED, dietBreak(start, 16, LocalDate.of(2027, 2, 22)).phase)
     }
 
     @Test
@@ -119,5 +120,36 @@ class CalculatorsTest {
         assertEquals(1, daysThroughSunday(LocalDate.of(2026, 12, 20)))
         assertEquals(LocalDate.of(2026, 12, 21), comingMonday(wednesday))
         assertEquals(LocalDate.of(2026, 12, 21), comingMonday(LocalDate.of(2026, 12, 21)))
+    }
+
+    @Test
+    fun theBreakLastsItsWeeksAndEndsOnItsLastDay() {
+        val start = LocalDate.of(2026, 10, 19)
+        val plan = dietBreak(start, 16, LocalDate.of(2027, 2, 21), breakWeeks = 3)
+        assertEquals(LocalDate.of(2027, 2, 28), plan.breakEnd)
+        assertEquals(DietPhase.BREAK_DUE, plan.phase)
+        assertEquals(DietPhase.BREAK_PASSED, dietBreak(start, 16, LocalDate.of(2027, 3, 1), breakWeeks = 3).phase)
+    }
+
+    @Test
+    fun aDietBreakSetsTheTargetOnlyDuringItsDatesAndWhenAskedTo() {
+        val settings = DietBreakSettings(start = LocalDate.of(2026, 10, 19), weeks = 8, breakWeeks = 2, kcal = 2600, setsTarget = true)
+        assertNull(settings.targetOn(LocalDate.of(2026, 12, 13), null, null))
+        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 14), null, null))
+        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 27), null, null))
+        assertNull(settings.targetOn(LocalDate.of(2026, 12, 28), null, null))
+        assertNull(settings.copy(setsTarget = false).targetOn(LocalDate.of(2026, 12, 14), null, null))
+
+        // The estimated burn when chosen and known
+        assertEquals(2550, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null, 2550))
+        assertEquals(2600, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null, null))
+        // Counted from the goal's start without a start of its own
+        assertEquals(2600, settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 10, 19), null))
+        assertNull(settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), null, null))
+    }
+
+    @Test
+    fun aDietBreakComesBeforeAReverseDietAndAutoAdjust() {
+        assertEquals(2600, calorieTarget(2000, autoAdjust = false, burn = Burn.NeedsWeeks(1), goal = null, reverseDietKcal = 2050, dietBreakKcal = 2600))
     }
 }

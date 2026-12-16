@@ -42,6 +42,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.runBlocking
@@ -87,6 +88,7 @@ class LoggingFlowTest {
             application.settings.setCalorieTarget(null)
             application.settings.setCalorieWeeks(DEFAULT_CALORIE_WEEKS)
             application.settings.setReverseDiet(null)
+            application.settings.updateDietBreak { DietBreakSettings() }
         }
     }
 
@@ -896,5 +898,24 @@ class LoggingFlowTest {
         waitForText("Grilled chicken")
         save()
         waitForText("Saved 359 kcal")
+    }
+
+    @Test
+    fun aDietBreakSetsTheTargetWhileItRuns() {
+        runBlocking {
+            val settings = (app.activity.application as WeightCalApplication).settings
+            settings.setCalorieTarget(2000)
+            // Eight weeks before today, so the break starts today
+            settings.updateDietBreak {
+                DietBreakSettings(start = LocalDate.now().minusWeeks(8), weeks = 8, kcal = 2600, setsTarget = true)
+            }
+        }
+        waitFor(hasTestTag("diet break flag"), unmerged = true)
+        waitFor(hasTestTag("calorie need") and hasText("Eat 2600"), unmerged = true)
+        screenshot("18-diet-break")
+
+        // Settings shows the target as set by the break
+        click(hasContentDescription("Settings"))
+        waitForText("Set by the diet break in Calculators")
     }
 }

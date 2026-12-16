@@ -5,13 +5,13 @@ import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BREAK_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.FixedPart
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseSchedule
-import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.comingMonday
 import dev.nebojsadacevic.weightcaltracker.domain.daysThroughSunday
 import dev.nebojsadacevic.weightcaltracker.domain.dietBreak
@@ -67,7 +67,6 @@ class CalculatorsViewModel(
         val active: CalcInput? = null,
         val typed: Map<CalcInput, ExpressionInput> = emptyMap(),
         val fixedPart: FixedPart = FixedPart.WEEKDAYS,
-        val dietStart: LocalDate? = null,
         val reverseStart: LocalDate? = null,
     )
 
@@ -78,19 +77,19 @@ class CalculatorsViewModel(
         today.date,
         settings.calorieSettings(),
         goals.goals,
-        settings.dietBreakWeeks,
-    ) { days, date, calorieSettings, allGoals, breakWeeks ->
+        settings.dietBreak,
+    ) { days, date, calorieSettings, allGoals, dietBreak ->
         val goal = allGoals.firstOrNull { it.active }
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
         val target = calorieSettings.targetWith(burn, goal, date)
         AppValues(
             today = date,
-            periodAverage = calorieSummary(days, date, calorieSettings.weeks, target).average,
+            periodAverage = calorieSettings.summary(days, date, burn, goal).average,
             daysThroughSunday = daysThroughSunday(date),
             target = target,
             burn = burn,
             goalStart = goal?.startDate,
-            dietBreakWeeks = breakWeeks,
+            dietBreak = dietBreak,
             reverseDiet = calorieSettings.reverseDiet,
         )
     }
@@ -130,15 +129,27 @@ class CalculatorsViewModel(
 
     fun setFixedPart(part: FixedPart) = editing.update { it.copy(fixedPart = part) }
 
-    fun setDietStart(date: LocalDate) = editing.update { it.copy(dietStart = date) }
+    /** The diet's start, saved for the diet break. */
+    fun setDietStart(date: LocalDate) = save { settings.updateDietBreak { it.copy(start = date) } }
+
+    /** Whether the break's calories are the estimated burn, when there is one. */
+    fun setBreakUseBurn(on: Boolean) = save { settings.updateDietBreak { it.copy(useBurn = on) } }
+
+    /** Whether the break's calories become the daily target while it runs. */
+    fun setBreakSetsTarget(on: Boolean) = save { settings.updateDietBreak { it.copy(setsTarget = on) } }
 
     fun setReverseStart(date: LocalDate) = editing.update { it.copy(reverseStart = date) }
 
     /** Goes back to what the app fills in for [calculator]. */
-    fun reset(calculator: Calculator) = editing.update { editing ->
+    fun reset(calculator: Calculator) {
+        // The diet counts from the goal's start again.
+        if (calculator == Calculator.DIET_BREAK) save { settings.updateDietBreak { it.copy(start = null) } }
+        resetTyped(calculator)
+    }
+
+    private fun resetTyped(calculator: Calculator) = editing.update { editing ->
         editing.copy(
             typed = editing.typed.filterKeys { it.calculator != calculator },
-            dietStart = editing.dietStart.takeUnless { calculator == Calculator.DIET_BREAK },
             reverseStart = editing.reverseStart.takeUnless { calculator == Calculator.REVERSE_DIET },
             fixedPart = if (calculator == Calculator.WEEK_SPLIT) FixedPart.WEEKDAYS else editing.fixedPart,
         )
@@ -178,9 +189,20 @@ class CalculatorsViewModel(
         val base = editing.value.typed[input] ?: shown.text.copy(selected = shown.text.text.isNotEmpty())
         val changed = edit(base)
         editing.update { it.copy(typed = it.typed + (input to changed)) }
-        // The diet break's weeks are remembered between uses.
-        if (input == CalcInput.BREAK_WEEKS) {
-            (input.field.parse(changed.text) as? FieldValue.Valid)?.let { save { settings.setDietBreakWeeks(it.steps) } }
+        // The diet break's values are remembered between uses, once they can be used or are emptied.
+        if (input.calculator == Calculator.DIET_BREAK) {
+            val value = input.field.parse(changed.text)
+            if (value is FieldValue.Invalid) return
+            val number = (value as? FieldValue.Valid)?.steps
+            save {
+                settings.updateDietBreak {
+                    when (input) {
+                        CalcInput.BREAK_WEEKS -> it.copy(weeks = number)
+                        CalcInput.BREAK_LENGTH -> it.copy(breakWeeks = number)
+                        else -> it.copy(kcal = number?.takeIf { kcal -> kcal > 0 })
+                    }
+                }
+            }
         }
     }
 
@@ -194,8 +216,8 @@ class CalculatorsViewModel(
             val typed = editing.typed[input]
             val text = typed ?: ExpressionInput(appValue?.toString().orEmpty())
             val source = when {
-                // The diet break's weeks are the user's own, remembered between uses.
-                input == CalcInput.BREAK_WEEKS || appValue == null -> InputSource.TYPED
+                // The diet break's values are the user's own, remembered between uses.
+                input.calculator == Calculator.DIET_BREAK || appValue == null -> InputSource.TYPED
                 typed == null -> InputSource.APP
                 else -> InputSource.EDITED
             }
@@ -228,11 +250,12 @@ class CalculatorsViewModel(
             number(CalcInput.TRAINING_EXTRA)?.let { trainingSplit(average, days, it) }
         }
 
-        val dietStart = editing.dietStart?.let { DateInput(it, InputSource.EDITED) }
+        val saved = app.dietBreak
+        val dietStart = saved.start?.let { DateInput(it, if (app.goalStart != null) InputSource.EDITED else InputSource.TYPED) }
             ?: app.goalStart?.let { DateInput(it, InputSource.APP) }
             ?: DateInput(null, InputSource.TYPED)
         val dietBreak = dietStart.date?.let { start ->
-            number(CalcInput.BREAK_WEEKS)?.let { dietBreak(start, it, app.today) }
+            number(CalcInput.BREAK_WEEKS)?.let { dietBreak(start, it, app.today, number(CalcInput.BREAK_LENGTH) ?: DEFAULT_BREAK_WEEKS) }
         }
 
         val reverseStartDate = editing.reverseStart ?: comingMonday(app.today)
@@ -249,6 +272,8 @@ class CalculatorsViewModel(
             training = training,
             dietStart = dietStart,
             dietBreak = dietBreak,
+            breakKcal = saved.breakKcal(app.burnKcal),
+            onBreak = saved.targetOn(app.today, app.goalStart, app.burnKcal) != null,
             reverseStart = reverseStart,
             reverseDiet = reverseDietState(app, reverseStartDate, ::number),
         )
@@ -282,7 +307,9 @@ class CalculatorsViewModel(
         CalcInput.TARGET_TARGET, CalcInput.WHAT_IF_KCAL, CalcInput.SPLIT_AVERAGE,
         CalcInput.TRAINING_AVERAGE, CalcInput.REVERSE_FROM -> app.target
         CalcInput.SPLIT_FIXED, CalcInput.TRAINING_DAYS, CalcInput.TRAINING_EXTRA -> null
-        CalcInput.BREAK_WEEKS -> app.dietBreakWeeks
+        CalcInput.BREAK_WEEKS -> app.dietBreak.weeks
+        CalcInput.BREAK_LENGTH -> app.dietBreak.breakWeeks ?: DEFAULT_BREAK_WEEKS
+        CalcInput.BREAK_KCAL -> app.dietBreak.kcal
         CalcInput.REVERSE_TO -> app.burnKcal
         CalcInput.REVERSE_STEP -> DEFAULT_REVERSE_STEP
         CalcInput.REVERSE_EVERY -> DEFAULT_REVERSE_EVERY

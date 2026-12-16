@@ -84,13 +84,22 @@ fun goalIntake(burnKcal: Int, goal: Goal): Int {
 val CALORIE_TARGET_RANGE = 1..20_000
 
 /**
- * The daily calorie target in use. While a reverse diet runs, it is that diet's step for the
- * day, [reverseDietKcal] (PLAN 8.4), and auto-adjust waits. With [autoAdjust] on and an
+ * The daily calorie target in use. During a diet break that sets the target, it is the
+ * break's calories, [dietBreakKcal]; while a reverse diet runs, that diet's step for the day,
+ * [reverseDietKcal] (PLAN 8.4). Auto-adjust waits meanwhile. With [autoAdjust] on and an
  * estimated [burn], it follows the burn: the intake for [goal] (PLAN 5.6), or the burn itself
  * without a goal, brought into [CALORIE_TARGET_RANGE]. Otherwise, and until there is an
  * estimate, it is the target set by hand, [stored].
  */
-fun calorieTarget(stored: Int?, autoAdjust: Boolean, burn: Burn, goal: Goal?, reverseDietKcal: Int? = null): Int? {
+fun calorieTarget(
+    stored: Int?,
+    autoAdjust: Boolean,
+    burn: Burn,
+    goal: Goal?,
+    reverseDietKcal: Int? = null,
+    dietBreakKcal: Int? = null,
+): Int? {
+    dietBreakKcal?.let { return it.coerceIn(CALORIE_TARGET_RANGE) }
     reverseDietKcal?.let { return it.coerceIn(CALORIE_TARGET_RANGE) }
     if (!autoAdjust || burn !is Burn.Estimated) return stored
     val kcal = burn.estimate.kcal

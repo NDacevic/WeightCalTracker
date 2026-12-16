@@ -90,12 +90,16 @@ enum class DietPhase {
     BREAK_PASSED,
 }
 
+/** How many weeks a diet break lasts, unless typed otherwise. */
+const val DEFAULT_BREAK_WEEKS = 2
+
 /**
  * A diet that started on [start] with a break planned after [weeks] weeks.
  *
  * @param week the week of the diet it is now, from 1: the start date's first 7 days are week 1.
  * @param weeksToBreak the whole weeks after this one before the break.
  * @param breakStart the day the break starts: [start] plus [weeks] weeks.
+ * @param breakEnd the break's last day.
  */
 data class DietBreak(
     val week: Int,
@@ -103,19 +107,22 @@ data class DietBreak(
     val weeksToBreak: Int,
     val breakStart: LocalDate,
     val phase: DietPhase,
+    val breakEnd: LocalDate = breakStart.plusWeeks(DEFAULT_BREAK_WEEKS.toLong()).minusDays(1),
 )
 
-fun dietBreak(start: LocalDate, weeks: Int, today: LocalDate): DietBreak {
+/** [breakWeeks] is how long the break lasts; it is due from its start until then. */
+fun dietBreak(start: LocalDate, weeks: Int, today: LocalDate, breakWeeks: Int = DEFAULT_BREAK_WEEKS): DietBreak {
     val days = ChronoUnit.DAYS.between(start, today)
     val week = Math.floorDiv(days, 7L).toInt() + 1
     val breakStart = start.plusWeeks(weeks.toLong())
     val phase = when {
         today < start -> DietPhase.NOT_STARTED
         today < breakStart -> DietPhase.DIETING
-        today < breakStart.plusWeeks(1) -> DietPhase.BREAK_DUE
+        today < breakStart.plusWeeks(breakWeeks.toLong()) -> DietPhase.BREAK_DUE
         else -> DietPhase.BREAK_PASSED
     }
-    return DietBreak(week, weeks, (weeks - week).coerceAtLeast(0), breakStart, phase)
+    val breakEnd = breakStart.plusWeeks(breakWeeks.toLong()).minusDays(1)
+    return DietBreak(week, weeks, (weeks - week).coerceAtLeast(0), breakStart, phase, breakEnd)
 }
 
 /** The most steps a reverse diet may have: two years of weekly steps. */
@@ -185,3 +192,37 @@ fun daysThroughSunday(today: LocalDate): Int = DayOfWeek.SUNDAY.value - today.da
 
 /** The coming Monday, or [today] if it is one. */
 fun comingMonday(today: LocalDate): LocalDate = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
+
+/**
+ * The diet break planner's saved values (PLAN 8.4). Nulls are not typed yet.
+ *
+ * @param start the diet's start; null to count from the active goal's start.
+ * @param weeks how many weeks the diet runs before its break.
+ * @param breakWeeks how long the break lasts; [DEFAULT_BREAK_WEEKS] while not typed.
+ * @param kcal the calories per day during the break, as typed.
+ * @param useBurn the estimated burn is used for the break's calories when there is one.
+ * @param setsTarget the break's calories become the daily target while it runs.
+ */
+data class DietBreakSettings(
+    val start: LocalDate? = null,
+    val weeks: Int? = null,
+    val breakWeeks: Int? = null,
+    val kcal: Int? = null,
+    val useBurn: Boolean = false,
+    val setsTarget: Boolean = false,
+) {
+    /** The break's calories: the estimated [burnKcal] when chosen and known, else the typed ones. */
+    fun breakKcal(burnKcal: Int?): Int? = (if (useBurn) burnKcal else null) ?: kcal
+
+    /**
+     * The daily target the break sets on [date]: its calories while it runs, if it is to set
+     * the target; null otherwise. Counted from [start], or [goalStart] without one.
+     */
+    fun targetOn(date: LocalDate, goalStart: LocalDate?, burnKcal: Int?): Int? {
+        if (!setsTarget) return null
+        val from = (start ?: goalStart)?.plusWeeks((weeks ?: return null).toLong()) ?: return null
+        val until = from.plusWeeks((breakWeeks ?: DEFAULT_BREAK_WEEKS).toLong())
+        if (date < from || date >= until) return null
+        return breakKcal(burnKcal)
+    }
+}

@@ -12,6 +12,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.targetOn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieTarget
@@ -48,6 +49,8 @@ data class TodayUiState(
     val recentWeights: List<Int> = emptyList(),
     /** What the body burns per day (PLAN 5.6), or how many more weeks that needs. */
     val burn: Burn = Burn.NeedsWeeks(BURN_MIN_WEEKS),
+    /** Whether a diet break sets today's calorie target (PLAN 8.4). */
+    val dietBreak: Boolean = false,
 )
 
 /** How many weighed days the sparkline on the Weight card covers. */
@@ -76,7 +79,8 @@ class TodayViewModel(
             day = days.on(date),
             lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= date },
             trend = trendChangeOver(weightValues(days, date), trendSettings, back = trendSettings.smoothing),
-            calories = calorieSummary(days, date, calorieSettings.weeks, target),
+            calories = calorieSettings.summary(days, date, burn, goal),
+            dietBreak = calorieSettings.dietBreakOn(date, burn, goal) != null,
             goal = goal?.let { goalProgress(it, days, date, trendSettings) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
             burn = burn,
@@ -95,17 +99,29 @@ internal data class CalorieSettings(
     val autoAdjust: Boolean,
     val burnWeeks: Int,
     val reverseDiet: ReverseDietPlan? = null,
+    val dietBreak: DietBreakSettings = DietBreakSettings(),
 ) {
     /**
-     * The target in use on [date]: a running reverse diet's step, else the one set by hand,
-     * or with auto-adjust the one from [burn] (PLAN 5.6).
+     * The target in use on [date]: a diet break's calories while it sets the target, a running
+     * reverse diet's step, else the one set by hand, or with auto-adjust the one from [burn]
+     * (PLAN 5.6).
      */
     fun targetWith(burn: Burn, goal: Goal?, date: LocalDate): Int? =
-        calorieTarget(target, autoAdjust, burn, goal, reverseDietOn(date))
+        calorieTarget(target, autoAdjust, burn, goal, reverseDietOn(date), dietBreakOn(date, burn, goal))
 
     /** The target a running reverse diet sets on [date]; null when none runs. */
     fun reverseDietOn(date: LocalDate): Int? = reverseDiet?.targetOn(date)
+
+    /** The target a diet break sets on [date]; null when none does. */
+    fun dietBreakOn(date: LocalDate, burn: Burn, goal: Goal?): Int? =
+        dietBreak.targetOn(date, goal?.startDate, (burn as? Burn.Estimated)?.estimate?.kcal)
+
+    /** What to eat today and the averages, each logged day counting at the target it had. */
+    fun summary(days: List<DaySummary>, date: LocalDate, burn: Burn, goal: Goal?): CalorieSummary =
+        calorieSummary(days, date, weeks, targetWith(burn, goal, date)) { targetWith(burn, goal, it) }
 }
 
-internal fun SettingsRepository.calorieSettings() =
-    combine(calorieWeeks, calorieTarget, autoAdjustTarget, burnWeeks, reverseDiet, ::CalorieSettings)
+internal fun SettingsRepository.calorieSettings() = combine(
+    combine(calorieWeeks, calorieTarget, autoAdjustTarget, burnWeeks, reverseDiet, ::CalorieSettings),
+    dietBreak,
+) { settings, dietBreak -> settings.copy(dietBreak = dietBreak) }

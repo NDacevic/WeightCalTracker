@@ -138,7 +138,7 @@ private fun dietBreakTile(state: CalculatorsUiState): TileSummary {
         DietPhase.BREAK_DUE -> TileSummary(
             uiText(R.string.week_of_weeks_short, plan.week, plan.weeks),
             date,
-            TilePill(uiText(R.string.break_due), Tone.EMERALD),
+            TilePill(uiText(if (state.onBreak) R.string.on_break else R.string.break_due), Tone.EMERALD),
         )
         DietPhase.BREAK_PASSED -> TileSummary(
             uiText(R.string.week_of_weeks_short, plan.week, plan.weeks),

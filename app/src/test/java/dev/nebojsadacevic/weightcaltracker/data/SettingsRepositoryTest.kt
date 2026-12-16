@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.CoroutineScope
@@ -143,13 +144,15 @@ class SettingsRepositoryTest {
     @Test
     fun theCalculatorsValuesAreRemembered() = runBlocking {
         val repository = DataStoreSettingsRepository(store())
-        assertEquals(null, repository.dietBreakWeeks.first())
+        assertEquals(DietBreakSettings(), repository.dietBreak.first())
         assertEquals(null, repository.reverseDiet.first())
 
-        repository.setDietBreakWeeks(16)
+        val dietBreak = DietBreakSettings(LocalDate.parse("2026-10-19"), 16, 2, 2550, useBurn = true, setsTarget = true)
+        repository.updateDietBreak { dietBreak }
+        repository.updateDietBreak { it.copy(kcal = 2600) }
         val plan = ReverseDietPlan(2000, 2300, 50, 2, LocalDate.parse("2026-12-21"))
         repository.setReverseDiet(plan)
-        assertEquals(16, repository.dietBreakWeeks.first())
+        assertEquals(dietBreak.copy(kcal = 2600), repository.dietBreak.first())
         assertEquals(plan, repository.reverseDiet.first())
 
         repository.setReverseDiet(null)

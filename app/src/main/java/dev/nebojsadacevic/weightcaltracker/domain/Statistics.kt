@@ -89,18 +89,24 @@ data class CalorieSummary(
 /**
  * The calorie averages for the interval starting [weeks] Mondays back, and what to eat
  * today to land on [targetKcal]. Days without an entry are skipped.
+ *
+ * @param targetOn the target an earlier day had, when it was not [targetKcal], such as a
+ *   day of a diet break or of an earlier reverse diet step; each logged day counts at its own.
  */
 fun calorieSummary(
     days: List<DaySummary>,
     today: LocalDate,
     weeks: Int = DEFAULT_CALORIE_WEEKS,
     targetKcal: Int? = null,
+    targetOn: (LocalDate) -> Int? = { targetKcal },
 ): CalorieSummary {
     val start = recentStart(today, weeks)
-    val earlier = days.filter { it.date >= start && it.date < today }.mapNotNull { it.totalKcal }
+    val earlierDays = days.filter { it.date >= start && it.date < today && it.totalKcal != null }
+    val earlier = earlierDays.mapNotNull { it.totalKcal }
     val todayKcal = days.on(today)?.totalKcal
     val need = targetKcal?.let { target ->
-        val needed = target * (earlier.size + 1) - earlier.sum()
+        val allowed = target + earlierDays.sumOf { targetOn(it.date) ?: target }
+        val needed = allowed - earlier.sum()
         CalorieNeed(target, needed.coerceAtLeast(0), todayKcal ?: 0, surplusKcal = (-needed).coerceAtLeast(0))
     }
     return CalorieSummary(

@@ -15,6 +15,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.flow.Flow
@@ -55,10 +56,11 @@ interface SettingsRepository {
 
     suspend fun setBurnWeeks(value: Int)
 
-    /** The weeks before a diet break last typed in the diet break planner; null until one is. */
-    val dietBreakWeeks: Flow<Int?>
+    /** The diet break planner's saved values (PLAN 8.4). */
+    val dietBreak: Flow<DietBreakSettings>
 
-    suspend fun setDietBreakWeeks(value: Int)
+    /** Changes the diet break planner's saved values, reading and writing them in one step. */
+    suspend fun updateDietBreak(change: (DietBreakSettings) -> DietBreakSettings)
 
     /** The reverse diet that was started (PLAN 8.4); null when none is. */
     val reverseDiet: Flow<ReverseDietPlan?>
@@ -121,9 +123,34 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
 
     override suspend fun setBurnWeeks(value: Int) = write(BURN_WEEKS, value.coerceIn(BURN_WEEKS_RANGE))
 
-    override val dietBreakWeeks: Flow<Int?> = stored.map { it[DIET_BREAK_WEEKS]?.coerceIn(DIET_BREAK_WEEKS_RANGE) }
+    override val dietBreak: Flow<DietBreakSettings> = stored.map { it.dietBreak() }
 
-    override suspend fun setDietBreakWeeks(value: Int) = write(DIET_BREAK_WEEKS, value.coerceIn(DIET_BREAK_WEEKS_RANGE))
+    private fun Preferences.dietBreak(): DietBreakSettings {
+        val preferences = this
+        return DietBreakSettings(
+            start = preferences[DIET_BREAK_START]?.let(LocalDate::ofEpochDay),
+            weeks = preferences[DIET_BREAK_WEEKS]?.coerceIn(DIET_BREAK_WEEKS_RANGE),
+            breakWeeks = preferences[DIET_BREAK_LENGTH]?.coerceIn(DIET_BREAK_WEEKS_RANGE),
+            kcal = preferences[DIET_BREAK_KCAL]?.takeIf { it in CALORIE_TARGET_RANGE },
+            useBurn = preferences[DIET_BREAK_USE_BURN] ?: false,
+            setsTarget = preferences[DIET_BREAK_SETS_TARGET] ?: false,
+        )
+    }
+
+    override suspend fun updateDietBreak(change: (DietBreakSettings) -> DietBreakSettings) {
+        store.edit {
+            val value = change(it.dietBreak())
+            fun <T> put(key: Preferences.Key<T>, value: T?) {
+                if (value == null) it.remove(key) else it[key] = value
+            }
+            put(DIET_BREAK_START, value.start?.toEpochDay())
+            put(DIET_BREAK_WEEKS, value.weeks?.coerceIn(DIET_BREAK_WEEKS_RANGE))
+            put(DIET_BREAK_LENGTH, value.breakWeeks?.coerceIn(DIET_BREAK_WEEKS_RANGE))
+            put(DIET_BREAK_KCAL, value.kcal?.coerceIn(CALORIE_TARGET_RANGE))
+            it[DIET_BREAK_USE_BURN] = value.useBurn
+            it[DIET_BREAK_SETS_TARGET] = value.setsTarget
+        }
+    }
 
     override val reverseDiet: Flow<ReverseDietPlan?> = stored.map { preferences ->
         val from = preferences[REVERSE_FROM] ?: return@map null
@@ -163,6 +190,11 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val AUTO_ADJUST_TARGET = booleanPreferencesKey("auto_adjust_target")
         val BURN_WEEKS = intPreferencesKey("burn_weeks")
         val DIET_BREAK_WEEKS = intPreferencesKey("diet_break_weeks")
+        val DIET_BREAK_START = longPreferencesKey("diet_break_start")
+        val DIET_BREAK_LENGTH = intPreferencesKey("diet_break_length")
+        val DIET_BREAK_KCAL = intPreferencesKey("diet_break_kcal")
+        val DIET_BREAK_USE_BURN = booleanPreferencesKey("diet_break_use_burn")
+        val DIET_BREAK_SETS_TARGET = booleanPreferencesKey("diet_break_sets_target")
         val REVERSE_FROM = intPreferencesKey("reverse_diet_from")
         val REVERSE_TO = intPreferencesKey("reverse_diet_to")
         val REVERSE_STEP = intPreferencesKey("reverse_diet_step")

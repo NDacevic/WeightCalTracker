@@ -92,7 +92,7 @@ fun TodayScreen(
             .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        CaloriesCard(state.day, state.calories, (state.burn as? Burn.Estimated)?.estimate?.kcal, onAddCalories, onShowCalories)
+        CaloriesCard(state.day, state.calories, (state.burn as? Burn.Estimated)?.estimate?.kcal, state.dietBreak, onAddCalories, onShowCalories)
         WeightCard(state, onAddWeight, onShowWeighIns)
         state.goal?.let { GoalCard(it, state.today, onShowGoal) }
     }
@@ -103,6 +103,7 @@ private fun CaloriesCard(
     day: DaySummary?,
     calories: CalorieSummary,
     burnKcal: Int?,
+    dietBreak: Boolean,
     onAdd: () -> Unit,
     onShowDay: () -> Unit,
 ) {
@@ -119,8 +120,21 @@ private fun CaloriesCard(
         modifier = Modifier.testTag("calories card"),
     ) {
         CardHeader(R.drawable.ic_fire, stringResource(R.string.calories), Ocean.SkySoft) {
-            Formats.averageKcal(calories.average, calories.withToday)?.let {
-                Text(it.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The target is the diet break's while it runs.
+                if (dietBreak) {
+                    Pill(
+                        stringResource(R.string.diet_break_flag),
+                        container = Ocean.EmeraldSoft,
+                        content = Ocean.Emerald,
+                        modifier = Modifier.testTag("diet break flag"),
+                        horizontalPadding = 10.dp,
+                        verticalPadding = 2.dp,
+                    )
+                }
+                Formats.averageKcal(calories.average, calories.withToday)?.let {
+                    Text(it.resolve(), style = OceanType.LabelSmall, color = Ocean.SkySoft)
+                }
             }
         }
         // The estimated burn rests on the line below, the figure stays level with the ring.

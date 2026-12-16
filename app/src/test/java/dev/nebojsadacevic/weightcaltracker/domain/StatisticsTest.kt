@@ -305,4 +305,18 @@ class StatisticsTest {
         // newest first, each step back is 100 g heavier: now = avg of 0..6, earlier = avg of 7..13
         assertEquals(TrendChange(-700, 7), trendChange(days))
     }
+
+    @Test
+    fun eachLoggedDayCountsAtTheTargetItHad() {
+        val wednesday = LocalDate.parse("2026-12-16")
+        val days = listOf(
+            DaySummary(wednesday.minusDays(2), emptyList(), listOf(CalorieEntry(date = wednesday.minusDays(2), kcal = 2000, expression = "2000"))),
+            DaySummary(wednesday.minusDays(1), emptyList(), listOf(CalorieEntry(date = wednesday.minusDays(1), kcal = 2600, expression = "2600"))),
+        )
+        // Monday at the diet's 2000, Tuesday and today at the break's 2600
+        val need = calorieSummary(days, wednesday, weeks = 1, targetKcal = 2600) { if (it < wednesday.minusDays(1)) 2000 else 2600 }.need!!
+        assertEquals(2600, need.neededKcal)
+        // At today's target for every day, Monday would wrongly leave 600 more
+        assertEquals(3200, calorieSummary(days, wednesday, weeks = 1, targetKcal = 2600).need!!.neededKcal)
+    }
 }

@@ -149,7 +149,7 @@ class CalculatorsViewModelTest {
         viewModel.setDietStart(LocalDate.parse("2026-10-19"))
         type("16")
 
-        assertEquals(16, settings.dietBreak.value)
+        assertEquals(16, settings.storedDietBreak.value.weeks)
         val plan = state.dietBreak!!
         assertEquals(9, plan.week)
         assertEquals(7, plan.weeksToBreak)
@@ -181,5 +181,30 @@ class CalculatorsViewModelTest {
         assertNull(settings.reverse.value)
         assertEquals(2000, settings.calorieTarget.first())
         assertTrue(state.reverseDiet is ReverseDietState.Planning)
+    }
+
+    @Test
+    fun aDietBreakCanSetTheTargetWhileItRuns() = runTest {
+        settings.setCalorieTarget(2000)
+        watch(viewModel.state, dispatcher)
+        viewModel.open(Calculator.DIET_BREAK)
+        // Eight weeks from 19 October, the break runs from Monday 14 to Sunday 27 December
+        viewModel.setDietStart(LocalDate.parse("2026-10-19"))
+        type("8")
+        viewModel.select(CalcInput.BREAK_KCAL)
+        type("2600")
+        assertEquals(LocalDate.parse("2026-12-27"), state.dietBreak?.breakEnd)
+        assertEquals(DietPhase.BREAK_DUE, state.dietBreak?.phase)
+        assertEquals(2000, state.app.target)
+
+        viewModel.setBreakSetsTarget(true)
+
+        assertTrue(state.onBreak)
+        assertEquals(2600, state.app.target)
+        assertEquals(LocalDate.parse("2026-10-19"), settings.storedDietBreak.value.start)
+
+        // Without an estimate, the typed calories stay in use
+        viewModel.setBreakUseBurn(true)
+        assertEquals(2600, state.breakKcal)
     }
 }

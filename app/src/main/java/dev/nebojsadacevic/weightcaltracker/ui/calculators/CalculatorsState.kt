@@ -3,6 +3,7 @@ package dev.nebojsadacevic.weightcaltracker.ui.calculators
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.DietBreak
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
 import dev.nebojsadacevic.weightcaltracker.domain.FieldValue
 import dev.nebojsadacevic.weightcaltracker.domain.FixedPart
@@ -39,6 +40,8 @@ enum class CalcInput(val calculator: Calculator, val field: NumberField) {
     TRAINING_DAYS(Calculator.TRAINING, NumberField.TRAINING_DAYS),
     TRAINING_EXTRA(Calculator.TRAINING, NumberField.CALORIES),
     BREAK_WEEKS(Calculator.DIET_BREAK, NumberField.WEEKS),
+    BREAK_LENGTH(Calculator.DIET_BREAK, NumberField.WEEKS),
+    BREAK_KCAL(Calculator.DIET_BREAK, NumberField.CALORIES),
     REVERSE_FROM(Calculator.REVERSE_DIET, NumberField.CALORIES),
     REVERSE_TO(Calculator.REVERSE_DIET, NumberField.CALORIES),
     REVERSE_STEP(Calculator.REVERSE_DIET, NumberField.CALORIES),
@@ -82,7 +85,8 @@ data class AppValues(
     val burn: Burn,
     /** The active goal's start date. */
     val goalStart: LocalDate?,
-    val dietBreakWeeks: Int?,
+    /** The diet break planner's saved values. */
+    val dietBreak: DietBreakSettings,
     /** The reverse diet that was started, if any. */
     val reverseDiet: ReverseDietPlan?,
 ) {
@@ -118,6 +122,10 @@ data class CalculatorsUiState(
     val training: TrainingSplit? = null,
     val dietStart: DateInput = DateInput(null, InputSource.TYPED),
     val dietBreak: DietBreak? = null,
+    /** The break's calories: the estimated burn when chosen and known, else those typed. */
+    val breakKcal: Int? = null,
+    /** Whether the break sets today's daily target. */
+    val onBreak: Boolean = false,
     val reverseStart: DateInput = DateInput(null, InputSource.TYPED),
     val reverseDiet: ReverseDietState = ReverseDietState.Planning(null, null),
 ) {

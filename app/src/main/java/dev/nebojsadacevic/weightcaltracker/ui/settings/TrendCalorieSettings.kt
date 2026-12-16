@@ -67,7 +67,7 @@ internal fun CalorieSettingsCard(state: StatisticsUiState, viewModel: Statistics
             viewModel::stepCalorieWeeks, viewModel::typeCalorieWeeks, "calorie weeks", CALORIE_WEEKS_RANGE,
         )
         SettingsDivider()
-        CalorieTarget(state.calorieTarget, state.targetIsAuto, state.targetByReverseDiet, viewModel::typeCalorieTarget)
+        CalorieTarget(state.calorieTarget, state.targetIsAuto, state.targetByReverseDiet, state.targetByDietBreak, viewModel::typeCalorieTarget)
         SettingsDivider()
         SwitchRow(
             title = stringResource(R.string.auto_adjust_target),
@@ -91,11 +91,11 @@ internal fun CalorieSettingsCard(state: StatisticsUiState, viewModel: Statistics
 }
 
 /**
- * The calories to eat per day, typed in; empty means no target. While auto-adjust or a
- * reverse diet sets it, it shows that value and cannot be typed in.
+ * The calories to eat per day, typed in; empty means no target. While auto-adjust, a reverse
+ * diet or a diet break sets it, it shows that value and cannot be typed in.
  */
 @Composable
-private fun CalorieTarget(target: Int?, auto: Boolean, reverseDiet: Boolean, onType: (Int?) -> Unit) {
+private fun CalorieTarget(target: Int?, auto: Boolean, reverseDiet: Boolean, dietBreak: Boolean, onType: (Int?) -> Unit) {
     var text by remember(target) { mutableStateOf(target?.toString() ?: "") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NumberBox(
@@ -107,12 +107,13 @@ private fun CalorieTarget(target: Int?, auto: Boolean, reverseDiet: Boolean, onT
                 onType(text.toIntOrNull()?.takeIf { it in CALORIE_TARGET_RANGE })
             },
             unit = stringResource(R.string.unit_kcal),
-            enabled = !auto && !reverseDiet,
+            enabled = !auto && !reverseDiet && !dietBreak,
             fieldModifier = Modifier.testTag("calorie target field"),
         )
         Text(
             stringResource(
                 when {
+                    dietBreak -> R.string.calorie_target_diet_break_hint
                     reverseDiet -> R.string.calorie_target_reverse_diet_hint
                     auto -> R.string.calorie_target_auto_hint
                     else -> R.string.calorie_target_hint

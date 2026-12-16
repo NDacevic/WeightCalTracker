@@ -230,6 +230,7 @@
     <string name="auto_adjust_on_hint">The target follows the estimated burn, and the goal if one is set. It changes when the estimate does, on Mondays.</string>
     <string name="calorie_target_auto_hint">Set by auto-adjust</string>
     <string name="calorie_target_reverse_diet_hint">Set by the reverse diet in Calculators</string>
+    <string name="calorie_target_diet_break_hint">Set by the diet break in Calculators</string>
     <string name="burn_weeks">Weeks for estimated burn</string>
     <string name="burn_weeks_hint">How many finished weeks the estimated burn averages</string>
     <string name="estimated_burn_short">Est. burn %1$d kcal/day</string>
@@ -427,10 +428,10 @@
     <string name="week_of_weeks">Week %1$d of %2$d</string>
     <string name="week_of_weeks_short">Wk %1$d / %2$d</string>
     <string name="break_in">Break in %1$s, from %2$s</string>
-    <string name="break_due_now">The break is due now, from %1$s</string>
+    <string name="break_due_now">The break runs from %1$s to %2$s</string>
     <string name="break_was_due">The break was due on %1$s</string>
     <string name="diet_starts_on">The diet starts on %1$s</string>
-    <string name="break_kcal">%1$d kcal per day during the break, the estimated burn</string>
+    <string name="break_kcal">%1$d kcal per day during the break</string>
     <string name="break_due">Break due</string>
     <string name="break_passed">Break passed</string>
     <string name="not_started">Not started</string>
@@ -528,4 +529,14 @@
     <string name="amount">Amount</string>
     <string name="amount_preview">%1$s %2$s of %3$s = %4$d kcal</string>
     <string name="add_to_entry">Add to entry</string>
+    <string name="in_break_length">Break length</string>
+    <string name="in_break_kcal">Break calories</string>
+    <string name="use_estimated_burn">Use estimated burn</string>
+    <string name="use_estimated_burn_now">The estimated burn is %1$d kcal now. Without an estimate, the break calories typed above are used.</string>
+    <string name="use_estimated_burn_none">There is no estimate yet, so the break calories typed above are used.</string>
+    <string name="use_for_target">Use for my target</string>
+    <string name="use_for_target_dates">From %1$s to %2$s, the break calories are your daily target.</string>
+    <string name="use_for_target_undated">During the break, its calories become your daily target.</string>
+    <string name="on_break">On break</string>
+    <string name="diet_break_flag">Diet break</string>
 </resources>

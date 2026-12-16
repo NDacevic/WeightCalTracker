@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.flow.Flow
@@ -47,12 +48,12 @@ class FakeSettingsRepository(initial: TrendSettings = TrendSettings()) : Setting
         burn.value = value
     }
 
-    /** The diet break weeks as stored; readable by tests. */
-    val dietBreak = MutableStateFlow<Int?>(null)
-    override val dietBreakWeeks: Flow<Int?> = dietBreak
+    /** The diet break planner's values as stored; readable by tests. */
+    val storedDietBreak = MutableStateFlow(DietBreakSettings())
+    override val dietBreak: Flow<DietBreakSettings> = storedDietBreak
 
-    override suspend fun setDietBreakWeeks(value: Int) {
-        dietBreak.value = value
+    override suspend fun updateDietBreak(change: (DietBreakSettings) -> DietBreakSettings) {
+        storedDietBreak.value = change(storedDietBreak.value)
     }
 
     /** The started reverse diet; readable by tests. */

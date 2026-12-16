@@ -65,6 +65,8 @@ data class StatisticsUiState(
     val targetIsAuto: Boolean = false,
     /** Whether [calorieTarget] is set by a running reverse diet (PLAN 8.4). */
     val targetByReverseDiet: Boolean = false,
+    /** Whether [calorieTarget] is set by a diet break (PLAN 8.4). */
+    val targetByDietBreak: Boolean = false,
     /** How many weeks the estimated burn averages. */
     val burnWeeks: Int = DEFAULT_BURN_WEEKS,
 )
@@ -110,13 +112,16 @@ class StatisticsViewModel(
     ) { days, date, calorieSettings, allGoals ->
         val weeks = calorieSettings.weeks
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
-        val target = calorieSettings.targetWith(burn, allGoals.firstOrNull { it.active }, date)
-        val reverseDiet = calorieSettings.reverseDietOn(date) != null
+        val goal = allGoals.firstOrNull { it.active }
+        val target = calorieSettings.targetWith(burn, goal, date)
+        val dietBreak = calorieSettings.dietBreakOn(date, burn, goal) != null
+        val reverseDiet = !dietBreak && calorieSettings.reverseDietOn(date) != null
         CaloriePart(
-            weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target), burn,
+            weeks, target, recentStart(date, weeks), calorieSettings.summary(days, date, burn, goal), burn,
             autoAdjust = calorieSettings.autoAdjust,
-            targetIsAuto = !reverseDiet && calorieSettings.autoAdjust && burn is Burn.Estimated,
+            targetIsAuto = !dietBreak && !reverseDiet && calorieSettings.autoAdjust && burn is Burn.Estimated,
             targetByReverseDiet = reverseDiet,
+            targetByDietBreak = dietBreak,
             burnWeeks = calorieSettings.burnWeeks,
         )
     }
@@ -138,6 +143,7 @@ class StatisticsViewModel(
                 autoAdjust = calories.autoAdjust,
                 targetIsAuto = calories.targetIsAuto,
                 targetByReverseDiet = calories.targetByReverseDiet,
+                targetByDietBreak = calories.targetByDietBreak,
                 burnWeeks = calories.burnWeeks,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -230,6 +236,7 @@ class StatisticsViewModel(
         val autoAdjust: Boolean,
         val targetIsAuto: Boolean,
         val targetByReverseDiet: Boolean,
+        val targetByDietBreak: Boolean,
         val burnWeeks: Int,
     )
 
