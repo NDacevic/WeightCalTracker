@@ -38,14 +38,14 @@ Today, logging a portion means looking up the food's calories elsewhere and typi
 | Part | What it is |
 |---|---|
 | **Name** | Required, such as "Grilled chicken" or "Whiskey". No two foods may have the same name; capitals don't count, so "Rice" and "rice" are the same. |
-| **Group** | One of: Meat, Fish, Cheese & dairy, Bread, Vegetables, Fruit, Drinks, Other. |
+| **Category** | Optional. Picked from the categories already in use, or a new one typed in (see 3.1). |
 | **Unit** | One of three: **per 100 g** for most foods, **per cl** for drinks, **per item** for things counted whole. |
 | **kcal per unit** | A whole number from 0 to 9999. "239" per 100 g, "25" per cl, "750" per item. |
 | **Item name** | Only for per item, and optional: what one item is, such as "dough" or "slice". Without it, the app says "item". |
 
 Examples:
 
-| Name | Group | Unit | kcal |
+| Name | Category | Unit | kcal |
 |---|---|---|---|
 | Grilled chicken, with skin | Meat | per 100 g | 239 |
 | Cooked rice | Other | per 100 g | 121 |
@@ -56,6 +56,17 @@ Examples:
 
 Names can be long, and in Swedish, with letters like å, ä and ö. For example, "Hel kyckling, m. skinn, grillad" and "Källarfranska".
 
+### 3.1 Categories
+
+The user makes the categories; there is no fixed list and no screen for managing them.
+
+- **A category exists while at least one food is in it.** There are none to start with. When the last food in a category is moved out or deleted, the category is gone.
+- **Choosing one:** the food form offers the categories in use, in alphabetical order, plus a way to type a new one. A new category exists as soon as the food is saved.
+- **Capitals don't count:** typing "meat" when "Meat" exists picks "Meat"; there are never two categories differing only in capitals.
+- **Renaming:** there is no separate rename. Moving every food to a new category name has the same effect, as the old category disappears with its last food.
+- **No category:** a food without one is listed under **No category**, after the user's categories.
+- Category names can be long and in Swedish ("Kött", "Ost", "Alkohol").
+
 ---
 
 ## 4. The Foods tab
@@ -63,7 +74,7 @@ Names can be long, and in Swedish, with letters like å, ä and ö. For example,
 A new tab in the bottom navigation, **Foods**, between Calculators and Graph. Like the other tabs, its top bar has the Settings button.
 
 **What it holds**
-- **The foods, by group:** each group under its name, and the foods in it in alphabetical order. A group without foods isn't shown.
+- **The foods, by category:** each category under its name, categories in alphabetical order with No category last, and the foods in each in alphabetical order.
 - **Each food's row:** the name, the kcal and the unit, such as "239 kcal / 100 g", "25 kcal / cl" or "750 kcal / dough".
 - **A search field:** it filters the list by name as the user types, ignoring capitals.
 - **An Add food button.**
@@ -71,14 +82,14 @@ A new tab in the bottom navigation, **Foods**, between Calculators and Graph. Li
 **Adding and editing**
 - Add food, or tapping a food, opens the food form, in a sheet or a screen of its own. The form holds every part of section 3, with Save. When editing a saved food, it also has Delete.
 - The name is typed with the phone's keyboard. kcal per unit is typed with the app's keypad, so a calculation like `1450÷6` works.
-- The group and the unit are each a choice of a few options.
+- The unit is a choice of three. The category is chosen from those in use, or a new one is typed with the phone's keyboard, as in 3.1.
 - **Save is only possible** when the name is filled in and not already used, and kcal per unit is a valid number. The form says what is wrong: "Required", "Already a food called Kiwi", "Must be between 0 and 9999 kcal".
 - **Deleting** shows a message with Undo, as deleting an entry does today.
 
 **States to design**
 - **No foods yet:** an empty state that says what saved foods are for and offers Add food.
 - **A search with no match:** says so, and offers to add a food with the name searched for.
-- **A long list:** 50 or more foods across all groups.
+- **A long list:** 50 or more foods across 6 to 8 categories.
 
 **Changes don't reach old entries.** An entry keeps its own calculation, so later changes to a food, or deleting it, don't affect entries already logged.
 
@@ -93,7 +104,7 @@ A new tab in the bottom navigation, **Foods**, between Calculators and Graph. Li
 - **What it holds:**
   - a search field,
   - the **recently used** foods first (up to 5),
-  - then all foods by group, as on the Foods tab.
+  - then all foods by category, as on the Foods tab.
 - **A shortcut:** the picker also has **New food**, which opens the food form. A food saved there is picked straight away.
 - **Without foods,** the picker says so and offers New food.
 
@@ -128,17 +139,19 @@ A new tab in the bottom navigation, **Foods**, between Calculators and Graph. Li
 ## 7. Screens and states to deliver
 
 1. **The Foods tab:**
-   - with foods in several groups,
+   - with foods in several categories, and some without one,
    - empty,
    - searching, with and without a match.
 2. **The food form:**
    - adding,
    - editing with Delete,
    - with an error showing,
-   - per item with an item name.
+   - per item with an item name,
+   - choosing a category: the ones in use, and typing a new one,
+   - the first food, when there are no categories yet.
 3. **The calorie editor with its new Foods button,** next to everything it already holds.
 4. **The picker:**
-   - with recently used foods and groups,
+   - with recently used foods and categories,
    - searching,
    - empty.
 5. **The amount step:**
