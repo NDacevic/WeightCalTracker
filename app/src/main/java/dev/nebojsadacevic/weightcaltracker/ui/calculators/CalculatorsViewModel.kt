@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
-import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BREAK_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.Expression
 import dev.nebojsadacevic.weightcaltracker.domain.ExpressionInput
@@ -256,7 +255,8 @@ class CalculatorsViewModel(
         // Empty until picked: a date filled in would look like a diet that is running.
         val dietStart = DateInput(saved.start, InputSource.TYPED)
         val dietBreak = dietStart.date?.let { start ->
-            number(CalcInput.BREAK_WEEKS)?.let { dietBreak(start, it, app.today, number(CalcInput.BREAK_LENGTH) ?: DEFAULT_BREAK_WEEKS) }
+            val weeks = number(CalcInput.BREAK_WEEKS) ?: return@let null
+            number(CalcInput.BREAK_LENGTH)?.let { dietBreak(start, weeks, app.today, it) }
         }
 
         val reverseStartDate = editing.reverseStart ?: comingMonday(app.today)
@@ -309,7 +309,7 @@ class CalculatorsViewModel(
         CalcInput.TRAINING_AVERAGE, CalcInput.REVERSE_FROM -> app.target
         CalcInput.SPLIT_FIXED, CalcInput.TRAINING_DAYS, CalcInput.TRAINING_EXTRA -> null
         CalcInput.BREAK_WEEKS -> app.dietBreak.weeks
-        CalcInput.BREAK_LENGTH -> app.dietBreak.breakWeeks ?: DEFAULT_BREAK_WEEKS
+        CalcInput.BREAK_LENGTH -> app.dietBreak.breakWeeks
         CalcInput.BREAK_KCAL -> app.dietBreak.kcal
         CalcInput.REVERSE_TO -> app.burnKcal
         CalcInput.REVERSE_STEP -> DEFAULT_REVERSE_STEP

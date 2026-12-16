@@ -916,7 +916,7 @@ class LoggingFlowTest {
             settings.setCalorieTarget(2000)
             // Eight weeks before today, so the break starts today
             settings.updateDietBreak {
-                DietBreakSettings(start = LocalDate.now().minusWeeks(8), weeks = 8, kcal = 2600, setsTarget = true)
+                DietBreakSettings(start = LocalDate.now().minusWeeks(8), weeks = 8, breakWeeks = 2, kcal = 2600, setsTarget = true)
             }
         }
         waitFor(hasTestTag("diet break flag"), unmerged = true)

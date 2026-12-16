@@ -151,8 +151,13 @@ class CalculatorsViewModelTest {
         viewModel.open(Calculator.DIET_BREAK)
         viewModel.setDietStart(LocalDate.parse("2026-10-19"))
         type("16")
+        // No answer until the break's length is typed too
+        assertNull(state.dietBreak)
+        viewModel.select(CalcInput.BREAK_LENGTH)
+        type("2")
 
         assertEquals(16, settings.storedDietBreak.value.weeks)
+        assertEquals(2, settings.storedDietBreak.value.breakWeeks)
         val plan = state.dietBreak!!
         assertEquals(9, plan.week)
         assertEquals(7, plan.weeksToBreak)
@@ -192,6 +197,8 @@ class CalculatorsViewModelTest {
         watch(viewModel.state, dispatcher)
         viewModel.open(Calculator.DIET_BREAK)
         type("8")
+        viewModel.select(CalcInput.BREAK_LENGTH)
+        type("2")
 
         assertNull(state.dietStart.date)
         assertNull(state.dietBreak)
@@ -209,6 +216,8 @@ class CalculatorsViewModelTest {
         viewModel.open(Calculator.DIET_BREAK)
         viewModel.setDietStart(LocalDate.parse("2026-10-19"))
         type("8")
+        viewModel.select(CalcInput.BREAK_LENGTH)
+        type("2")
         viewModel.select(CalcInput.BREAK_KCAL)
         type("2600")
         viewModel.setBreakSetsTarget(true)
@@ -219,6 +228,7 @@ class CalculatorsViewModelTest {
         assertEquals(DietBreakSettings(), settings.storedDietBreak.value)
         assertNull(state.dietStart.date)
         assertNull(state.input(CalcInput.BREAK_WEEKS).number)
+        assertNull(state.input(CalcInput.BREAK_LENGTH).number)
         assertNull(state.input(CalcInput.BREAK_KCAL).number)
         assertNull(state.dietBreak)
         assertEquals(false, state.onBreak)
@@ -233,6 +243,8 @@ class CalculatorsViewModelTest {
         // Eight weeks from 19 October, the break runs from Monday 14 to Sunday 27 December
         viewModel.setDietStart(LocalDate.parse("2026-10-19"))
         type("8")
+        viewModel.select(CalcInput.BREAK_LENGTH)
+        type("2")
         viewModel.select(CalcInput.BREAK_KCAL)
         type("2600")
         assertEquals(LocalDate.parse("2026-12-27"), state.dietBreak?.breakEnd)

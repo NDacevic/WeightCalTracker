@@ -49,18 +49,18 @@ class CalculatorsTest {
     @Test
     fun dietBreakCountsWeeksFromTheStart() {
         val start = LocalDate.of(2026, 10, 19)
-        val now = dietBreak(start, 16, LocalDate.of(2026, 12, 16))
+        val now = dietBreak(start, 16, LocalDate.of(2026, 12, 16), 2)
         assertEquals(9, now.week)
         assertEquals(7, now.weeksToBreak)
         assertEquals(LocalDate.of(2027, 2, 8), now.breakStart)
         assertEquals(DietPhase.DIETING, now.phase)
 
-        assertEquals(DietPhase.NOT_STARTED, dietBreak(start, 16, start.minusDays(1)).phase)
-        assertEquals(1, dietBreak(start, 16, start.plusDays(6)).week)
-        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 8)).phase)
-        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 14)).phase)
-        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 21)).phase)
-        assertEquals(DietPhase.BREAK_PASSED, dietBreak(start, 16, LocalDate.of(2027, 2, 22)).phase)
+        assertEquals(DietPhase.NOT_STARTED, dietBreak(start, 16, start.minusDays(1), 2).phase)
+        assertEquals(1, dietBreak(start, 16, start.plusDays(6), 2).week)
+        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 8), 2).phase)
+        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 14), 2).phase)
+        assertEquals(DietPhase.BREAK_DUE, dietBreak(start, 16, LocalDate.of(2027, 2, 21), 2).phase)
+        assertEquals(DietPhase.BREAK_PASSED, dietBreak(start, 16, LocalDate.of(2027, 2, 22), 2).phase)
     }
 
     @Test
@@ -143,8 +143,9 @@ class CalculatorsTest {
         // The estimated burn when chosen and known
         assertEquals(2550, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), 2550))
         assertEquals(2600, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null))
-        // Nothing without a start
+        // Nothing without a start or a length
         assertNull(settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), null))
+        assertNull(settings.copy(breakWeeks = null).targetOn(LocalDate.of(2026, 12, 14), null))
     }
 
     @Test
