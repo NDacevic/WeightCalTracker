@@ -370,8 +370,11 @@ Not built yet. A button in the bottom navigation, *Calculators*, after *Home*, o
 | **Diet break planner** | Counting from the goal's start, the week of the diet and how many are left before a planned break after N weeks: "Week 9 of 16, break in 7 weeks". Calories for the break: the estimated burn (5.6) | The active goal's start date; the estimated burn |
 | **Reverse diet planner** | A schedule from the current calorie target up to the estimated burn, in chosen steps (for example +50 kcal every 2 weeks), with the date of each step. With auto-adjust (5.6) on, it can step the daily target itself | The daily calorie target; the estimated burn |
 
-- Number fields accept math (section 4), like everywhere else **(proposed)**.
-- To decide before building: which values each calculator takes, which can be filled in from the logged calories, and, for the target average, which days the average covers.
+Decided (2026-12-15):
+- **Design first:** built once a calculators design is in `redesign_docs`.
+- **Number entry:** the app's own keypad, as in the entry editor, so math works (section 4).
+- **Target and what-if average** fill in from the logged days of the interval Home's calorie card uses (from the Monday N weeks back, 5.2), and the length runs to this coming Sunday. So the target average answers "what can I eat per day for the rest of this week to land on my target". Every value filled in can be changed.
+- **Reverse diet:** it can also be started. It is then saved, and the daily target follows the schedule's step for each day until it ends or is stopped. Still to decide: how it relates to auto-adjust (5.6), and where it is stopped.
 - The Caloriecounters spreadsheet has worked examples of the target average ("Target Kcal Ceiling Calc"), the weekday/weekend split both ways, the extended average (here the what-if average), diet break and reverse diet.
 - Left out from the spreadsheet: the weekly and two-week averages and the meal sum, which the app already does; the diet and break calories from weight × 27 and × 35, replaced by the estimated burn (weight × 28,66 may serve as a first guess until there are enough weeks of data); and the macro calculator, as nothing in the app asks for macros or protein (a protein suggestion is in 3.2).
 
@@ -612,4 +615,5 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | History redesigned: date tiles and day cards, month headers with averages, older months closed until tapped. No colouring of values over the target. The weigh-in count is gone from the list; the app's decimal comma and no thousands separator kept |
 | 2026-12-15 | Body fat is written "18,0% bf" everywhere (History and the weigh-ins list); in History it sits on the same baseline as the weight and calories |
 | 2026-12-15 | Entry redesign: the editor is a sheet with the keypad in Ocean colours, an = key, the note always shown with an × to clear it, and Delete beside Save when editing; the "last weight" and "already logged" lines are gone. Today's weigh-ins and calories are cards under a summary header, newest first. The snackbar is dark with an Undo pill on every screen |
+| 2026-12-15 | Calculators (8.4): wait for a design; app keypad; target and what-if average from Home's interval up to Sunday; the reverse diet can step the daily target |
 | 2026-12-16 | Settings redesigned: the goal card on the elevated surface with Change goal and End goal side by side, Trend, Calories and Data as cards under sky-blue headers, steppers whose number can still be typed, a slider and a switch in Ocean colours, and Data rows with icon badges. The goal form keeps its fields, restyled. The last old components are removed |
