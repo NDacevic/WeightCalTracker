@@ -49,4 +49,10 @@ object Ocean {
 
     /** The background of a rose pill. */
     val RoseSoft = Color(0xFF3B1526)
+
+    /** Good news and the estimated burn on Calculators, and the reverse diet. */
+    val Emerald = Color(0xFF34D399)
+
+    /** The background of an emerald pill. */
+    val EmeraldSoft = Color(0xFF0E3328)
 }

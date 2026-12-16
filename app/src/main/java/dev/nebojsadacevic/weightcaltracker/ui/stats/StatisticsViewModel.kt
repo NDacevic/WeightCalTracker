@@ -63,6 +63,8 @@ data class StatisticsUiState(
     val autoAdjust: Boolean = false,
     /** Whether [calorieTarget] comes from the estimated burn now, rather than from Settings. */
     val targetIsAuto: Boolean = false,
+    /** Whether [calorieTarget] is set by a running reverse diet (PLAN 8.4). */
+    val targetByReverseDiet: Boolean = false,
     /** How many weeks the estimated burn averages. */
     val burnWeeks: Int = DEFAULT_BURN_WEEKS,
 )
@@ -108,11 +110,13 @@ class StatisticsViewModel(
     ) { days, date, calorieSettings, allGoals ->
         val weeks = calorieSettings.weeks
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
-        val target = calorieSettings.targetWith(burn, allGoals.firstOrNull { it.active })
+        val target = calorieSettings.targetWith(burn, allGoals.firstOrNull { it.active }, date)
+        val reverseDiet = calorieSettings.reverseDietOn(date) != null
         CaloriePart(
             weeks, target, recentStart(date, weeks), calorieSummary(days, date, weeks, target), burn,
             autoAdjust = calorieSettings.autoAdjust,
-            targetIsAuto = calorieSettings.autoAdjust && burn is Burn.Estimated,
+            targetIsAuto = !reverseDiet && calorieSettings.autoAdjust && burn is Burn.Estimated,
+            targetByReverseDiet = reverseDiet,
             burnWeeks = calorieSettings.burnWeeks,
         )
     }
@@ -133,6 +137,7 @@ class StatisticsViewModel(
                 burn = calories.burn,
                 autoAdjust = calories.autoAdjust,
                 targetIsAuto = calories.targetIsAuto,
+                targetByReverseDiet = calories.targetByReverseDiet,
                 burnWeeks = calories.burnWeeks,
             )
         }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -224,6 +229,7 @@ class StatisticsViewModel(
         val burn: Burn,
         val autoAdjust: Boolean,
         val targetIsAuto: Boolean,
+        val targetByReverseDiet: Boolean,
         val burnWeeks: Int,
     )
 

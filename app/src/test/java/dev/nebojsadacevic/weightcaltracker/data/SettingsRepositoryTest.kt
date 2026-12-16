@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,6 +25,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
 
 class SettingsRepositoryTest {
     @get:Rule
@@ -136,5 +138,21 @@ class SettingsRepositoryTest {
         val store = PreferenceDataStoreFactory.create(corruptionHandler = resetDamagedSettings, scope = scope, produceFile = { file })
 
         assertEquals(TrendSettings(7, 14, 0), DataStoreSettingsRepository(store).settings.first())
+    }
+
+    @Test
+    fun theCalculatorsValuesAreRemembered() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        assertEquals(null, repository.dietBreakWeeks.first())
+        assertEquals(null, repository.reverseDiet.first())
+
+        repository.setDietBreakWeeks(16)
+        val plan = ReverseDietPlan(2000, 2300, 50, 2, LocalDate.parse("2026-12-21"))
+        repository.setReverseDiet(plan)
+        assertEquals(16, repository.dietBreakWeeks.first())
+        assertEquals(plan, repository.reverseDiet.first())
+
+        repository.setReverseDiet(null)
+        assertEquals(null, repository.reverseDiet.first())
     }
 }

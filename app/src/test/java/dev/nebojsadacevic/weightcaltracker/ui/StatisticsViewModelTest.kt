@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -189,6 +190,25 @@ class StatisticsViewModelTest {
         // Losing 0,5 kg a week takes 551 kcal a day off it.
         goals.setGoal(Goal(type = GoalType.LOSE, startDate = today, targetGrams = 85_000, weeklyRateGrams = 500), today)
         assertEquals(1450, state.calorieTarget)
+    }
+
+    @Test
+    fun aRunningReverseDietSetsTheTargetBeforeAutoAdjust() = runTest {
+        givenFourSteadyWeeks()
+        settings.setCalorieTarget(2500)
+        settings.setAutoAdjustTarget(true)
+        // Started last Monday, raising 1800 by 50 every week
+        settings.setReverseDiet(ReverseDietPlan(1800, 2000, 50, 1, LocalDate.parse("2026-12-07")))
+        watch(viewModel.state, dispatcher)
+
+        assertEquals(1800, state.calorieTarget)
+        assertTrue(state.targetByReverseDiet)
+        assertFalse(state.targetIsAuto)
+
+        // Once it is stopped, auto-adjust sets it again
+        settings.setReverseDiet(null)
+        assertEquals(2000, state.calorieTarget)
+        assertFalse(state.targetByReverseDiet)
     }
 
     @Test

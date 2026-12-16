@@ -8,19 +8,22 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_TARGET_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.LocalDate
 
-/** The smoothing, prediction and weighting settings, remembered between runs. */
+/** The settings, remembered between runs: the trend's, the calories', and the calculators' saved values. */
 interface SettingsRepository {
     /** The current settings. Emits again whenever one changes. */
     val settings: Flow<TrendSettings>
@@ -51,6 +54,17 @@ interface SettingsRepository {
     val burnWeeks: Flow<Int>
 
     suspend fun setBurnWeeks(value: Int)
+
+    /** The weeks before a diet break last typed in the diet break planner; null until one is. */
+    val dietBreakWeeks: Flow<Int?>
+
+    suspend fun setDietBreakWeeks(value: Int)
+
+    /** The reverse diet that was started (PLAN 8.4); null when none is. */
+    val reverseDiet: Flow<ReverseDietPlan?>
+
+    /** Saves a started reverse diet, or forgets it with null. */
+    suspend fun setReverseDiet(plan: ReverseDietPlan?)
 }
 
 /** Keeps the settings in a DataStore. */
@@ -107,6 +121,34 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
 
     override suspend fun setBurnWeeks(value: Int) = write(BURN_WEEKS, value.coerceIn(BURN_WEEKS_RANGE))
 
+    override val dietBreakWeeks: Flow<Int?> = stored.map { it[DIET_BREAK_WEEKS]?.coerceIn(DIET_BREAK_WEEKS_RANGE) }
+
+    override suspend fun setDietBreakWeeks(value: Int) = write(DIET_BREAK_WEEKS, value.coerceIn(DIET_BREAK_WEEKS_RANGE))
+
+    override val reverseDiet: Flow<ReverseDietPlan?> = stored.map { preferences ->
+        val from = preferences[REVERSE_FROM] ?: return@map null
+        val to = preferences[REVERSE_TO] ?: return@map null
+        val step = preferences[REVERSE_STEP] ?: return@map null
+        val every = preferences[REVERSE_EVERY] ?: return@map null
+        val start = preferences[REVERSE_START] ?: return@map null
+        ReverseDietPlan(from, to, step, every, LocalDate.ofEpochDay(start))
+    }
+
+    override suspend fun setReverseDiet(plan: ReverseDietPlan?) {
+        store.edit {
+            if (plan == null) {
+                listOf(REVERSE_FROM, REVERSE_TO, REVERSE_STEP, REVERSE_EVERY).forEach(it::remove)
+                it.remove(REVERSE_START)
+            } else {
+                it[REVERSE_FROM] = plan.fromKcal
+                it[REVERSE_TO] = plan.toKcal
+                it[REVERSE_STEP] = plan.stepKcal
+                it[REVERSE_EVERY] = plan.everyWeeks
+                it[REVERSE_START] = plan.start.toEpochDay()
+            }
+        }
+    }
+
     private suspend fun write(key: Preferences.Key<Int>, value: Int) {
         store.edit { it[key] = value }
     }
@@ -120,6 +162,13 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val CALORIE_WEEKS = intPreferencesKey("calorie_weeks")
         val AUTO_ADJUST_TARGET = booleanPreferencesKey("auto_adjust_target")
         val BURN_WEEKS = intPreferencesKey("burn_weeks")
+        val DIET_BREAK_WEEKS = intPreferencesKey("diet_break_weeks")
+        val REVERSE_FROM = intPreferencesKey("reverse_diet_from")
+        val REVERSE_TO = intPreferencesKey("reverse_diet_to")
+        val REVERSE_STEP = intPreferencesKey("reverse_diet_step")
+        val REVERSE_EVERY = intPreferencesKey("reverse_diet_every")
+        val REVERSE_START = longPreferencesKey("reverse_diet_start")
+        val DIET_BREAK_WEEKS_RANGE = 1..104
     }
 }
 

@@ -40,7 +40,19 @@ enum class NumberField(
 ) {
     WEIGHT(decimals = 1, min = 1, max = 500),
     BODY_FAT(decimals = 1, min = 1, max = 75),
-    CALORIES(decimals = 0, min = 0, max = 50_000);
+    CALORIES(decimals = 0, min = 0, max = 50_000),
+
+    /** Days already counted, such as the logged days of an average. */
+    DAYS(decimals = 0, min = 0, max = 366),
+
+    /** Days still to come; at least one. */
+    DAYS_AHEAD(decimals = 0, min = 1, max = 366),
+
+    /** Training days in a week. */
+    TRAINING_DAYS(decimals = 0, min = 1, max = 6),
+
+    /** A number of weeks, such as how long a diet runs before its break. */
+    WEEKS(decimals = 0, min = 1, max = 104);
 
     /** Whether [value] is within this field's limits. */
     operator fun contains(value: BigDecimal): Boolean = value >= BigDecimal(min) && value <= BigDecimal(max)

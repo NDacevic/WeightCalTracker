@@ -46,6 +46,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavBar
 import dev.nebojsadacevic.weightcaltracker.ui.components.FloatingNavItem
 import dev.nebojsadacevic.weightcaltracker.ui.components.ScreenTitle
 import dev.nebojsadacevic.weightcaltracker.ui.components.SquareIconButton
+import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalculatorsScreen
+import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalculatorsViewModel
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorSheet
 import dev.nebojsadacevic.weightcaltracker.ui.components.OceanSnackbar
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorState
@@ -70,6 +72,7 @@ import java.time.LocalDate
 
 private enum class Destination(val route: String, @StringRes val title: Int, val icon: Int) {
     TODAY("today", R.string.home, R.drawable.ic_home),
+    CALCULATORS("calculators", R.string.calculators, R.drawable.ic_calculate),
     STATISTICS("statistics", R.string.graph, R.drawable.ic_show_chart),
 }
 
@@ -355,6 +358,11 @@ private fun MainNavHost(
                     onEdit = editorViewModel::editCalories,
                 )
             }
+        }
+        composable(Destination.CALCULATORS.route) {
+            val viewModel: CalculatorsViewModel = viewModel(factory = AppViewModels)
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            state?.let { CalculatorsScreen(it, viewModel) }
         }
         composable(Destination.STATISTICS.route) {
             val viewModel: StatisticsViewModel = viewModel(factory = AppViewModels)

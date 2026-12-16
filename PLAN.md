@@ -273,14 +273,14 @@ The data only exists on the phone, so:
 | **Today** (home) | Today's weight and calories, quick entry, trend weight, weekly rate, goal status |
 | **Weigh-ins** | Today's weigh-ins, to add or edit (opened from the weight card) |
 | **Calorie day** | One day's calorie entries and their total, to add or edit (8.3) |
-| **Calculators** | Calorie calculators (8.4), later |
+| **Calculators** | A tab between Home and Graph: the period average, target and estimated burn, then a tile per calculator that opens it in a sheet with its answer, inputs and keypad (8.4) |
 | **Graph** | The weight and calorie charts (8.5). Its top bar opens History and Details |
 | **History** | Days listed newest first, grouped by month with the month's averages (history redesign): a date tile (cobalt for today) beside a card with the weight, body fat, calories and notes. This month and the last are open; older months are one row each until tapped. Tap the weight or calories to edit, or the + pill to add. Opened from Graph's top bar, not a tab of its own |
 | **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) in the top right corner of every card, which opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
 | **Settings** | The goal card (elevated, with Change goal and End goal, or Set goal), then cards under Trend (smoothing and prediction steppers, the weighting slider), Calories (weeks, daily target, the auto-adjust switch, burn weeks) and Data (Libra import, backup export and restore), as in the settings redesign |
 
-Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
+Bottom navigation between the main screens: Home, Calculators and Graph; Settings reached from the top bar. Dark only.
 
 Built so far: Today, Weigh-ins, Calorie day, History, Statistics, Goal and Settings (data only).
 
@@ -357,9 +357,9 @@ In History, tapping a calorie value works on that day:
 **Today and History**
 - Today shows the day's total and the number of entries; History shows only the total.
 
-### 8.4 Calculators (later)
+### 8.4 Calculators
 
-Not built yet. A button in the bottom navigation, *Calculators*, after *Home*, opens a view with calculators for calorie values. More will be added to the list over time.
+A tab in the bottom navigation, *Calculators*, between *Home* and *Graph*, built from the calculators redesign. It shows the period average, the daily target and the estimated burn, then one tile per calculator with its answer in short. A tile opens its calculator in a sheet: the answer on top, the inputs two to a row (marked *App* while the app's value, *Edited* once typed over, with *App values* to go back), and the keypad (the one without operators for the diet break). More will be added to the list over time.
 
 | Calculator | What it works out | Filled in from the app |
 |---|---|---|
@@ -374,7 +374,9 @@ Decided (2026-12-15):
 - **Design first:** built once a calculators design is in `redesign_docs`.
 - **Number entry:** the app's own keypad, as in the entry editor, so math works (section 4).
 - **Target and what-if average** fill in from the logged days of the interval Home's calorie card uses (from the Monday N weeks back, 5.2), and the length runs to this coming Sunday. So the target average answers "what can I eat per day for the rest of this week to land on my target". Every value filled in can be changed.
-- **Reverse diet:** it can also be started. It is then saved, and the daily target follows the schedule's step for each day until it ends or is stopped. Still to decide: how it relates to auto-adjust (5.6), and where it is stopped.
+- **Reverse diet:** it can also be started. It is then saved, and the daily target follows the schedule's step for each day (its first value until its start date) until the last step comes; auto-adjust waits meanwhile. Starting it sets the target set by hand to where it ends, so the target stays there afterwards unless auto-adjust is on. It is stopped in its calculator, after a confirmation, and the target set by hand stays at the step it had reached. Settings shows the target as set by the reverse diet while it runs.
+- **Diet break:** the weeks before the break are saved as typed. Week 1 is the start date's first 7 days, and the break starts on the start date plus those weeks.
+- **Not possible / already over:** the target average says when even eating nothing leaves the average above the target; weekdays and weekends, and training days, say when the fixed part or the extra leaves less than nothing.
 - The Caloriecounters spreadsheet has worked examples of the target average ("Target Kcal Ceiling Calc"), the weekday/weekend split both ways, the extended average (here the what-if average), diet break and reverse diet.
 - Left out from the spreadsheet: the weekly and two-week averages and the meal sum, which the app already does; the diet and break calories from weight × 27 and × 35, replaced by the estimated burn (weight × 28,66 may serve as a first guess until there are enough weeks of data); and the macro calculator, as nothing in the app asks for macros or protein (a protein suggestion is in 3.2).
 
@@ -551,7 +553,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Daily calories chart sharing the time axis
   - [x] Details button in the Statistics top bar, opening the figures on their own screen; the statistics settings moved to the Settings screen
 - [ ] **M6 – Extras:** picked from 3.2
-- [ ] **Calculators** (8.4): when to build it is not decided
+- [x] **Calculators** (8.4): target average, what-if average, weekdays and weekends, training and rest days, diet break planner, reverse diet planner
 
 ### Open questions
 | # | Question | Current default |
@@ -617,3 +619,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | Entry redesign: the editor is a sheet with the keypad in Ocean colours, an = key, the note always shown with an × to clear it, and Delete beside Save when editing; the "last weight" and "already logged" lines are gone. Today's weigh-ins and calories are cards under a summary header, newest first. The snackbar is dark with an Undo pill on every screen |
 | 2026-12-15 | Calculators (8.4): wait for a design; app keypad; target and what-if average from Home's interval up to Sunday; the reverse diet can step the daily target |
 | 2026-12-16 | Settings redesigned: the goal card on the elevated surface with Change goal and End goal side by side, Trend, Calories and Data as cards under sky-blue headers, steppers whose number can still be typed, a slider and a switch in Ocean colours, and Data rows with icon badges. The goal form keeps its fields, restyled. The last old components are removed |
+| 2026-12-16 | Calculators built (8.4), from the calculators redesign: a tab between Home and Graph with six tiles, each opening a sheet. A started reverse diet sets the daily target until its last step, with auto-adjust waiting; the diet break's weeks are remembered |

@@ -12,6 +12,8 @@ import dev.nebojsadacevic.weightcaltracker.domain.BURN_MIN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.Burn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
+import dev.nebojsadacevic.weightcaltracker.domain.targetOn
 import dev.nebojsadacevic.weightcaltracker.domain.calorieTarget
 import dev.nebojsadacevic.weightcaltracker.domain.estimatedBurn
 import dev.nebojsadacevic.weightcaltracker.domain.goalProgress
@@ -68,7 +70,7 @@ class TodayViewModel(
     ) { days, date, trendSettings, calorieSettings, allGoals ->
         val goal = allGoals.firstOrNull { it.active }
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
-        val target = calorieSettings.targetWith(burn, goal)
+        val target = calorieSettings.targetWith(burn, goal, date)
         TodayUiState(
             today = date,
             day = days.on(date),
@@ -84,13 +86,26 @@ class TodayViewModel(
 
 /**
  * The weeks the calorie average reaches back over, the daily target set by hand if any,
- * whether the target follows the estimated burn, and how many weeks the burn averages.
+ * whether the target follows the estimated burn, how many weeks the burn averages, and the
+ * reverse diet if one was started.
  */
-internal data class CalorieSettings(val weeks: Int, val target: Int?, val autoAdjust: Boolean, val burnWeeks: Int) {
-    /** The target in use: the one set by hand, or with auto-adjust the one from [burn] (PLAN 5.6). */
-    fun targetWith(burn: Burn, goal: Goal?): Int? =
-        calorieTarget(target, autoAdjust, burn, goal)
+internal data class CalorieSettings(
+    val weeks: Int,
+    val target: Int?,
+    val autoAdjust: Boolean,
+    val burnWeeks: Int,
+    val reverseDiet: ReverseDietPlan? = null,
+) {
+    /**
+     * The target in use on [date]: a running reverse diet's step, else the one set by hand,
+     * or with auto-adjust the one from [burn] (PLAN 5.6).
+     */
+    fun targetWith(burn: Burn, goal: Goal?, date: LocalDate): Int? =
+        calorieTarget(target, autoAdjust, burn, goal, reverseDietOn(date))
+
+    /** The target a running reverse diet sets on [date]; null when none runs. */
+    fun reverseDietOn(date: LocalDate): Int? = reverseDiet?.targetOn(date)
 }
 
 internal fun SettingsRepository.calorieSettings() =
-    combine(calorieWeeks, calorieTarget, autoAdjustTarget, burnWeeks, ::CalorieSettings)
+    combine(calorieWeeks, calorieTarget, autoAdjustTarget, burnWeeks, reverseDiet, ::CalorieSettings)

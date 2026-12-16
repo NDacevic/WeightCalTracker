@@ -823,4 +823,44 @@ class LoggingFlowTest {
         waitFor(hasTestTag("set goal"))
         waitForText("No goal set.")
     }
+
+    @Test
+    fun calculatorsStartFromTheLogAndAnswerAsYouType() {
+        seedCalories(1 to 2400, 2 to 2500)
+        click(hasText("Calculators") and hasClickAction())
+        // The period's average from the log
+        waitFor(hasTestTag("app values strip") and hasText("2450", substring = true), unmerged = true)
+        screenshot("16-calculators")
+
+        click(hasTestTag("tile target_average"))
+        // Without a target, the answer waits for one
+        waitForText("Fill in the inputs")
+        click(hasTestTag("calc input target_target"))
+        press("2300")
+        waitForText("Remaining daily allowance")
+        screenshot("16b-calculator-sheet")
+
+        // Closed, the tile shows the answer in short, and what was typed stays
+        click(hasContentDescription("Close calculator"))
+        waitForNoText("Remaining daily allowance")
+        waitFor(hasTestTag("tile target_average") and hasText("left", substring = true))
+    }
+
+    @Test
+    fun aStartedReverseDietRunsUntilItIsStopped() {
+        runBlocking { (app.activity.application as WeightCalApplication).settings.setCalorieTarget(2000) }
+        click(hasText("Calculators") and hasClickAction())
+        click(hasTestTag("tile reverse_diet"))
+        // Without an estimated burn, where it ends is typed
+        click(hasTestTag("calc input reverse_to"))
+        press("2100")
+        click(hasTestTag("start reverse diet"))
+        waitForText("Reverse diet running")
+        screenshot("16c-reverse-diet-running")
+
+        // Stopping asks first
+        click(hasTestTag("stop reverse diet"))
+        click(hasTestTag("confirm stop"))
+        waitFor(hasTestTag("start reverse diet"))
+    }
 }

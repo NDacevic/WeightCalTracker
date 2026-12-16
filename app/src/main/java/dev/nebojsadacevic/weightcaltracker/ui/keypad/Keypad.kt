@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -39,6 +40,8 @@ import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 
 private val KEY_HEIGHT = 40.dp
 private val GAP = 6.dp
+private val SIMPLE_KEY_HEIGHT = 44.dp
+private val SIMPLE_GAP = 8.dp
 private val KeyShape = RoundedCornerShape(12.dp)
 
 /** The digits and operators on the keys. */
@@ -67,26 +70,19 @@ fun Keypad(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
-        KeyRow {
+        KeyRow(GAP) {
             CharKey('(', onKey, KeyKind.OPERATOR)
             CharKey(')', onKey, KeyKind.OPERATOR)
-            Key(
-                tag = "key ⌫",
-                onClick = onBackspace,
-                kind = KeyKind.ACTION,
-                onLongClick = onClear,
-                description = stringResource(R.string.delete_hold_to_clear),
-                icon = R.drawable.ic_backspace,
-            )
+            BackspaceKey(onBackspace, onClear)
             CharKey('÷', onKey, KeyKind.OPERATOR)
         }
         for ((digits, operator) in listOf("789" to '×', "456" to '−', "123" to '+')) {
-            KeyRow {
+            KeyRow(GAP) {
                 digits.forEach { CharKey(it, onKey, KeyKind.DIGIT) }
                 CharKey(operator, onKey, KeyKind.OPERATOR)
             }
         }
-        KeyRow {
+        KeyRow(GAP) {
             CharKey(Formats.DECIMAL_SEPARATOR, onKey, KeyKind.DIGIT)
             CharKey('0', onKey, KeyKind.DIGIT, width = 2f)
             Key(tag = "key =", onClick = onEquals, kind = KeyKind.ACTION, label = "=")
@@ -94,18 +90,54 @@ fun Keypad(
     }
 }
 
+/**
+ * Four rows of bigger keys without operators, for plain numbers such as a count of weeks:
+ * the digits, then , 0 and ⌫. Holding ⌫ clears the field.
+ */
 @Composable
-private fun KeyRow(content: @Composable RowScope.() -> Unit) {
+fun SimpleKeypad(
+    onKey: (Char) -> Unit,
+    onBackspace: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(SIMPLE_GAP)) {
+        for (digits in listOf("789", "456", "123")) {
+            KeyRow(SIMPLE_GAP) { digits.forEach { CharKey(it, onKey, KeyKind.DIGIT, height = SIMPLE_KEY_HEIGHT) } }
+        }
+        KeyRow(SIMPLE_GAP) {
+            CharKey(Formats.DECIMAL_SEPARATOR, onKey, KeyKind.DIGIT, height = SIMPLE_KEY_HEIGHT)
+            CharKey('0', onKey, KeyKind.DIGIT, height = SIMPLE_KEY_HEIGHT)
+            BackspaceKey(onBackspace, onClear, SIMPLE_KEY_HEIGHT)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.BackspaceKey(onBackspace: () -> Unit, onClear: () -> Unit, height: Dp = KEY_HEIGHT) {
+    Key(
+        tag = "key ⌫",
+        onClick = onBackspace,
+        kind = KeyKind.ACTION,
+        onLongClick = onClear,
+        description = stringResource(R.string.delete_hold_to_clear),
+        icon = R.drawable.ic_backspace,
+        height = height,
+    )
+}
+
+@Composable
+private fun KeyRow(gap: Dp, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(GAP),
+        horizontalArrangement = Arrangement.spacedBy(gap),
         content = content,
     )
 }
 
 @Composable
-private fun RowScope.CharKey(key: Char, onKey: (Char) -> Unit, kind: KeyKind, width: Float = 1f) {
-    Key(tag = "key $key", onClick = { onKey(key) }, kind = kind, label = key.toString(), width = width)
+private fun RowScope.CharKey(key: Char, onKey: (Char) -> Unit, kind: KeyKind, width: Float = 1f, height: Dp = KEY_HEIGHT) {
+    Key(tag = "key $key", onClick = { onKey(key) }, kind = kind, label = key.toString(), width = width, height = height)
 }
 
 /** One key, [width] keys wide, showing [label] or [icon]. It gives a little buzz when pressed. */
@@ -119,6 +151,7 @@ private fun RowScope.Key(
     width: Float = 1f,
     onLongClick: (() -> Unit)? = null,
     description: String? = null,
+    height: Dp = KEY_HEIGHT,
 ) {
     val view = LocalView.current
     fun vibrate() {
@@ -127,7 +160,7 @@ private fun RowScope.Key(
     Surface(
         modifier = Modifier
             .weight(width)
-            .height(KEY_HEIGHT)
+            .height(height)
             .testTag(tag),
         shape = KeyShape,
         color = kind.container,

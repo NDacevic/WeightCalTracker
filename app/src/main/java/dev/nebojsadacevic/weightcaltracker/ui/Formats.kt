@@ -290,6 +290,8 @@ object Formats {
         NumberField.WEIGHT -> uiText(R.string.unit_kg)
         NumberField.BODY_FAT -> uiText(R.string.unit_percent)
         NumberField.CALORIES -> uiText(R.string.unit_kcal)
+        NumberField.DAYS, NumberField.DAYS_AHEAD, NumberField.TRAINING_DAYS -> uiText(R.string.unit_days)
+        NumberField.WEEKS -> uiText(R.string.unit_weeks)
     }
 
     /** The day of the month without a leading zero. */
