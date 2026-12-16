@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_CALORIE_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import kotlinx.coroutines.runBlocking
@@ -82,6 +83,9 @@ class LoggingFlowTest {
             application.settings.setWeighting(0)
             application.settings.setAutoAdjustTarget(false)
             application.settings.setBurnWeeks(DEFAULT_BURN_WEEKS)
+            application.settings.setCalorieTarget(null)
+            application.settings.setCalorieWeeks(DEFAULT_CALORIE_WEEKS)
+            application.settings.setReverseDiet(null)
         }
     }
 
