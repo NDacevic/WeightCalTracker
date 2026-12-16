@@ -1,7 +1,10 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.DietPhase
 import dev.nebojsadacevic.weightcaltracker.domain.FixedPart
+import dev.nebojsadacevic.weightcaltracker.domain.Goal
+import dev.nebojsadacevic.weightcaltracker.domain.GoalType
 import dev.nebojsadacevic.weightcaltracker.domain.TargetAverage
 import dev.nebojsadacevic.weightcaltracker.domain.TrainingSplit
 import dev.nebojsadacevic.weightcaltracker.ui.calculators.CalcInput
@@ -181,6 +184,45 @@ class CalculatorsViewModelTest {
         assertNull(settings.reverse.value)
         assertEquals(2000, settings.calorieTarget.first())
         assertTrue(state.reverseDiet is ReverseDietState.Planning)
+    }
+
+    @Test
+    fun theDietStartStaysEmptyUntilPickedEvenWithAGoal() = runTest {
+        goals.setGoal(Goal(type = GoalType.LOSE, startDate = LocalDate.parse("2026-12-11"), targetGrams = 85_000, weeklyRateGrams = 500), clock)
+        watch(viewModel.state, dispatcher)
+        viewModel.open(Calculator.DIET_BREAK)
+        type("8")
+
+        assertNull(state.dietStart.date)
+        assertNull(state.dietBreak)
+
+        // A diet that starts later is planned ahead
+        viewModel.setDietStart(LocalDate.parse("2027-01-04"))
+        assertEquals(DietPhase.NOT_STARTED, state.dietBreak?.phase)
+
+    }
+
+    @Test
+    fun stopClearClearsTheWholeDietBreak() = runTest {
+        settings.setCalorieTarget(2000)
+        watch(viewModel.state, dispatcher)
+        viewModel.open(Calculator.DIET_BREAK)
+        viewModel.setDietStart(LocalDate.parse("2026-10-19"))
+        type("8")
+        viewModel.select(CalcInput.BREAK_KCAL)
+        type("2600")
+        viewModel.setBreakSetsTarget(true)
+        assertEquals(2600, state.app.target)
+
+        viewModel.reset(Calculator.DIET_BREAK)
+
+        assertEquals(DietBreakSettings(), settings.storedDietBreak.value)
+        assertNull(state.dietStart.date)
+        assertNull(state.input(CalcInput.BREAK_WEEKS).number)
+        assertNull(state.input(CalcInput.BREAK_KCAL).number)
+        assertNull(state.dietBreak)
+        assertEquals(false, state.onBreak)
+        assertEquals(2000, state.app.target)
     }
 
     @Test

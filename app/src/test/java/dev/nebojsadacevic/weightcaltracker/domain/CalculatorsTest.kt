@@ -134,18 +134,17 @@ class CalculatorsTest {
     @Test
     fun aDietBreakSetsTheTargetOnlyDuringItsDatesAndWhenAskedTo() {
         val settings = DietBreakSettings(start = LocalDate.of(2026, 10, 19), weeks = 8, breakWeeks = 2, kcal = 2600, setsTarget = true)
-        assertNull(settings.targetOn(LocalDate.of(2026, 12, 13), null, null))
-        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 14), null, null))
-        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 27), null, null))
-        assertNull(settings.targetOn(LocalDate.of(2026, 12, 28), null, null))
-        assertNull(settings.copy(setsTarget = false).targetOn(LocalDate.of(2026, 12, 14), null, null))
+        assertNull(settings.targetOn(LocalDate.of(2026, 12, 13), null))
+        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 14), null))
+        assertEquals(2600, settings.targetOn(LocalDate.of(2026, 12, 27), null))
+        assertNull(settings.targetOn(LocalDate.of(2026, 12, 28), null))
+        assertNull(settings.copy(setsTarget = false).targetOn(LocalDate.of(2026, 12, 14), null))
 
         // The estimated burn when chosen and known
-        assertEquals(2550, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null, 2550))
-        assertEquals(2600, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null, null))
-        // Counted from the goal's start without a start of its own
-        assertEquals(2600, settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 10, 19), null))
-        assertNull(settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), null, null))
+        assertEquals(2550, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), 2550))
+        assertEquals(2600, settings.copy(useBurn = true).targetOn(LocalDate.of(2026, 12, 14), null))
+        // Nothing without a start
+        assertNull(settings.copy(start = null).targetOn(LocalDate.of(2026, 12, 14), null))
     }
 
     @Test

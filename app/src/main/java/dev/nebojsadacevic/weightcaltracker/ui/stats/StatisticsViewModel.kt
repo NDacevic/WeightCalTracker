@@ -114,7 +114,7 @@ class StatisticsViewModel(
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
         val goal = allGoals.firstOrNull { it.active }
         val target = calorieSettings.targetWith(burn, goal, date)
-        val dietBreak = calorieSettings.dietBreakOn(date, burn, goal) != null
+        val dietBreak = calorieSettings.dietBreakOn(date, burn) != null
         val reverseDiet = !dietBreak && calorieSettings.reverseDietOn(date) != null
         CaloriePart(
             weeks, target, recentStart(date, weeks), calorieSettings.summary(days, date, burn, goal), burn,

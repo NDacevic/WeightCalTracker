@@ -117,7 +117,7 @@ fun CalculatorSheet(calculator: Calculator, state: CalculatorsUiState, viewModel
     }
 }
 
-/** The icon and name on the left; App values and the × on the right. */
+/** The icon and name on the left; App values (Stop/Clear for the diet break) and the × on the right. */
 @Composable
 private fun Header(calculator: Calculator, onReset: () -> Unit, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,15 +141,15 @@ private fun Header(calculator: Calculator, onReset: () -> Unit, onClose: () -> U
             shape = CircleShape,
             color = Ocean.CyanSoft,
             contentColor = Ocean.Sky,
-            modifier = Modifier.testTag("app values"),
+            modifier = Modifier.testTag(if (calculator == Calculator.DIET_BREAK) "clear diet break" else "app values"),
         ) {
             Row(
                 Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_restart), contentDescription = null, modifier = Modifier.size(14.dp))
-                Text(stringResource(R.string.app_values), style = Micro)
+                Icon(painterResource(calculator.resetIcon), contentDescription = null, modifier = Modifier.size(14.dp))
+                Text(stringResource(calculator.resetLabel), style = Micro)
             }
         }
         val description = stringResource(R.string.close_calculator)
@@ -199,7 +199,7 @@ private fun Inputs(calculator: Calculator, state: CalculatorsUiState, viewModel:
                 onClick = { pickingDate = true }, tag = "diet start",
             )
             if (pickingDate) {
-                PickDate(state.dietStart.date ?: state.app.today, latest = state.app.today, onPick = viewModel::setDietStart) { pickingDate = false }
+                PickDate(state.dietStart.date ?: state.app.today, latest = null, onPick = viewModel::setDietStart) { pickingDate = false }
             }
             BreakSwitches(state, viewModel)
         }

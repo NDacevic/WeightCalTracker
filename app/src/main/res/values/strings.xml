@@ -374,6 +374,7 @@
     <string name="calc_diet_break_short">Diet break</string>
     <string name="calc_reverse_diet_short">Reverse diet</string>
     <string name="app_values">App values</string>
+    <string name="stop_clear">Stop/Clear</string>
     <string name="close_calculator">Close calculator</string>
     <string name="source_app">App</string>
     <string name="source_edited">Edited</string>
@@ -455,7 +456,7 @@
     <string name="stop">Stop</string>
     <string name="note_no_logged_days">No calories logged in this period yet.</string>
     <string name="note_no_target">No daily target set.</string>
-    <string name="note_no_goal">No active goal: pick when the diet started.</string>
+    <string name="note_no_diet_start">Pick when the diet starts.</string>
     <plurals name="note_burn_needs_weeks">
         <item quantity="one">The estimated burn needs %d more week of logging.</item>
         <item quantity="other">The estimated burn needs %d more weeks of logging.</item>

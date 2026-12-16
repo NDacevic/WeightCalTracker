@@ -32,6 +32,15 @@ internal val Calculator.shortTitle: Int
         else -> title
     }
 
+/** The header button that goes back to the app's values; for the diet break, Stop/Clear. */
+@get:StringRes
+internal val Calculator.resetLabel: Int
+    get() = if (this == Calculator.DIET_BREAK) R.string.stop_clear else R.string.app_values
+
+@get:DrawableRes
+internal val Calculator.resetIcon: Int
+    get() = if (this == Calculator.DIET_BREAK) R.drawable.ic_close else R.drawable.ic_restart
+
 @get:DrawableRes
 internal val Calculator.icon: Int
     get() = when (this) {
@@ -81,8 +90,8 @@ internal fun missingNotes(calculator: Calculator, state: CalculatorsUiState): Li
     if (calculator in listOf(Calculator.DIET_BREAK, Calculator.REVERSE_DIET) && burn is Burn.NeedsWeeks) {
         notes += uiPlural(R.plurals.note_burn_needs_weeks, burn.weeks)
     }
-    if (calculator == Calculator.DIET_BREAK && app.goalStart == null && state.dietStart.date == null) {
-        notes += uiText(R.string.note_no_goal)
+    if (calculator == Calculator.DIET_BREAK && state.dietStart.date == null) {
+        notes += uiText(R.string.note_no_diet_start)
     }
     return notes
 }

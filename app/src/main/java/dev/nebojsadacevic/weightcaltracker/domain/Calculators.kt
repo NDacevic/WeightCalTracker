@@ -216,11 +216,11 @@ data class DietBreakSettings(
 
     /**
      * The daily target the break sets on [date]: its calories while it runs, if it is to set
-     * the target; null otherwise. Counted from [start], or [goalStart] without one.
+     * the target; null otherwise, and without a [start].
      */
-    fun targetOn(date: LocalDate, goalStart: LocalDate?, burnKcal: Int?): Int? {
+    fun targetOn(date: LocalDate, burnKcal: Int?): Int? {
         if (!setsTarget) return null
-        val from = (start ?: goalStart)?.plusWeeks((weeks ?: return null).toLong()) ?: return null
+        val from = (start ?: return null).plusWeeks((weeks ?: return null).toLong())
         val until = from.plusWeeks((breakWeeks ?: DEFAULT_BREAK_WEEKS).toLong())
         if (date < from || date >= until) return null
         return breakKcal(burnKcal)

@@ -80,7 +80,7 @@ class TodayViewModel(
             lastWeighed = days.firstOrNull { it.weighIns.isNotEmpty() && it.date <= date },
             trend = trendChangeOver(weightValues(days, date), trendSettings, back = trendSettings.smoothing),
             calories = calorieSettings.summary(days, date, burn, goal),
-            dietBreak = calorieSettings.dietBreakOn(date, burn, goal) != null,
+            dietBreak = calorieSettings.dietBreakOn(date, burn) != null,
             goal = goal?.let { goalProgress(it, days, date, trendSettings) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
             burn = burn,
@@ -107,14 +107,14 @@ internal data class CalorieSettings(
      * (PLAN 5.6).
      */
     fun targetWith(burn: Burn, goal: Goal?, date: LocalDate): Int? =
-        calorieTarget(target, autoAdjust, burn, goal, reverseDietOn(date), dietBreakOn(date, burn, goal))
+        calorieTarget(target, autoAdjust, burn, goal, reverseDietOn(date), dietBreakOn(date, burn))
 
     /** The target a running reverse diet sets on [date]; null when none runs. */
     fun reverseDietOn(date: LocalDate): Int? = reverseDiet?.targetOn(date)
 
     /** The target a diet break sets on [date]; null when none does. */
-    fun dietBreakOn(date: LocalDate, burn: Burn, goal: Goal?): Int? =
-        dietBreak.targetOn(date, goal?.startDate, (burn as? Burn.Estimated)?.estimate?.kcal)
+    fun dietBreakOn(date: LocalDate, burn: Burn): Int? =
+        dietBreak.targetOn(date, (burn as? Burn.Estimated)?.estimate?.kcal)
 
     /** What to eat today and the averages, each logged day counting at the target it had. */
     fun summary(days: List<DaySummary>, date: LocalDate, burn: Burn, goal: Goal?): CalorieSummary =

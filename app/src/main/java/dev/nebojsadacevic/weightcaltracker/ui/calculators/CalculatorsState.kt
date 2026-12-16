@@ -83,8 +83,6 @@ data class AppValues(
     /** The daily target in use. */
     val target: Int?,
     val burn: Burn,
-    /** The active goal's start date. */
-    val goalStart: LocalDate?,
     /** The diet break planner's saved values. */
     val dietBreak: DietBreakSettings,
     /** The reverse diet that was started, if any. */
