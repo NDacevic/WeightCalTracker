@@ -87,9 +87,9 @@ private fun AddButton(label: String, onClick: () -> Unit, modifier: Modifier) {
 
 /** "Logged today ——— Avg: 95,9 kg": the name in sky blue, a hairline, and [summary]. */
 @Composable
-fun SectionHeader(label: String, summary: @Composable () -> Unit) {
+fun SectionHeader(label: String, modifier: Modifier = Modifier, summary: (@Composable () -> Unit)? = null) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -102,7 +102,7 @@ fun SectionHeader(label: String, summary: @Composable () -> Unit) {
                 .height(1.dp)
                 .background(Ocean.Border),
         )
-        summary()
+        summary?.invoke()
     }
 }
 

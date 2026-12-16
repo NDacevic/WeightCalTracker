@@ -281,9 +281,10 @@
     <string name="end_goal">End goal</string>
     <string name="goal_form_intro_new">Choose what you are working towards.</string>
     <string name="goal_form_intro_change">Saving starts a new goal from today.</string>
-    <string name="target_weight_label">Target weight (kg)</string>
-    <string name="allowed_range_label">Allowed range ± (kg)</string>
-    <string name="planned_rate_label">Planned rate (kg per week)</string>
+    <string name="target_weight_label">Target weight</string>
+    <string name="allowed_range_label">Allowed range ±</string>
+    <string name="planned_rate_label">Planned rate</string>
+    <string name="unit_kg_per_week">kg/week</string>
     <string name="save_goal">Save goal</string>
     <string name="since">Since %1$s</string>
     <string name="log_a_weigh_in">Log a weigh-in to see how it is going.</string>

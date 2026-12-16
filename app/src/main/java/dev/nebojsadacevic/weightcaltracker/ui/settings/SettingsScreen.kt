@@ -13,21 +13,17 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,19 +38,22 @@ import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalSettings
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalUiState
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalViewModel
-import dev.nebojsadacevic.weightcaltracker.ui.stats.CalorieSettingsSection
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsUiState
 import dev.nebojsadacevic.weightcaltracker.ui.stats.StatisticsViewModel
-import dev.nebojsadacevic.weightcaltracker.ui.stats.TrendSettingsSection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.nebojsadacevic.weightcaltracker.ui.components.OceanCard
+import dev.nebojsadacevic.weightcaltracker.ui.components.SectionHeader
+import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
+import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
 
 /**
  * The settings: the goal, the trend and calorie settings behind Graph and Home (null [goal]
- * and [statistics] while they load), then importing, backing up and restoring the data.
+ * and [statistics] while they load), then importing, backing up and restoring the data. Each
+ * group is a card under its name (settings redesign).
  */
 @Composable
 fun SettingsScreen(
@@ -82,38 +81,30 @@ fun SettingsScreen(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        goal?.let {
-            GoalSettings(
-                it, goalViewModel::setGoal, goalViewModel::endGoal,
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        goal?.let { GoalSettings(it, goalViewModel::setGoal, goalViewModel::endGoal) }
+        if (statistics != null) {
+            Section(R.string.trend) { TrendSettingsCard(statistics, statsViewModel) }
+            Section(R.string.calories) { CalorieSettingsCard(statistics, statsViewModel) }
+        }
+        Section(R.string.data) {
+            DataCard(
+                busy = state.busy,
+                // File types are reported differently by each file app, so any file can be picked.
+                onImportLibra = { libra.launch(arrayOf("*/*")) },
+                onExport = { export.launch(viewModel.exportFileName()) },
+                onRestore = { restore.launch(arrayOf("*/*")) },
+            )
+            Text(
+                stringResource(R.string.data_safety_note),
+                style = OceanType.LabelSmall,
+                color = Ocean.Mist,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
-        if (statistics != null) {
-            SectionHeading(R.string.trend)
-            TrendSettingsSection(statistics, statsViewModel, Modifier.padding(horizontal = 16.dp))
-            SectionHeading(R.string.calories)
-            CalorieSettingsSection(statistics, statsViewModel, Modifier.padding(horizontal = 16.dp))
-        }
-        SectionHeading(R.string.data)
-        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        // File types are reported differently by each file app, so any file can be picked.
-        Action(R.string.import_from_libra, R.string.import_from_libra_detail, !state.busy) {
-            libra.launch(arrayOf("*/*"))
-        }
-        Action(R.string.export_backup, R.string.export_backup_detail, !state.busy) {
-            export.launch(viewModel.exportFileName())
-        }
-        Action(R.string.restore_backup, R.string.restore_backup_detail, !state.busy) {
-            restore.launch(arrayOf("*/*"))
-        }
-        Text(
-            stringResource(R.string.data_safety_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(16.dp),
-        )
     }
 
     when (val dialog = state.dialog) {
@@ -132,29 +123,37 @@ fun SettingsScreen(
     }
 }
 
-/** The title over a group of settings. */
+/** A group of settings under its name in sky blue, with a hairline after the name. */
 @Composable
-private fun SectionHeading(@StringRes text: Int) {
-    Text(
-        stringResource(text),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
-            .semantics { heading() },
-    )
+private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeader(stringResource(title), modifier = Modifier.semantics { heading() })
+        content()
+    }
 }
 
+/** Importing from Libra, exporting a backup and restoring one, in one card. */
 @Composable
-private fun Action(@StringRes title: Int, @StringRes detail: Int, enabled: Boolean, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(title)) },
-        supportingContent = { Text(stringResource(detail)) },
-        modifier = Modifier
-            .clickable(enabled = enabled, onClick = onClick)
-            .heightIn(min = 64.dp),
-    )
-    HorizontalDivider()
+private fun DataCard(busy: Boolean, onImportLibra: () -> Unit, onExport: () -> Unit, onRestore: () -> Unit) {
+    OceanCard(padding = 0.dp, spacing = 0.dp) {
+        if (busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = Ocean.Sky, trackColor = Ocean.Abyss)
+        }
+        DataRow(
+            R.drawable.ic_upload_file, stringResource(R.string.import_from_libra),
+            stringResource(R.string.import_from_libra_detail), !busy, onImportLibra,
+        )
+        SettingsDivider(Modifier.padding(horizontal = 16.dp))
+        DataRow(
+            R.drawable.ic_download, stringResource(R.string.export_backup),
+            stringResource(R.string.export_backup_detail), !busy, onExport,
+        )
+        SettingsDivider(Modifier.padding(horizontal = 16.dp))
+        DataRow(
+            R.drawable.ic_history, stringResource(R.string.restore_backup),
+            stringResource(R.string.restore_backup_detail), !busy, onRestore,
+        )
+    }
 }
 
 @Composable

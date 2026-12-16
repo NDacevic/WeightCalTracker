@@ -278,7 +278,7 @@ The data only exists on the phone, so:
 | **History** | Days listed newest first, grouped by month with the month's averages (history redesign): a date tile (cobalt for today) beside a card with the weight, body fat, calories and notes. This month and the last are open; older months are one row each until tapped. Tap the weight or calories to edit, or the + pill to add. Opened from Graph's top bar, not a tab of its own |
 | **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) in the top right corner of every card, which opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
-| **Settings** | The goal card, then trend settings (smoothing, prediction, weighting), calorie settings (weeks, daily target), then Libra import, backup export and restore |
+| **Settings** | The goal card (elevated, with Change goal and End goal, or Set goal), then cards under Trend (smoothing and prediction steppers, the weighting slider), Calories (weeks, daily target, the auto-adjust switch, burn weeks) and Data (Libra import, backup export and restore), as in the settings redesign |
 
 Bottom navigation between the main screens (Today, History, Statistics, Goal), with *Calculators* between *Today* and *History* once built; Settings reached from the top bar. Dark theme follows the system.
 
@@ -537,8 +537,8 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Top bar, bottom navigation and snackbar moved to the new design
   - [x] App icon in the new design
   - [x] Details designed and built (`details_screen_ui_spec_coding_agent.md`, `screens/deep-ocean-telemetry-tactile/details.html`)
-  - [ ] Styling for the other screens, one by one, when you supply the designs: Settings (History, Weigh-ins, Calorie day and the editor done)
-  - [ ] Old components removed once the last screen has moved
+  - [x] Styling for the other screens, one by one, from your designs: History, Weigh-ins, Calorie day, the editor and Settings
+  - [x] Old components removed once the last screen has moved (AppCard, Detail, Line)
   - [ ] Light theme (optional, when you decide to do it)
 - [x] **M5 – Charts** (Statistics becomes the chart view, 8.5)
   - [x] Decide how the charts are drawn: Compose Canvas
@@ -612,3 +612,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-15 | History redesigned: date tiles and day cards, month headers with averages, older months closed until tapped. No colouring of values over the target. The weigh-in count is gone from the list; the app's decimal comma and no thousands separator kept |
 | 2026-12-15 | Body fat is written "18,0% bf" everywhere (History and the weigh-ins list); in History it sits on the same baseline as the weight and calories |
 | 2026-12-15 | Entry redesign: the editor is a sheet with the keypad in Ocean colours, an = key, the note always shown with an × to clear it, and Delete beside Save when editing; the "last weight" and "already logged" lines are gone. Today's weigh-ins and calories are cards under a summary header, newest first. The snackbar is dark with an Undo pill on every screen |
+| 2026-12-16 | Settings redesigned: the goal card on the elevated surface with Change goal and End goal side by side, Trend, Calories and Data as cards under sky-blue headers, steppers whose number can still be typed, a slider and a switch in Ocean colours, and Data rows with icon badges. The goal form keeps its fields, restyled. The last old components are removed |
