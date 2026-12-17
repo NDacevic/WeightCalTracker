@@ -100,7 +100,7 @@ Number fields behave like a spreadsheet cell, without the leading `=`.
 - Calorie statistics exclude today, because its total may still grow.
 
 ### 5.2 Adjustable settings
-| Setting | Controls | Range | Default **(proposed)** |
+| Setting | Controls | Range | Default |
 |---|---|---|---|
 | **Smoothing** `N` | how many values are averaged into the trend weight | 1–60 | 7 |
 | **Prediction** `M` | how many previous values back the rate of change is measured | 1–60 | 14 |
@@ -561,7 +561,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 ### Open questions
 | # | Question | Current default |
 |---|---|---|
-| 1 | Starting settings for smoothing, prediction and weighting? | 7, 14 and 0 % |
+| 1 | Starting settings for smoothing, prediction and weighting? | Settled: 7, 14 and 0 % |
 | 2 | Which other Libra features matter to you? | Settled: none are needed |
 | 3 | App language? | Settled: English only |
 | 4 | How are the charts drawn? | Settled: Compose Canvas (see 9.2) |
@@ -628,3 +628,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-16 | Open questions 2 and 3 settled: no other Libra features are needed, and the app is in English only |
 | 2026-12-16 | Diet break target decided (8.4): a length in weeks, break calories typed or from the estimated burn, and a switch that makes them the daily target everywhere from the break date to its end, with a Diet break flag on Home's calorie card; one break, then back to normal |
 | 2026-12-16 | Diet break target built: break length, break calories (typed or the estimated burn) and a switch in the calculator; a Diet break flag on Home's calorie card; each logged day of the calorie interval counts at the target it had |
+| 2026-12-17 | Open question 1 settled: smoothing 7, prediction 14 and recent weighting 0 % are the defaults (5.2) |
