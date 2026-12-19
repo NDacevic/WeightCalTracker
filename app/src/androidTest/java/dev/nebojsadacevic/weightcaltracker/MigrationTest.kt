@@ -151,4 +151,49 @@ class MigrationTest {
             database.close()
         }
     }
+
+    @Test
+    fun calorieEntriesAreCountedUntilMarkedAsAGuess() {
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        val connection = AndroidSQLiteDriver().open(file.path)
+        // Version 4, as in app/schemas/.../4.json
+        listOf(
+            "CREATE TABLE `weight_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`measured_at` INTEGER NOT NULL, `date` INTEGER NOT NULL, " +
+                "`weight_grams` INTEGER NOT NULL, `expression` TEXT, " +
+                "`body_fat_tenths` INTEGER, `note` TEXT)",
+            "CREATE INDEX `index_weight_entry_date` ON `weight_entry` (`date`)",
+            "CREATE TABLE `calorie_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`date` INTEGER NOT NULL, `kcal` INTEGER NOT NULL, " +
+                "`expression` TEXT NOT NULL, `note` TEXT)",
+            "CREATE INDEX `index_calorie_entry_date` ON `calorie_entry` (`date`)",
+            "CREATE TABLE `goal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, " +
+                "`start_date` INTEGER NOT NULL, `end_date` INTEGER, `target_grams` INTEGER NOT NULL, " +
+                "`weekly_rate_grams` INTEGER NOT NULL, `range_grams` INTEGER NOT NULL)",
+            "CREATE TABLE `food` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`category` TEXT, `unit` TEXT NOT NULL, `kcal` INTEGER NOT NULL, " +
+                "`item_name` TEXT, `last_used` INTEGER)",
+            "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+            "INSERT INTO calorie_entry (date, kcal, expression, note) VALUES (20435, 850, '850', 'Lunch')",
+            "PRAGMA user_version = 4",
+        ).forEach(connection::execSQL)
+        connection.close()
+
+        val database = AppDatabase.open(context, name)
+        try {
+            runBlocking {
+                val log = RoomLogRepository(database)
+                val day = LocalDate.ofEpochDay(20435)
+                assertEquals(
+                    listOf(CalorieEntry(id = 1, date = day, kcal = 850, expression = "850", note = "Lunch")),
+                    log.allCalorieEntries(),
+                )
+                log.setDayGuess(day, true)
+                assertEquals(listOf(true), log.allCalorieEntries().map { it.guess })
+            }
+        } finally {
+            database.close()
+        }
+    }
 }

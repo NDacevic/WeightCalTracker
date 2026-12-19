@@ -7,6 +7,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.Food
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** Keeps entries and foods in memory, and the goals in [goals], like the one database both real repositories use. */
@@ -104,5 +105,10 @@ class FakeRepository(val goals: FakeGoalRepository = FakeGoalRepository()) : Log
         val before = calorieEntries.value
         calorieEntries.value = before.filterNot { it.id == id }
         return { calorieEntries.value = before }
+    }
+
+    override suspend fun setDayGuess(date: LocalDate, guess: Boolean) {
+        write()
+        calorieEntries.value = calorieEntries.value.map { if (it.date == date) it.copy(guess = guess) else it }
     }
 }

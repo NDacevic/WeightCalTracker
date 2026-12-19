@@ -38,6 +38,7 @@ internal fun CalorieEntity.toModel() = CalorieEntry(
     kcal = kcal,
     expression = expression,
     note = note,
+    guess = guess,
 )
 
 internal fun CalorieEntry.toEntity() = CalorieEntity(
@@ -46,6 +47,7 @@ internal fun CalorieEntry.toEntity() = CalorieEntity(
     kcal = kcal,
     expression = expression,
     note = note,
+    guess = guess,
 )
 
 internal fun GoalEntity.toModel() = Goal(

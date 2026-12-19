@@ -47,3 +47,10 @@ object AddFoods : Migration(3, 4) {
         )
     }
 }
+
+/** Version 5: a calorie entry can be a guess (PLAN 3.3); every earlier one was counted. */
+object AddGuesses : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `calorie_entry` ADD COLUMN `guess` INTEGER NOT NULL DEFAULT 0")
+    }
+}

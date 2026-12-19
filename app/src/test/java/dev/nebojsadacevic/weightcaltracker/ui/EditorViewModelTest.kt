@@ -214,6 +214,42 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun aGuessIsSavedAndShownAgainWhenEditing() = runTest {
+        viewModel.addCalories()
+        assertFalse(calorieEditor.guess)
+        type("3000")
+        viewModel.setGuess(true)
+        viewModel.save()
+
+        val saved = repository.calorieEntries.value.single()
+        assertTrue(saved.guess)
+        viewModel.editCalories(saved)
+        assertTrue(calorieEditor.guess)
+    }
+
+    @Test
+    fun aNewEntryOnAGuessedDayIsAGuessUntilUnmarked() = runTest {
+        givenCalories("2000", 2000)
+        givenCalories("500", 500)
+        repository.setDayGuess(today, true)
+
+        viewModel.addCalories()
+        assertTrue(calorieEditor.guess)
+        // Unmarking the new one leaves the others marked, so the day is no longer all a guess.
+        viewModel.setGuess(false)
+        type("300")
+        viewModel.save()
+        assertEquals(listOf(true, true, false), repository.calorieEntries.value.map { it.guess })
+
+        viewModel.addCalories()
+        assertFalse(calorieEditor.guess)
+        viewModel.close()
+        // Another day is not affected.
+        viewModel.addCalories(today.minusDays(1))
+        assertFalse(calorieEditor.guess)
+    }
+
+    @Test
     fun editingACalculationAddsToItAndKeepsTheEntry() = runTest {
         givenCalories("450+620", 1070)
         val entry = repository.calorieEntries.value.single()

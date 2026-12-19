@@ -40,6 +40,8 @@ data class CalorieEntity(
     val kcal: Int,
     val expression: String,
     val note: String?,
+    /** The calories are a guess (version 5). */
+    @ColumnInfo(defaultValue = "0") val guess: Boolean = false,
 )
 
 @Entity(tableName = "goal")
@@ -176,6 +178,10 @@ interface CalorieDao {
 
     @Query("DELETE FROM calorie_entry WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Marks every entry of [date] (an epoch day) as a guess, or none of them. */
+    @Query("UPDATE calorie_entry SET guess = :guess WHERE date = :date")
+    suspend fun setGuess(date: Long, guess: Boolean)
 }
 
 /** Rows of the four tables, as read or to be written together. */
@@ -289,7 +295,7 @@ interface BulkDao {
     }
 }
 
-@Database(entities = [WeightEntity::class, CalorieEntity::class, GoalEntity::class, FoodEntity::class], version = 4)
+@Database(entities = [WeightEntity::class, CalorieEntity::class, GoalEntity::class, FoodEntity::class], version = 5)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
@@ -305,7 +311,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun open(context: Context, name: String = "weightcaltracker.db"): AppDatabase =
             Room.databaseBuilder<AppDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(CaloriesBecomeEntries, AddGoals, AddFoods)
+                .addMigrations(CaloriesBecomeEntries, AddGoals, AddFoods, AddGuesses)
                 .build()
     }
 }

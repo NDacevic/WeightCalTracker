@@ -19,10 +19,11 @@ data class CalorieAverage(val kcal: Int, val days: Int) {
  *
  * [days] is newest first. Days without an entry are skipped, not counted as zero,
  * but a day logged as 0 kcal (a fasting day) counts. Today is left out because its
- * total may still grow. Null if there is no earlier day with calories.
+ * total may still grow, and so is a day whose calories are a guess. Null if there is no
+ * earlier day with counted calories.
  */
 fun calorieAverage(days: List<DaySummary>, today: LocalDate, window: Int): CalorieAverage? =
-    CalorieAverage.of(days.filter { it.date < today }.mapNotNull { it.totalKcal }.take(window))
+    CalorieAverage.of(days.filter { it.date < today }.mapNotNull { it.accurateKcal }.take(window))
 
 /** How many weeks before this one the calorie average starts, unless set otherwise. */
 const val DEFAULT_CALORIE_WEEKS = 1

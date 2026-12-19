@@ -31,8 +31,11 @@ data class ChartGoal(
     val targetFrom: LocalDate get() = plannedPath.lastOrNull()?.date ?: startDate
 }
 
-/** One bar of the calorie chart. [partial] marks today, whose total may still grow. */
-data class CalorieBar(val date: LocalDate, val kcal: Int, val partial: Boolean)
+/**
+ * One bar of the calorie chart. [partial] marks today, whose total may still grow, and
+ * [guess] a day whose calories are a guess.
+ */
+data class CalorieBar(val date: LocalDate, val kcal: Int, val partial: Boolean, val guess: Boolean = false)
 
 /** The lowest and highest value inside a date window, for the chart's vertical axis. */
 data class Extent(val min: Double, val max: Double)
@@ -137,7 +140,7 @@ fun chartData(
         )
     }.orEmpty()
     val calories = days.filter { it.date <= today }
-        .mapNotNull { day -> day.totalKcal?.let { CalorieBar(day.date, it, partial = day.date == today) } }
+        .mapNotNull { day -> day.totalKcal?.let { CalorieBar(day.date, it, partial = day.date == today, guess = day.guessed) } }
         .sortedBy { it.date }
     val firstDate = listOfNotNull(values.lastOrNull()?.date, calories.firstOrNull()?.date).minOrNull()
     return ChartData(

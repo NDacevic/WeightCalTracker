@@ -1,7 +1,9 @@
 package dev.nebojsadacevic.weightcaltracker.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -35,6 +37,26 @@ class ModelsTest {
         assertEquals(2450, days[2].totalKcal)
         assertEquals(listOf(2L, 1L), days[2].calories.map { it.id })
         assertNull(days[0].totalKcal)
+    }
+
+    @Test
+    fun oneGuessedEntryMakesTheDayAGuessAndAllOfThemMarkIt() {
+        val day = LocalDate.parse("2026-12-30")
+        val counted = CalorieEntry(1, day, 2000, "2000")
+        val guessed = CalorieEntry(2, day, 450, "450", guess = true)
+        val partly = DaySummary(day, emptyList(), listOf(counted, guessed))
+        assertTrue(partly.guessed)
+        assertFalse(partly.allGuessed)
+        assertEquals(2450, partly.totalKcal)
+        assertNull(partly.accurateKcal)
+
+        val whole = DaySummary(day, emptyList(), listOf(counted.copy(guess = true), guessed))
+        assertTrue(whole.allGuessed)
+        val none = DaySummary(day, emptyList(), listOf(counted))
+        assertFalse(none.guessed)
+        assertEquals(2000, none.accurateKcal)
+        // A day without calories is not a guess.
+        assertFalse(DaySummary(day, emptyList(), emptyList()).allGuessed)
     }
 
     @Test

@@ -112,7 +112,8 @@ private class WeekAverages(val kcal: Double, val calorieDays: Int, val grams: Do
 
     companion object {
         fun of(week: List<DaySummary>): WeekAverages {
-            val kcal = week.mapNotNull { it.totalKcal }
+            // A day whose calories are a guess counts as one without calories.
+            val kcal = week.mapNotNull { it.accurateKcal }
             val grams = week.mapNotNull { it.averageGrams }
             return WeekAverages(
                 kcal = if (kcal.isEmpty()) 0.0 else kcal.average(),

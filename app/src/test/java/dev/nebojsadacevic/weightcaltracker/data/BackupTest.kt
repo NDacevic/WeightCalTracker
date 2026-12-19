@@ -50,6 +50,7 @@ class BackupTest {
             calorieEntries = listOf(
                 CalorieEntry(date = day, kcal = 570, expression = "450+120", note = "Breakfast"),
                 CalorieEntry(date = day, kcal = 850, expression = "850"),
+                CalorieEntry(date = day.plusDays(1), kcal = 3000, expression = "3000", guess = true),
             ),
         )
 
@@ -87,6 +88,19 @@ class BackupTest {
         val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n"
         val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
         assertEquals(LogData(), Backup.read(zip(format, weights, calories, goals)))
+    }
+
+    @Test
+    fun aBackupFromBeforeGuessesReadsEveryEntryAsCounted() {
+        val format = "format.csv" to "WeightCalTracker backup,4\r\n"
+        val weights = "weigh_ins.csv" to "measured_at,weight_grams,expression,body_fat_tenths,note\r\n"
+        val calories = "calorie_entries.csv" to "date,kcal,expression,note\r\n2026-11-30,850,850,Lunch\r\n"
+        val goals = "goals.csv" to "type,start_date,end_date,target_grams,weekly_rate_grams,range_grams\r\n"
+        val foods = "foods.csv" to "name,category,unit,kcal,item_name,last_used\r\n"
+        assertEquals(
+            listOf(CalorieEntry(date = LocalDate.parse("2026-11-30"), kcal = 850, expression = "850", note = "Lunch")),
+            Backup.read(zip(format, weights, calories, goals, foods)).calorieEntries,
+        )
     }
 
     @Test
@@ -142,7 +156,7 @@ class BackupTest {
         listOf(
             "not a zip".toByteArray(),
             zip("other.txt" to "hello"),
-            zip("format.csv" to "WeightCalTracker backup,5\r\n", weights, calories),
+            zip("format.csv" to "WeightCalTracker backup,6\r\n", weights, calories),
             zip(format, weights),
             zip(format, weights, badRow),
         ).forEach { bytes ->

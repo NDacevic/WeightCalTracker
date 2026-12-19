@@ -165,6 +165,9 @@ object Formats {
         else -> uiText(R.string.need_eat_left, need.neededKcal, need.leftKcal)
     }
 
+    /** Calories, such as "2500 kcal", with a ~ in front when they are a guess (PLAN 3.3). */
+    fun kcal(kcal: Int, guess: Boolean = false): UiText = uiText(if (guess) R.string.kcal_guess else R.string.kcal_value, kcal)
+
     /** How today's calories compare with the average of the days before, such as "1875 kcal below avg". */
     fun kcalFromAverage(eaten: Int, average: CalorieAverage): UiText {
         val difference = eaten - average.kcal

@@ -157,7 +157,7 @@ private fun CaloriesCard(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Column(Modifier.align(Alignment.CenterStart)) {
                     if (total != null) {
-                        HeroValue(stringResource(R.string.kcal_value, total), Ocean.SkySoft)
+                        HeroValue(Formats.kcal(total, day.guessed).resolve(), Ocean.SkySoft)
                     } else {
                         NotLogged(Ocean.SkySoft)
                     }

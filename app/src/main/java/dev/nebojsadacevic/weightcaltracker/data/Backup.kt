@@ -45,13 +45,17 @@ class BackupException(val problem: BackupProblem) : Exception(problem.toString()
  */
 object Backup {
     /**
-     * Version 1 has no goals, versions before 4 have no saved foods, and in versions 1 and 2
-     * fields are not protected against spreadsheet formulas ([Csv.protect]); all can still be read.
+     * Version 1 has no goals, versions before 4 have no saved foods, versions before 5 have no
+     * guessed calories, and in versions 1 and 2 fields are not protected against spreadsheet
+     * formulas ([Csv.protect]); all can still be read.
      */
-    private const val VERSION = 4
+    private const val VERSION = 5
 
     /** The first version with saved foods. */
     private const val FOODS_SINCE = 4
+
+    /** The first version whose calorie entries say whether they are a guess. */
+    private const val GUESSES_SINCE = 5
 
     /** The first version whose fields are protected. */
     private const val PROTECTED_SINCE = 3
@@ -63,7 +67,10 @@ object Backup {
     private const val APP = "WeightCalTracker backup"
     private val WEIGHT_COLUMNS =
         listOf("measured_at", "weight_grams", "expression", "body_fat_tenths", "note")
-    private val CALORIE_COLUMNS = listOf("date", "kcal", "expression", "note")
+    private val CALORIE_COLUMNS = listOf("date", "kcal", "expression", "note", "guess")
+
+    /** The calorie columns before [GUESSES_SINCE]. */
+    private val OLD_CALORIE_COLUMNS = CALORIE_COLUMNS.dropLast(1)
     private val GOAL_COLUMNS = listOf(
         "type", "start_date", "end_date", "target_grams", "weekly_rate_grams", "range_grams",
     )
@@ -84,7 +91,7 @@ object Backup {
         }
         // The order of the rows keeps the order of a day's entries.
         val calories = data.calorieEntries.sortedWith(compareBy({ it.date }, { it.id })).map {
-            listOf(it.date.toString(), it.kcal.toString(), it.expression, it.note.orEmpty())
+            listOf(it.date.toString(), it.kcal.toString(), it.expression, it.note.orEmpty(), it.guess.toString())
         }
         val goals = data.goals.sortedWith(compareBy({ it.startDate }, { it.id })).map {
             listOf(
@@ -136,12 +143,14 @@ object Backup {
                 note = row[4].ifEmpty { null },
             ).also { require(it.isValid()) }
         }
-        val calories = rows(files, CALORIE_FILE, CALORIE_COLUMNS, protected) { row ->
+        val guesses = version >= GUESSES_SINCE
+        val calories = rows(files, CALORIE_FILE, if (guesses) CALORIE_COLUMNS else OLD_CALORIE_COLUMNS, protected) { row ->
             CalorieEntry(
                 date = LocalDate.parse(row[0]),
                 kcal = row[1].toInt(),
                 expression = row[2],
                 note = row[3].ifEmpty { null },
+                guess = guesses && row[4].toBooleanStrict(),
             ).also { require(it.isValid()) }
         }
         // Backups from before goals existed (version 1) have none.

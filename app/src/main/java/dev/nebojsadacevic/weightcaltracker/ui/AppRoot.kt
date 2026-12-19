@@ -359,6 +359,7 @@ private fun MainNavHost(
                     state = it,
                     onAdd = { editorViewModel.addCalories(date) },
                     onEdit = editorViewModel::editCalories,
+                    onDayGuess = viewModel::setDayGuess,
                 )
             }
         }

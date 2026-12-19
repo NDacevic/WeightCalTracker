@@ -36,6 +36,12 @@ class FormatsTest {
     }
 
     @Test
+    fun guessedCaloriesHaveATilde() {
+        assertEquals("2500 kcal", Formats.kcal(2500).en())
+        assertEquals("~2500 kcal", Formats.kcal(2500, guess = true).en())
+    }
+
+    @Test
     fun todayComparedWithTheAverage() {
         val average = CalorieAverage(2375, 4)
         assertEquals("1875 kcal below avg", Formats.kcalFromAverage(500, average).en())

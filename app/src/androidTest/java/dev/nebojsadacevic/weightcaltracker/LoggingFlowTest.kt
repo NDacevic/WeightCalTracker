@@ -19,6 +19,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -263,6 +265,37 @@ class LoggingFlowTest {
         waitForText("No calories logged on this day")
         click(hasText("Undo"))
         waitForText("Porridge")
+    }
+
+    @Test
+    fun aDayMarkedAsAGuessMarksItsEntriesAndTheNextOne() {
+        click(hasTestTag("calories card"))
+        press("2500")
+        save()
+        waitForText("Saved 2500 kcal")
+        click(hasText("1 entry"))
+        waitFor(hasTestTag("day guess") and isOff())
+
+        click(hasTestTag("day guess"))
+        waitFor(hasTestTag("day guess") and isOn())
+        // The total and the entry both show the calories as a guess
+        waitForText("~2500 kcal")
+        app.onAllNodes(hasText("~2500 kcal")).assertCountEquals(2)
+        screenshot("19-guessed-day")
+
+        // A new entry on the marked day starts as a guess; unmarking it unmarks the day.
+        click(hasText("Add entry"))
+        waitFor(hasTestTag("entry guess") and isOn())
+        click(hasTestTag("entry guess"))
+        waitFor(hasTestTag("entry guess") and isOff())
+        press("300")
+        save()
+        waitForText("Saved 300 kcal")
+        waitFor(hasTestTag("day guess") and isOff())
+        // The first entry keeps its mark, so the day's total is still a guess
+        waitForText("~2800 kcal")
+        app.onAllNodes(hasText("~2500 kcal")).assertCountEquals(1)
+        waitForText("300 kcal")
     }
 
     @Test

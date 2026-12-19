@@ -54,6 +54,14 @@ class MergeTest {
         assertEquals(listOf(300, 500), missingEntries(app, file).calorieEntries.map { it.kcal })
     }
 
+    @Test
+    fun anEntryMarkedAsAGuessInTheAppIsNotAddedAgain() {
+        val app = LogData(calorieEntries = listOf(calories(300).copy(guess = true)))
+        val file = LogData(calorieEntries = listOf(calories(300)))
+
+        assertEquals(emptyList<CalorieEntry>(), missingEntries(app, file).calorieEntries)
+    }
+
     private fun goal(target: Int, end: String? = null, id: Long = 0) = Goal(
         id, GoalType.LOSE, day, end?.let(LocalDate::parse), target, 500,
     )

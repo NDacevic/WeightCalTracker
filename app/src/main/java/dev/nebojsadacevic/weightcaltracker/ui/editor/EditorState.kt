@@ -71,6 +71,8 @@ sealed interface EditorState {
         val input: ExpressionInput,
         /** Which meal it was. May be empty. */
         val note: String = "",
+        /** The calories are a guess, left out of the averages and the estimated burn. */
+        val guess: Boolean = false,
     ) : EditorState {
         override val activeField: NumberField get() = NumberField.CALORIES
 

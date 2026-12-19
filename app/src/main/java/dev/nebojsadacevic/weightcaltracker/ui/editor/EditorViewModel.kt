@@ -32,6 +32,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.Food
 import dev.nebojsadacevic.weightcaltracker.domain.FoodCheck
 import dev.nebojsadacevic.weightcaltracker.domain.appendTerm
 import dev.nebojsadacevic.weightcaltracker.domain.foodFactor
+import dev.nebojsadacevic.weightcaltracker.domain.on
 import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodForm
 import dev.nebojsadacevic.weightcaltracker.ui.foods.FoodFormEditor
 import kotlinx.coroutines.flow.SharingStarted
@@ -92,13 +93,23 @@ class EditorViewModel(
         )
     }
 
+    /** A new entry on a day whose calories are all a guess is a guess too. */
     fun addCalories(date: LocalDate = today.date.value) {
+        val days = logStore.days.value
         mutableState.value = EditorState.Calories(
             original = null,
             date = date,
             today = today.date.value,
             input = ExpressionInput(),
+            guess = days?.on(date)?.allGuessed == true,
         )
+        // Opened before the entries were read, such as from a shortcut: marked once they are.
+        if (days == null) {
+            viewModelScope.launch {
+                if (logStore.current().on(date)?.allGuessed != true) return@launch
+                mutableState.update { if (it is EditorState.Calories && it.isNew && it.date == date) it.copy(guess = true) else it }
+            }
+        }
     }
 
     /** A calculation opens with the cursor at its end, so that it can be added to. */
@@ -112,8 +123,12 @@ class EditorViewModel(
                 selected = !Expression.isCalculation(entry.expression),
             ),
             note = entry.note.orEmpty(),
+            guess = entry.guess,
         )
     }
+
+    /** Whether the calories being typed are a guess. */
+    fun setGuess(guess: Boolean) = mutableState.update { (it as? EditorState.Calories)?.copy(guess = guess) ?: it }
 
     fun close() {
         closeFoods()
@@ -333,6 +348,7 @@ class EditorViewModel(
                 kcal = kcal,
                 expression = editor.input.text,
                 note = editor.note.trim().takeIf { it.isNotEmpty() },
+                guess = editor.guess,
             )
         )
         finish(AppMessage(uiText(R.string.saved_kcal, kcal), undo))

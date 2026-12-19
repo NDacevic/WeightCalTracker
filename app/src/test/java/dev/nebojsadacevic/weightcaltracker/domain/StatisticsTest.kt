@@ -52,6 +52,20 @@ class StatisticsTest {
     }
 
     @Test
+    fun aGuessedDayIsLeftOutOfTheAverageButCountsTowardTheNeed() {
+        val guessed = DaySummary(
+            LocalDate.parse("2026-12-09"),
+            emptyList(),
+            listOf(CalorieEntry(1, LocalDate.parse("2026-12-09"), 1000, "1000"), CalorieEntry(2, LocalDate.parse("2026-12-09"), 2500, "2500", guess = true)),
+        )
+        val days = listOf(guessed, kcalDay("2026-11-30", 2000))
+        // Only 30 Nov is counted in the average; a day cannot be half left out.
+        assertEquals(CalorieAverage(2000, 1), calorieAverage(days, today, window))
+        // The week still has the guessed 3500 eaten: 6000 less 5500.
+        assertEquals(CalorieNeed(2000, 500, 0), calorieNeed(days, today, 2000))
+    }
+
+    @Test
     fun aFastingDayLoggedAsZeroCounts() {
         val days = listOf(kcalDay("2026-12-09", 0), kcalDay("2026-12-08", 2000))
         assertEquals(CalorieAverage(1000, 2), calorieAverage(days, today, window))

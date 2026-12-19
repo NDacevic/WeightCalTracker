@@ -89,6 +89,23 @@ class BurnTest {
     }
 
     @Test
+    fun guessedDaysAreLeftOut() {
+        // Two guessed days at 9000 in the last week do not raise the burn; five counted days are enough.
+        val guessed = week(monday, 80_000, 2000).mapIndexed { i, d ->
+            if (i < 2) d.copy(calories = listOf(CalorieEntry(0, d.date, 9000, "9000", guess = true))) else d
+        }
+        val days = week(monday.minusWeeks(2), 80_000, 2000) + week(monday.minusWeeks(1), 80_000, 2000) + guessed
+        assertEquals(2000, estimate(days).kcal)
+        assertEquals(2, estimate(days).weeks)
+        // With four guessed days, only three are counted, so the week is too thin and one more is needed.
+        val thin = week(monday, 80_000, 2000).mapIndexed { i, d ->
+            if (i < 4) d.copy(calories = listOf(CalorieEntry(0, d.date, 2000, "2000", guess = true))) else d
+        }
+        val withThin = week(monday.minusWeeks(2), 80_000, 2000) + week(monday.minusWeeks(1), 80_000, 2000) + thin
+        assertEquals(Burn.NeedsWeeks(1), estimatedBurn(withThin, today))
+    }
+
+    @Test
     fun weeksOlderThanTheWindowDropOut() {
         val old = week(monday.minusWeeks(4), 80_000, 5000) + week(monday.minusWeeks(3), 80_000, 5000)
         val recent = week(monday.minusWeeks(2), 80_000, 2000) + week(monday.minusWeeks(1), 80_000, 2000) +

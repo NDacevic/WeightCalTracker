@@ -35,8 +35,9 @@ fun missingEntries(existing: LogData, incoming: LogData): LogData {
     val weighIns = unmatched(identical.remainingExisting, identical.remainingIncoming) {
         it.measuredAt
     }.remainingIncoming
+    // Whether it is a guess does not tell entries apart: the app's own mark is kept.
     val calories = unmatched(existing.calorieEntries, incoming.calorieEntries) {
-        it.copy(id = 0)
+        it.copy(id = 0, guess = false)
     }.remainingIncoming
     return LogData(
         weighIns.map { it.copy(id = 0) },

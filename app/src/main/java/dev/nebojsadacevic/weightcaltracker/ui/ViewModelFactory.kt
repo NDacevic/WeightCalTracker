@@ -28,7 +28,7 @@ val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     initializer { with(app()) { HistoryViewModel(logStore, today) } }
     initializer {
         val date = dateFromArgument(createSavedStateHandle().get<String>(DATE_ARGUMENT))
-        with(app()) { DayViewModel(logStore, today, date) }
+        with(app()) { DayViewModel(entries, logStore, today, date) }
     }
     initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals, appMessages, saves = scope) } }
     initializer { with(app()) { GoalViewModel(goals, logStore, today, settings, appMessages) } }

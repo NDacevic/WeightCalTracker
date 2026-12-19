@@ -25,6 +25,11 @@ data class CalorieEntry(
     val expression: String,
     /** Which meal it was. */
     val note: String? = null,
+    /**
+     * The calories are a guess, not counted: the day still counts toward the week's budget,
+     * but is left out of the averages and the estimated burn (PLAN 3.3).
+     */
+    val guess: Boolean = false,
 )
 
 /** Everything logged on one day. */
@@ -44,6 +49,15 @@ data class DaySummary(
 
     /** The day's calories, or null if none are logged. */
     val totalKcal: Int? = if (calories.isEmpty()) null else calories.sumOf { it.kcal }
+
+    /** Some of the day's calories are a guess, so the day is one; a day cannot be half left out. */
+    val guessed: Boolean = calories.any { it.guess }
+
+    /** Every calorie entry of the day is a guess: the day as a whole is marked. */
+    val allGuessed: Boolean = calories.isNotEmpty() && calories.all { it.guess }
+
+    /** [totalKcal] when it was counted, null on a [guessed] day: what averages and the burn use. */
+    val accurateKcal: Int? = totalKcal.takeUnless { guessed }
 }
 
 /** The day with [date] among [this] days, or null if nothing is logged on it. */

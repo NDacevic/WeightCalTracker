@@ -6,6 +6,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.domain.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -43,6 +44,9 @@ interface LogRepository {
     suspend fun saveCalorieEntry(entry: CalorieEntry): Undo
 
     suspend fun deleteCalorieEntry(id: Long): Undo
+
+    /** Marks all of [date]'s calorie entries as a guess, or none of them. */
+    suspend fun setDayGuess(date: LocalDate, guess: Boolean)
 
     /** Adds all of [data], goals and foods included, as new entries in one step. */
     suspend fun add(data: LogData): Undo
@@ -121,6 +125,8 @@ class RoomLogRepository(database: AppDatabase) : LogRepository {
 
     override suspend fun deleteCalorieEntry(id: Long): Undo =
         delete(id, calorieDao::find, calorieDao::delete, calorieDao::insert)
+
+    override suspend fun setDayGuess(date: LocalDate, guess: Boolean) = calorieDao.setGuess(date.toEpochDay(), guess)
 
     /** Adds [entity] if [id] is 0 or no longer exists, otherwise replaces the saved one. */
     private suspend fun <E> save(

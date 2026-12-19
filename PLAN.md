@@ -69,6 +69,17 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Protein suggestion: a daily amount of protein shown with the calorie target or the intake for the goal, worked out from the calorie goal, with nothing to type in. For example 30 % of the calories at 4 kcal per gram (1800 kcal gives 135 g); to decide before building whether to use a share of the calories or grams per kg of the trend weight (1,6–2,2 g/kg). No macros or protein are logged
 - Past goals on the weight chart: each ended goal's target line (and planned path, or range for maintain) drawn over the dates it was active, so the history shows what you were aiming for at the time (6.1)
 
+### 3.3 Guessed calories
+Some days the calories can only be guessed, such as a dinner out. Working out such a day from the burn and the weight a few days later was looked into and left out: one day's surplus moves the weight by about 0,1 kg per 1000 kcal, while water, salt and food in the gut move it 0,5–2 kg from day to day, so the estimate would be off by thousands of kcal. Instead, a guess is marked and kept out of what it would distort.
+
+- **Each calorie entry** has a *Calories are a guess* switch in the editor.
+- **The calorie day** has a *The whole day is a guess* switch. It is on while every entry of the day is a guess: turning it on marks them all, turning it off unmarks them all. While it is on, a new entry starts as a guess; unmarking it turns the day's switch off and leaves the other entries marked.
+- **A day with any guessed entry is a guessed day**, as a day cannot be half left out.
+- **Counted**, as the week's eating still happened: Home's *Eat N*, the over or under on Home and Details, the calorie interval's average, and the target and what-if calculators.
+- **Left out**: the estimated burn (a week needs its 4 days of calories without them), the 7, 14 and 30-day averages on Details, and History's month averages.
+- **Shown** with a `~` in front of the number, such as *~2500 kcal*: on a guessed entry and the day's total, on Home's calorie card when any of today's entries is a guess, in History, and in the chart readout. The day's calorie bar has a wave across its top, like the `~`.
+- Database version 5 and backup format version 5 add it; every earlier entry is counted.
+
 ## 4. Math input
 
 Number fields behave like a spreadsheet cell, without the leading `=`.
@@ -236,14 +247,15 @@ One ZIP file, exported and restored from Settings:
 
 | File | Contents |
 |---|---|
-| `format.csv` | Marks the file as a backup and gives the format version (4) |
+| `format.csv` | Marks the file as a backup and gives the format version (5) |
 | `weigh_ins.csv` | date and time, weight in grams, expression, body fat in tenths, note |
-| `calorie_entries.csv` | date, kcal, expression, meal note |
+| `calorie_entries.csv` | date, kcal, expression, meal note, whether it is a guess (version 5) |
 | `goals.csv` | type, start and end date, target, planned rate, range (version 2) |
 | `foods.csv` | name, category, unit, kcal per unit, item name, when last picked (version 4) |
 
 - Goals came with M4 as format version 2, which still reads version 1 (a version 1 backup has no goals).
 - Saved foods came with format version 4; earlier versions restore without foods. A file with two foods of the same name (capitals not counting) counts as damaged.
+- Guessed calories came with format version 5; in earlier versions every entry is counted. Merging does not add an entry that only differs in being a guess.
 - Version 3 protects the CSV files against spreadsheet formulas: a field starting with `=`, `+`, `-`, `@`, a tab, a carriage return or `'` gets a leading `'`, which restoring removes. Versions 1 and 2 still read as before.
 - A damaged or unknown file restores nothing. Neither does one with a value the app does not allow when typing (such as a weight outside 1–500 kg or a note over 1000 characters): it counts as a damaged row.
 - Restoring asks each time whether to **merge** or **replace**:
@@ -456,6 +468,7 @@ calorie_entry         (replaced calorie_day in database version 2)
   kcal            integer (result)
   expression      text (as typed)
   note            text, optional (which meal)
+  guess           boolean, 0 for counted (added in database version 5, 3.3)
 
 goal                  (added in M4, with a migration)
   id                  primary key
@@ -556,6 +569,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
   - [x] Details button in the Statistics top bar, opening the figures on their own screen; the statistics settings moved to the Settings screen
 - [ ] **M6 – Extras:** picked from 3.2
   - [x] Saved foods (database version 4, backup format version 4)
+  - [x] Guessed calories (3.3; database version 5, backup format version 5)
 - [x] **Calculators** (8.4): target average, what-if average, weekdays and weekends, training and rest days, diet break planner, reverse diet planner
 
 ### Open questions
@@ -629,3 +643,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-16 | Diet break target decided (8.4): a length in weeks, break calories typed or from the estimated burn, and a switch that makes them the daily target everywhere from the break date to its end, with a Diet break flag on Home's calorie card; one break, then back to normal |
 | 2026-12-16 | Diet break target built: break length, break calories (typed or the estimated burn) and a switch in the calculator; a Diet break flag on Home's calorie card; each logged day of the calorie interval counts at the target it had |
 | 2026-12-17 | Open question 1 settled: smoothing 7, prediction 14 and recent weighting 0 % are the defaults (5.2) |
+| 2026-12-19 | Guessed calories (3.3): estimating a day from the burn and the weight was left out as too inexact. Entries and whole days can be marked as a guess instead; they count toward the week's budget but are left out of the burn and the averages. Database version 5 and backup format version 5 |

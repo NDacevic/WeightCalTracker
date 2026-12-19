@@ -10,7 +10,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -34,14 +36,14 @@ class DayViewModelTest {
 
     @Test
     fun nothingIsShownUntilTheScreenWatches() {
-        assertNull(DayViewModel(store, today, date = null).state.value)
+        assertNull(DayViewModel(repository, store, today, date = null).state.value)
     }
 
     @Test
     fun withoutADateShowsTodayAndFollowsIt() = runTest {
         repository.givenCalories(clock, 500)
         repository.givenCalories(clock.plusDays(1), 700)
-        val viewModel = DayViewModel(store, today, date = null)
+        val viewModel = DayViewModel(repository, store, today, date = null)
         watch(viewModel.state, dispatcher)
         assertEquals(clock, viewModel.state.value?.date)
         assertEquals(500, viewModel.state.value?.day?.totalKcal)
@@ -57,7 +59,7 @@ class DayViewModelTest {
     fun withADateShowsThatDayWhateverTodayIs() = runTest {
         val date = clock.minusDays(3)
         repository.givenCalories(date, 1200)
-        val viewModel = DayViewModel(store, today, date)
+        val viewModel = DayViewModel(repository, store, today, date)
         watch(viewModel.state, dispatcher)
 
         clock = clock.plusDays(1)
@@ -70,11 +72,28 @@ class DayViewModelTest {
     @Test
     fun aDayWithNothingLoggedHasNoEntries() = runTest {
         repository.givenCalories(clock.minusDays(1), 800)
-        val viewModel = DayViewModel(store, today, date = null)
+        val viewModel = DayViewModel(repository, store, today, date = null)
         watch(viewModel.state, dispatcher)
 
         assertEquals(clock, viewModel.state.value?.date)
         assertNull(viewModel.state.value?.day)
+    }
+
+    @Test
+    fun theDayCanBeMarkedAsAGuessAndUnmarked() = runTest {
+        repository.givenCalories(clock, 800)
+        repository.givenCalories(clock, 400)
+        repository.givenCalories(clock.minusDays(1), 900)
+        val viewModel = DayViewModel(repository, store, today, date = null)
+        watch(viewModel.state, dispatcher)
+
+        viewModel.setDayGuess(true)
+        assertTrue(viewModel.state.value!!.day!!.allGuessed)
+        // Only the shown day's entries
+        assertEquals(listOf(true, true, false), repository.calorieEntries.value.map { it.guess })
+
+        viewModel.setDayGuess(false)
+        assertFalse(viewModel.state.value!!.day!!.guessed)
     }
 
     @Test

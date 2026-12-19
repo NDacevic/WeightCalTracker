@@ -203,7 +203,7 @@ fun WeightChart(data: ChartData, today: LocalDate, modifier: Modifier = Modifier
             slideTo(Viewport.of(option, today, bounds))
         }
         Readout(
-            readout, data.calories.firstOrNull { it.date == readout.date }?.kcal,
+            readout, data.calories.firstOrNull { it.date == readout.date },
             Modifier.padding(horizontal = sidePadding),
         )
         Column(Modifier.fillMaxWidth().weight(1f)) {
@@ -315,7 +315,7 @@ private fun RangeSelector(selected: ChartRange?, modifier: Modifier, onSelect: (
 
 /** The picked day: its date, the trend that day, each weigh-in and the calories, if logged. */
 @Composable
-private fun Readout(day: ChartDay, kcal: Int?, modifier: Modifier) {
+private fun Readout(day: ChartDay, calories: CalorieBar?, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(Formats.date(day.date), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -333,9 +333,9 @@ private fun Readout(day: ChartDay, kcal: Int?, modifier: Modifier) {
                 color = Ocean.Mist,
                 modifier = Modifier.weight(1f).testTag("chart readout weigh-ins"),
             )
-            if (kcal != null) {
+            if (calories != null) {
                 Text(
-                    uiText(R.string.kcal_value, kcal).resolve(),
+                    Formats.kcal(calories.kcal, calories.guess).resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ocean.Mist,
                     modifier = Modifier.testTag("chart readout kcal"),
@@ -433,7 +433,8 @@ private fun DrawScope.drawCalories(
 /**
  * One bar a day from zero up to its calories: sky blue, like the trend line, for the days
  * in the calorie average from [averageFrom] on, and a dimmer blue for the days before.
- * Today's is paler, as the day is not over.
+ * Today's is paler, as the day is not over. A day whose calories are a guess has a wave
+ * across its top, like the ~ in front of its number.
  */
 private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, averageFrom: LocalDate?, plot: Plot) {
     val width = (plot.dayWidth * 0.6f).coerceIn(1.dp.toPx(), 14.dp.toPx())
@@ -445,11 +446,34 @@ private fun DrawScope.drawCalorieBars(bars: List<CalorieBar>, averageFrom: Local
         val x = plot.x(bar.date)
         val y = plot.y(bar.kcal.toDouble())
         val inAverage = averageFrom != null && bar.date >= averageFrom
-        val color = if (inAverage) Ocean.Sky else Ocean.CobaltSoft
-        drawRoundRect(
-            color.copy(alpha = if (bar.partial) 0.45f else if (inAverage) 0.9f else 0.55f),
-            Offset(x - width / 2, y), Size(width, plot.bottom - y), corner,
-        )
+        val color = (if (inAverage) Ocean.Sky else Ocean.CobaltSoft)
+            .copy(alpha = if (bar.partial) 0.45f else if (inAverage) 0.9f else 0.55f)
+        val wave = (width * 0.15f).coerceAtMost(2.dp.toPx())
+        if (bar.guess && plot.bottom - y > 4 * wave + corner.y) {
+            drawPath(wavyBar(x - width / 2, y, width, plot.bottom, wave, corner.x), color)
+        } else {
+            drawRoundRect(color, Offset(x - width / 2, y), Size(width, plot.bottom - y), corner)
+        }
+    }
+}
+
+/**
+ * A bar from [left] and [top], [width] wide, down to [bottom], with rounded bottom corners
+ * and one wave across its top whose crest is at [top] and whose trough is [wave] × 2 below it.
+ */
+private fun wavyBar(left: Float, top: Float, width: Float, bottom: Float, wave: Float, corner: Float): Path {
+    val middle = top + wave
+    // A cubic with its handles this far out has its crest and trough [wave] from the middle.
+    val handle = wave / 0.2887f
+    val right = left + width
+    return Path().apply {
+        moveTo(left, middle)
+        cubicTo(left + width * 0.36f, middle - handle, left + width * 0.64f, middle + handle, right, middle)
+        lineTo(right, bottom - corner)
+        quadraticTo(right, bottom, right - corner, bottom)
+        lineTo(left + corner, bottom)
+        quadraticTo(left, bottom, left, bottom - corner)
+        close()
     }
 }
 

@@ -16,6 +16,8 @@
     <string name="yesterday">Yesterday</string>
     <string name="kg_value">%1$s kg</string>
     <string name="kcal_value" tools:ignore="PluralsCandidate">%1$d kcal</string>
+    <!-- Calories that are a guess (PLAN 3.3). -->
+    <string name="kcal_guess" tools:ignore="PluralsCandidate">~%1$d kcal</string>
     <string name="kg_per_week">%1$s kg/week</string>
     <string name="percent_value">%1$d %%</string>
     <string name="percent_value_tight">%1$d%%</string>
@@ -377,6 +379,10 @@
     <string name="calc_reverse_diet_short">Reverse diet</string>
     <string name="app_values">App values</string>
     <string name="stop_clear">Stop/Clear</string>
+    <string name="calories_are_a_guess">Calories are a guess</string>
+    <string name="calories_are_a_guess_hint">Counts toward the week, but not in the averages or the estimated burn</string>
+    <string name="day_is_a_guess">The whole day is a guess</string>
+    <string name="day_is_a_guess_hint">Marks every entry. The day counts toward the week, but not in the averages or the estimated burn</string>
     <string name="close_calculator">Close calculator</string>
     <string name="source_app">App</string>
     <string name="source_edited">Edited</string>

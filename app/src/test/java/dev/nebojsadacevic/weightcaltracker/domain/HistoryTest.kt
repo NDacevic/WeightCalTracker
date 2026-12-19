@@ -27,6 +27,9 @@ class HistoryTest {
         )
         assertEquals(MonthAverage(grams = 92_000, kcal = 2251), monthAverage(days))
         assertEquals(MonthAverage(grams = null, kcal = 2501), monthAverage(listOf(day(kcal = 2501))))
+        // A guessed day is left out of the month's calorie average.
+        val guessed = DaySummary(date, emptyList(), listOf(CalorieEntry(date = date, kcal = 4000, expression = "4000", guess = true)))
+        assertEquals(MonthAverage(grams = null, kcal = 2501), monthAverage(listOf(day(kcal = 2501), guessed)))
     }
 
     @Test

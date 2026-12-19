@@ -118,6 +118,12 @@ class ChartDataTest {
         assertEquals(date(0), data.firstDate)
         assertEquals(2_000, data.calorieMax(date(0), date(2)))
         assertEquals(1_000, data.copy(calorieTargetKcal = null).calorieMax(date(0), date(2)))
+        // A guessed day's bar says so
+        val guessed = DaySummary(date(0), emptyList(), listOf(CalorieEntry(0, date(0), 3_000, "3000", guess = true)))
+        assertEquals(
+            CalorieBar(date(0), 3_000, partial = false, guess = true),
+            chartData(days.dropLast(1) + guessed, date(2), plain).calories.first(),
+        )
     }
 
     @Test

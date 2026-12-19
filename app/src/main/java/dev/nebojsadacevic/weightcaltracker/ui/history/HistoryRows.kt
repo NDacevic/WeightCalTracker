@@ -194,7 +194,7 @@ internal fun DayRow(row: HistoryRow.Day, onWeight: () -> Unit, onCalories: () ->
                         contentAlignment = Alignment.CenterEnd,
                     ) {
                         Figure(
-                            day.totalKcal?.let { stringResource(R.string.kcal_value, it) },
+                            day.totalKcal?.let { Formats.kcal(it, day.guessed).resolve() },
                             R.string.add_kcal_placeholder,
                             R.string.add_calories_for,
                             date,
