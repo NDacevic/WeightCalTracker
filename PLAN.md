@@ -73,7 +73,7 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 Some days the calories can only be guessed, such as a dinner out. Working out such a day from the burn and the weight a few days later was looked into and left out: one day's surplus moves the weight by about 0,1 kg per 1000 kcal, while water, salt and food in the gut move it 0,5–2 kg from day to day, so the estimate would be off by thousands of kcal. Instead, a guess is marked and kept out of what it would distort.
 
 - **Each calorie entry** has a *Calories are a guess* switch in the editor.
-- **The calorie day** has a *The whole day is a guess* switch. It is on while every entry of the day is a guess: turning it on marks them all, turning it off unmarks them all. While it is on, a new entry starts as a guess; unmarking it turns the day's switch off and leaves the other entries marked.
+- **The calorie day** has a *Guess day?* switch, at the right under the total. It is on while every entry of the day is a guess: turning it on marks them all, turning it off unmarks them all. While it is on, a new entry starts as a guess; unmarking it turns the day's switch off and leaves the other entries marked.
 - **A day with any guessed entry is a guessed day**, as a day cannot be half left out.
 - **Counted**, as the week's eating still happened: Home's *Eat N*, the over or under on Home and Details, the calorie interval's average, and the target and what-if calculators.
 - **Left out**: the estimated burn (a week needs its 4 days of calories without them), the 7, 14 and 30-day averages on Details, and History's month averages.

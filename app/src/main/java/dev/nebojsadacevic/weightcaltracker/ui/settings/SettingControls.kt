@@ -30,6 +30,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -276,22 +277,48 @@ internal fun SwitchRow(title: String, hint: String, on: Boolean, onChange: (Bool
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingText(title, hint, Modifier.weight(1f))
-        val knob by animateDpAsState(if (on) 20.dp else 0.dp, label = "knob")
+        SwitchKnob(on, Modifier.padding(top = 2.dp))
+    }
+}
+
+/**
+ * A short question with its switch, both at the right end of the row, such as "Guess day?".
+ * The question and the switch can be tapped, the rest of the row cannot. [modifier] goes on
+ * that tappable part.
+ */
+@Composable
+internal fun SwitchQuestion(text: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(
+            modifier
+                .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+                .minimumInteractiveComponentSize(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = SettingTitle, color = Ocean.Ice)
+            SwitchKnob(on)
+        }
+    }
+}
+
+/** The switch itself: cobalt with the knob on the right when on. It does nothing when tapped. */
+@Composable
+private fun SwitchKnob(on: Boolean, modifier: Modifier = Modifier) {
+    val knob by animateDpAsState(if (on) 20.dp else 0.dp, label = "knob")
+    Box(
+        modifier
+            .size(width = 44.dp, height = 24.dp)
+            .background(if (on) Ocean.Cobalt else Ocean.Abyss, CircleShape)
+            .border(1.dp, if (on) Ocean.Sky else Ocean.Border, CircleShape)
+            .padding(2.dp),
+    ) {
         Box(
             Modifier
-                .padding(top = 2.dp)
-                .size(width = 44.dp, height = 24.dp)
-                .background(if (on) Ocean.Cobalt else Ocean.Abyss, CircleShape)
-                .border(1.dp, if (on) Ocean.Sky else Ocean.Border, CircleShape)
-                .padding(2.dp),
-        ) {
-            Box(
-                Modifier
-                    .offset { IntOffset(knob.roundToPx(), 0) }
-                    .size(20.dp)
-                    .background(if (on) Ocean.Ice else Ocean.Mist, CircleShape),
-            )
-        }
+                .offset { IntOffset(knob.roundToPx(), 0) }
+                .size(20.dp)
+                .background(if (on) Ocean.Ice else Ocean.Mist, CircleShape),
+        )
     }
 }
 

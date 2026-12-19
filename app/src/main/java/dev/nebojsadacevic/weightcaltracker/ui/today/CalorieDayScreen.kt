@@ -25,7 +25,7 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.EntryList
 import dev.nebojsadacevic.weightcaltracker.ui.components.NoEntries
 import dev.nebojsadacevic.weightcaltracker.ui.components.SectionHeader
 import dev.nebojsadacevic.weightcaltracker.ui.resolve
-import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchRow
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchQuestion
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
 import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 
@@ -54,9 +54,8 @@ fun CalorieDayScreen(
             item { NoEntries(stringResource(R.string.no_calories_on_day)) }
         } else {
             item(key = "guess") {
-                SwitchRow(
-                    title = stringResource(R.string.day_is_a_guess),
-                    hint = stringResource(R.string.day_is_a_guess_hint),
+                SwitchQuestion(
+                    text = stringResource(R.string.guess_day),
                     on = day.allGuessed,
                     onChange = onDayGuess,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp).testTag("day guess"),

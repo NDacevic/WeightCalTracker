@@ -381,8 +381,7 @@
     <string name="stop_clear">Stop/Clear</string>
     <string name="calories_are_a_guess">Calories are a guess</string>
     <string name="calories_are_a_guess_hint">Counts toward the week, but not in the averages or the estimated burn</string>
-    <string name="day_is_a_guess">The whole day is a guess</string>
-    <string name="day_is_a_guess_hint">Marks every entry. The day counts toward the week, but not in the averages or the estimated burn</string>
+    <string name="guess_day">Guess day?</string>
     <string name="close_calculator">Close calculator</string>
     <string name="source_app">App</string>
     <string name="source_edited">Edited</string>
