@@ -1,4 +1,6 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- tools:ignore="PluralsCandidate" marks a number whose next word does not change with it,
+         such as "1 kcal" and "2 kcal"; a count of things that does goes in <plurals>. -->
     <string name="app_name">WeightCalTracker</string>
     <string name="shortcut_add_weight">Add weight</string>
     <string name="shortcut_add_calories">Add calories</string>
@@ -13,7 +15,7 @@
     <string name="home">Home</string>
     <string name="yesterday">Yesterday</string>
     <string name="kg_value">%1$s kg</string>
-    <string name="kcal_value">%1$d kcal</string>
+    <string name="kcal_value" tools:ignore="PluralsCandidate">%1$d kcal</string>
     <string name="kg_per_week">%1$s kg/week</string>
     <string name="percent_value">%1$d %%</string>
     <string name="percent_value_tight">%1$d%%</string>
@@ -85,15 +87,15 @@
     <!-- Calories -->
     <string name="average_kcal_both">Avg %1$d → %2$d</string>
     <string name="average_kcal">Avg %1$d</string>
-    <string name="average_kcal_with_today">Avg %1$d incl. today</string>
-    <string name="need_over_target">%1$d over target</string>
+    <string name="average_kcal_with_today" tools:ignore="PluralsCandidate">Avg %1$d incl. today</string>
+    <string name="need_over_target" tools:ignore="PluralsCandidate">%1$d over target</string>
     <string name="need_eat">Eat %1$d</string>
-    <string name="need_reached">%1$d reached</string>
-    <string name="need_eat_left">Eat %1$d · %2$d left</string>
+    <string name="need_reached" tools:ignore="PluralsCandidate">%1$d reached</string>
+    <string name="need_eat_left" tools:ignore="PluralsCandidate">Eat %1$d · %2$d left</string>
     <string name="percent_of_kcal">%1$d%% of %2$d</string>
     <string name="percent_of_average">%1$d%% of avg</string>
-    <string name="kcal_below_average">%1$d kcal below avg</string>
-    <string name="kcal_above_average">%1$d kcal above avg</string>
+    <string name="kcal_below_average" tools:ignore="PluralsCandidate">%1$d kcal below avg</string>
+    <string name="kcal_above_average" tools:ignore="PluralsCandidate">%1$d kcal above avg</string>
     <string name="kcal_at_average">At the avg</string>
     <string name="latest_weigh_in">Latest at %1$s</string>
     <!-- The goal card's pace badge when there are no weeks to count. -->
@@ -126,7 +128,7 @@
     <string name="problem_required">Required</string>
     <string name="problem_incomplete">Not a complete calculation</string>
     <string name="problem_negative">Cannot be negative</string>
-    <string name="problem_out_of_range">Must be between %1$d and %2$d %3$s</string>
+    <string name="problem_out_of_range" tools:ignore="PluralsCandidate">Must be between %1$d and %2$d %3$s</string>
     <string name="problem_below_one_tenth_kg">Must be at least 0,1 kg</string>
     <string name="problem_above_kg">At most %1$d kg</string>
 
@@ -185,7 +187,7 @@
     <string name="weight_deleted">Weight deleted</string>
     <string name="calorie_entry_deleted">Calorie entry deleted</string>
     <string name="saved_kg">Saved %1$s kg</string>
-    <string name="saved_kcal">Saved %1$d kcal</string>
+    <string name="saved_kcal" tools:ignore="PluralsCandidate">Saved %1$d kcal</string>
 
     <!-- Statistics -->
     <string name="trend_weight">Trend weight</string>
@@ -233,9 +235,9 @@
     <string name="calorie_target_diet_break_hint">Set by the diet break in Calculators</string>
     <string name="burn_weeks">Weeks for estimated burn</string>
     <string name="burn_weeks_hint">How many finished weeks the estimated burn averages</string>
-    <string name="estimated_burn_short">Est. burn %1$d kcal/day</string>
-    <string name="kcal_per_day">%1$d kcal/day</string>
-    <string name="eat_kcal_per_day">Eat %1$d kcal/day</string>
+    <string name="estimated_burn_short" tools:ignore="PluralsCandidate">Est. burn %1$d kcal/day</string>
+    <string name="kcal_per_day" tools:ignore="PluralsCandidate">%1$d kcal/day</string>
+    <string name="eat_kcal_per_day" tools:ignore="PluralsCandidate">Eat %1$d kcal/day</string>
     <string name="to_lose_per_week">To lose %1$s kg/week</string>
     <string name="to_gain_per_week">To gain %1$s kg/week</string>
     <string name="to_maintain">To maintain</string>
@@ -404,12 +406,12 @@
     <string name="kcal_per_day_unit">kcal per day</string>
     <string name="kcal_per_day_short">kcal/d</string>
     <string name="remaining_daily_allowance">Remaining daily allowance</string>
-    <string name="kcal_total_over">%1$d kcal over %2$s</string>
+    <string name="kcal_total_over" tools:ignore="PluralsCandidate">%1$d kcal over %2$s</string>
     <string name="tile_per_day_left">kcal/d · %1$s left</string>
-    <string name="ends_above_target">Even at 0, the average ends at %1$d, %2$d above the target.</string>
+    <string name="ends_above_target" tools:ignore="PluralsCandidate">Even at 0, the average ends at %1$d, %2$d above the target.</string>
     <string name="projected_average">Projected average</string>
-    <string name="above_target_by">%1$d kcal above the target</string>
-    <string name="below_target_by">%1$d kcal below the target</string>
+    <string name="above_target_by" tools:ignore="PluralsCandidate">%1$d kcal above the target</string>
+    <string name="below_target_by" tools:ignore="PluralsCandidate">%1$d kcal below the target</string>
     <string name="on_the_target">On the target</string>
     <string name="tile_above_target">+%1$d vs target</string>
     <string name="tile_below_target">−%1$d vs target</string>
@@ -417,9 +419,9 @@
     <string name="weekends_fixed">Weekends fixed</string>
     <string name="per_weekend_day">Each weekend day</string>
     <string name="per_weekday">Each weekday</string>
-    <string name="week_total">Week total: %1$d kcal</string>
+    <string name="week_total" tools:ignore="PluralsCandidate">Week total: %1$d kcal</string>
     <string name="week_budget">kcal week budget</string>
-    <string name="fixed_part_too_much">The fixed days alone are above the week\'s total of %1$d kcal.</string>
+    <string name="fixed_part_too_much" tools:ignore="PluralsCandidate">The fixed days alone are above the week\'s total of %1$d kcal.</string>
     <string name="rest_too_little">A rest day would get less than nothing; lower the extra or the training days.</string>
     <string name="rest_days_label">Rest days (%1$d a week)</string>
     <string name="training_days_label">Training days (%1$d a week)</string>
@@ -432,27 +434,27 @@
     <string name="break_due_now">The break runs from %1$s to %2$s</string>
     <string name="break_was_due">The break was due on %1$s</string>
     <string name="diet_starts_on">The diet starts on %1$s</string>
-    <string name="break_kcal">%1$d kcal per day during the break</string>
+    <string name="break_kcal" tools:ignore="PluralsCandidate">%1$d kcal per day during the break</string>
     <string name="break_due">Break due</string>
     <string name="break_passed">Break passed</string>
     <string name="not_started">Not started</string>
     <string name="schedule">Schedule</string>
     <string name="reaches_on">Reaches %1$d on %2$s</string>
     <string name="nothing_to_raise">To is not above From, so the target is already at or above where it would end. There is nothing to start.</string>
-    <string name="too_many_steps">More than %1$d steps. Use a bigger step or fewer weeks between steps.</string>
+    <string name="too_many_steps" tools:ignore="PluralsCandidate">More than %1$d steps. Use a bigger step or fewer weeks between steps.</string>
     <string name="from_to">%1$d → %2$d</string>
     <string name="running">Running</string>
     <string name="finished">Finished</string>
     <string name="reverse_diet_running">Reverse diet running</string>
-    <string name="step_of_since">Step %1$d of %2$d: %3$d kcal since %4$s</string>
-    <string name="starts_on_at">Starts on %1$s; the target stays at %2$d until then</string>
+    <string name="step_of_since" tools:ignore="PluralsCandidate">Step %1$d of %2$d: %3$d kcal since %4$s</string>
+    <string name="starts_on_at" tools:ignore="PluralsCandidate">Starts on %1$s; the target stays at %2$d until then</string>
     <string name="next_step_on">Next %1$d on %2$s</string>
     <string name="finished_on">Finished on %1$s. The target stays at %2$d.</string>
     <string name="start_reverse_diet">Start reverse diet</string>
     <string name="stop_reverse_diet">Stop reverse diet</string>
     <string name="plan_new_reverse_diet">Plan a new one</string>
     <string name="stop_reverse_diet_question">Stop the reverse diet?</string>
-    <string name="stop_reverse_diet_text">The daily target stays at %1$d kcal. A stopped reverse diet cannot be resumed; plan a new one instead.</string>
+    <string name="stop_reverse_diet_text" tools:ignore="PluralsCandidate">The daily target stays at %1$d kcal. A stopped reverse diet cannot be resumed; plan a new one instead.</string>
     <string name="stop">Stop</string>
     <string name="note_no_logged_days">No calories logged in this period yet.</string>
     <string name="note_no_target">No daily target set.</string>
@@ -512,7 +514,7 @@
     <string name="item_name_optional">Item name (optional)</string>
     <string name="item_name_hint">e.g. dough, slice</string>
     <string name="kcal_per">kcal / %1$s</string>
-    <string name="per_unit_line">%1$d kcal / %2$s</string>
+    <string name="per_unit_line" tools:ignore="PluralsCandidate">%1$d kcal / %2$s</string>
     <string name="unit_100_g">100 g</string>
     <string name="unit_g">g</string>
     <string name="unit_cl">cl</string>
@@ -528,12 +530,12 @@
     <string name="picker_empty">No saved foods yet. Add your first one with New food.</string>
     <string name="back_to_foods">Back to foods</string>
     <string name="amount">Amount</string>
-    <string name="amount_preview">%1$s %2$s of %3$s = %4$d kcal</string>
+    <string name="amount_preview" tools:ignore="PluralsCandidate">%1$s %2$s of %3$s = %4$d kcal</string>
     <string name="add_to_entry">Add to entry</string>
     <string name="in_break_length">Break length</string>
     <string name="in_break_kcal">Break calories</string>
     <string name="use_estimated_burn">Use estimated burn</string>
-    <string name="break_burn_now">%1$d kcal now</string>
+    <string name="break_burn_now" tools:ignore="PluralsCandidate">%1$d kcal now</string>
     <string name="break_burn_none">No estimate yet: typed kcal</string>
     <string name="use_for_target">Use for my target</string>
     <string name="break_target_dates">%1$s – %2$s</string>

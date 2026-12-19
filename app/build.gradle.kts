@@ -19,7 +19,10 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "dev.nebojsadacevic.weightcaltracker"
     compileSdk {
-        version = release(37)
+        // 37.1: the Compose libraries from BOM 2026.12.00 compile against it.
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,11 +218,13 @@ internal fun WeightingSlider(percent: Int, onDrag: (Int) -> Unit, onDone: () -> 
                 modifier = Modifier.testTag("weighting value"),
             )
         }
+        // As Material's own slider with a value does: the state follows the percentage shown.
+        val state = remember { SliderState(percent.toFloat(), trackRange = 0f..100f) }
+        state.value = percent.toFloat()
         Slider(
-            value = percent.toFloat(),
+            state = state,
             onValueChange = { onDrag(it.toInt()) },
             onValueChangeFinished = onDone,
-            valueRange = 0f..100f,
             thumb = {
                 Box(
                     Modifier

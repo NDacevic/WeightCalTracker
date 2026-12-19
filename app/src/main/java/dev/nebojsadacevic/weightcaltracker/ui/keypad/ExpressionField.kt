@@ -69,7 +69,7 @@ fun ExpressionField(
     active: Boolean,
     onSelect: () -> Unit,
     onCursor: (Int) -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(),
+    modifier: Modifier = Modifier,
     small: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -78,7 +78,7 @@ fun ExpressionField(
 
     Surface(
         onClick = onSelect,
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = Ocean.Elevated,
         border = BorderStroke(if (active) 2.dp else 1.dp, if (active) Ocean.Sky else Ocean.Border),
