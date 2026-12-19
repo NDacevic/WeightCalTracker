@@ -42,6 +42,21 @@ class TypedTextTest {
     }
 
     @Test
+    fun aRedrawBeforeTheNewTextIsBackKeepsTheCaretWhereItIs() {
+        val typed = TypedText("Rice")
+        // A letter typed in the middle comes back
+        typed.type(TextFieldValue("Rixce", TextRange(3)), sent::add)
+        typed.receive("Rixce")
+        // A space, then a redraw while the view model still has the text before it
+        typed.type(TextFieldValue("Rix ce", TextRange(4)), sent::add)
+        typed.receive("Rixce")
+
+        assertEquals(TextFieldValue("Rix ce", TextRange(4)), typed.field)
+        typed.receive("Rix ce")
+        assertEquals(TextFieldValue("Rix ce", TextRange(4)), typed.field)
+    }
+
+    @Test
     fun movingTheCaretSendsNothing() {
         val typed = TypedText("Rice")
         typed.type(TextFieldValue("Rice", TextRange(1)), sent::add)

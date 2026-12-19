@@ -37,11 +37,20 @@ class TypedText(initial: String) {
         }
     }
 
+    /**
+     * The view model's value when it was last taken in. The field is drawn again for every key,
+     * often before the view model has the new text, so the same value coming again is no news.
+     */
+    private var received = initial
+
     /** The value as the view model has it now. */
     fun receive(value: String) {
+        if (value == received) return
+        received = value
         when {
             value == field.text -> sent.clear()
-            value in sent -> Unit
+            // Texts sent before this one come back in order, so they cannot come any more.
+            value in sent -> repeat(sent.indexOf(value) + 1) { sent.removeFirst() }
             else -> {
                 sent.clear()
                 field = TextFieldValue(value, TextRange(value.length))
