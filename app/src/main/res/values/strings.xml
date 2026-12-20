@@ -400,8 +400,7 @@
     <string name="calc_reverse_diet_short">Reverse diet</string>
     <string name="app_values">App values</string>
     <string name="stop_clear">Stop/Clear</string>
-    <string name="calories_are_a_guess">Calories are a guess</string>
-    <string name="calories_are_a_guess_hint">Counts toward the week, but not in the averages or the estimated burn</string>
+    <string name="guess_meal">Guess meal?</string>
     <string name="guess_day">Guess day?</string>
     <string name="close_calculator">Close calculator</string>
     <string name="source_app">App</string>

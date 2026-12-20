@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.ui.keypad.ExpressionField
-import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchRow
+import dev.nebojsadacevic.weightcaltracker.ui.settings.SwitchQuestion
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
 import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
 
@@ -121,12 +121,11 @@ internal fun CalorieFields(editor: EditorState.Calories, viewModel: EditorViewMo
         placeholder = stringResource(R.string.meal_optional),
         clearDescription = R.string.clear_meal,
     )
-    SwitchRow(
-        title = stringResource(R.string.calories_are_a_guess),
-        hint = stringResource(R.string.calories_are_a_guess_hint),
-        on = editor.guess,
-        onChange = viewModel::setGuess,
-        modifier = Modifier.testTag("entry guess"),
+    SwitchQuestion(
+        stringResource(R.string.guess_meal),
+        editor.guess,
+        viewModel::setGuess,
+        Modifier.testTag("entry guess"),
     )
 }
 
