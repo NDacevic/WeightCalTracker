@@ -2,6 +2,7 @@ package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
 import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
@@ -62,6 +63,14 @@ class FakeSettingsRepository(initial: TrendSettings = TrendSettings()) : Setting
 
     override suspend fun setReverseDiet(plan: ReverseDietPlan?) {
         reverse.value = plan
+    }
+
+    /** The daily backup's values as stored; readable by tests. */
+    val storedAutoBackup = MutableStateFlow(AutoBackupSettings())
+    override val autoBackup: Flow<AutoBackupSettings> = storedAutoBackup
+
+    override suspend fun updateAutoBackup(change: (AutoBackupSettings) -> AutoBackupSettings) {
+        storedAutoBackup.value = change(storedAutoBackup.value)
     }
 
     override suspend fun setSmoothing(value: Int) {

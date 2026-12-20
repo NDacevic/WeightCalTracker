@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import kotlinx.coroutines.launch
 import dev.nebojsadacevic.weightcaltracker.ui.AppRoot
 import dev.nebojsadacevic.weightcaltracker.ui.AppViewModels
 import dev.nebojsadacevic.weightcaltracker.ui.editor.EditorViewModel
@@ -31,6 +32,13 @@ class MainActivity : ComponentActivity() {
                 AppRoot(editorViewModel, app.today, app.logStore, app.appMessages)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // A daily backup missed while the phone was off is made now (PLAN 7.3).
+        val app = application as WeightCalApplication
+        app.scope.launch { app.autoBackup.catchUp() }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -235,6 +235,8 @@ class LoggingFlowTest {
         waitForText("Import from Libra")
         waitForText("Export backup")
         waitForText("Restore backup")
+        // The daily backup is off until a folder is chosen (PLAN 7.3).
+        waitFor(hasTestTag("choose backup folder"))
         screenshot("11-settings")
         click(hasContentDescription("Back"))
         waitFor(hasContentDescription("Not logged today"))

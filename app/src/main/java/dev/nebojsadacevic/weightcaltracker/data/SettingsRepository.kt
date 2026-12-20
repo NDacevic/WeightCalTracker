@@ -9,8 +9,15 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
+import dev.nebojsadacevic.weightcaltracker.domain.BACKUPS_KEPT_RANGE
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_TARGET_RANGE
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BACKUPS_KEPT
+import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BACKUP_TIME
 import dev.nebojsadacevic.weightcaltracker.domain.CALORIE_WEEKS_RANGE
 import dev.nebojsadacevic.weightcaltracker.domain.DEFAULT_BURN_WEEKS
 import dev.nebojsadacevic.weightcaltracker.domain.BURN_WEEKS_RANGE
@@ -23,6 +30,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** The settings, remembered between runs: the trend's, the calories', and the calculators' saved values. */
 interface SettingsRepository {
@@ -67,6 +76,12 @@ interface SettingsRepository {
 
     /** Saves a started reverse diet, or forgets it with null. */
     suspend fun setReverseDiet(plan: ReverseDietPlan?)
+
+    /** The daily backup's folder, time and number kept, and how the last one went (PLAN 7.3). */
+    val autoBackup: Flow<AutoBackupSettings>
+
+    /** Changes the daily backup's values, reading and writing them in one step. */
+    suspend fun updateAutoBackup(change: (AutoBackupSettings) -> AutoBackupSettings)
 }
 
 /** Keeps the settings in a DataStore. */
@@ -176,6 +191,43 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         }
     }
 
+    override val autoBackup: Flow<AutoBackupSettings> = stored.map { it.autoBackup() }
+
+    private fun Preferences.autoBackup(): AutoBackupSettings {
+        val preferences = this
+        val failureAt = preferences[BACKUP_FAILURE_AT]?.let(::dateTimeOrNull)
+        val failureReason = preferences[BACKUP_FAILURE_REASON]?.let { name ->
+            BackupFailureReason.entries.firstOrNull { it.name == name }
+        }
+        return AutoBackupSettings(
+            folder = preferences[BACKUP_FOLDER],
+            folderName = preferences[BACKUP_FOLDER_NAME],
+            time = preferences[BACKUP_MINUTE]?.takeIf { it in 0 until MINUTES_PER_DAY }
+                ?.let { LocalTime.of(it / 60, it % 60) } ?: DEFAULT_BACKUP_TIME,
+            keep = (preferences[BACKUP_KEEP] ?: DEFAULT_BACKUPS_KEPT).coerceIn(BACKUPS_KEPT_RANGE),
+            lastBackup = preferences[BACKUP_LAST]?.let(::dateTimeOrNull),
+            failure = if (failureAt != null && failureReason != null) BackupFailure(failureAt, failureReason) else null,
+        )
+    }
+
+    override suspend fun updateAutoBackup(change: (AutoBackupSettings) -> AutoBackupSettings) {
+        store.edit {
+            val value = change(it.autoBackup())
+            fun <T> put(key: Preferences.Key<T>, value: T?) {
+                if (value == null) it.remove(key) else it[key] = value
+            }
+            put(BACKUP_FOLDER, value.folder)
+            put(BACKUP_FOLDER_NAME, value.folderName)
+            it[BACKUP_MINUTE] = value.time.hour * 60 + value.time.minute
+            it[BACKUP_KEEP] = value.keep.coerceIn(BACKUPS_KEPT_RANGE)
+            put(BACKUP_LAST, value.lastBackup?.toString())
+            put(BACKUP_FAILURE_AT, value.failure?.at?.toString())
+            put(BACKUP_FAILURE_REASON, value.failure?.reason?.name)
+        }
+    }
+
+    private fun dateTimeOrNull(text: String): LocalDateTime? = runCatching { LocalDateTime.parse(text) }.getOrNull()
+
     private suspend fun write(key: Preferences.Key<Int>, value: Int) {
         store.edit { it[key] = value }
     }
@@ -200,6 +252,14 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val REVERSE_STEP = intPreferencesKey("reverse_diet_step")
         val REVERSE_EVERY = intPreferencesKey("reverse_diet_every")
         val REVERSE_START = longPreferencesKey("reverse_diet_start")
+        val BACKUP_FOLDER = stringPreferencesKey("backup_folder")
+        val BACKUP_FOLDER_NAME = stringPreferencesKey("backup_folder_name")
+        val BACKUP_MINUTE = intPreferencesKey("backup_minute_of_day")
+        val BACKUP_KEEP = intPreferencesKey("backup_keep")
+        val BACKUP_LAST = stringPreferencesKey("backup_last")
+        val BACKUP_FAILURE_AT = stringPreferencesKey("backup_failure_at")
+        val BACKUP_FAILURE_REASON = stringPreferencesKey("backup_failure_reason")
+        const val MINUTES_PER_DAY = 24 * 60
         val DIET_BREAK_WEEKS_RANGE = 1..104
     }
 }

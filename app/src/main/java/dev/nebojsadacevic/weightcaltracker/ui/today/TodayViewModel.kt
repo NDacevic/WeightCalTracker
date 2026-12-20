@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.SettingsRepository
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
@@ -51,6 +52,8 @@ data class TodayUiState(
     val burn: Burn = Burn.NeedsWeeks(BURN_MIN_WEEKS),
     /** Whether a diet break sets today's calorie target (PLAN 8.4). */
     val dietBreak: Boolean = false,
+    /** Why the daily backup last failed (PLAN 7.3); null while it works or is off. */
+    val backupFailure: BackupFailure? = null,
 )
 
 /** How many weighed days the sparkline on the Weight card covers. */
@@ -69,8 +72,8 @@ class TodayViewModel(
         today.date,
         settings.settings,
         settings.calorieSettings(),
-        goals.goals,
-    ) { days, date, trendSettings, calorieSettings, allGoals ->
+        combine(goals.goals, settings.autoBackup, ::Pair),
+    ) { days, date, trendSettings, calorieSettings, (allGoals, backup) ->
         val goal = allGoals.firstOrNull { it.active }
         val burn = estimatedBurn(days, date, calorieSettings.burnWeeks)
         val target = calorieSettings.targetWith(burn, goal, date)
@@ -84,6 +87,7 @@ class TodayViewModel(
             goal = goal?.let { goalProgress(it, days, date, trendSettings) },
             recentWeights = weightValues(days, date).take(SPARKLINE_DAYS).map { it.grams }.reversed(),
             burn = burn,
+            backupFailure = backup.failure.takeIf { backup.on },
         )
     }.flowOn(computation).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

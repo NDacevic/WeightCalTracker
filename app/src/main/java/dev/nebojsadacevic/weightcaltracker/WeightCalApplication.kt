@@ -3,6 +3,9 @@ package dev.nebojsadacevic.weightcaltracker
 import android.app.Application
 import android.content.res.Configuration
 import dev.nebojsadacevic.weightcaltracker.data.AppDatabase
+import dev.nebojsadacevic.weightcaltracker.data.AutoBackup
+import dev.nebojsadacevic.weightcaltracker.data.DocumentTreeFolders
+import dev.nebojsadacevic.weightcaltracker.data.FolderAutoBackup
 import dev.nebojsadacevic.weightcaltracker.data.GoalRepository
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
 import dev.nebojsadacevic.weightcaltracker.data.RoomGoalRepository
@@ -33,6 +36,9 @@ class WeightCalApplication : Application() {
     val today = Today()
     val logStore: LogStore by lazy { LogStore(entries, scope) }
     val appMessages = AppMessages(scope)
+    val autoBackup: AutoBackup by lazy {
+        FolderAutoBackup(entries, settings, DocumentTreeFolders(this), SystemBackupAlarm(this), today::now)
+    }
 
     override fun onCreate() {
         super.onCreate()

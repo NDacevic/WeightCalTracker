@@ -32,7 +32,7 @@ val AppViewModels: ViewModelProvider.Factory = viewModelFactory {
     }
     initializer { with(app()) { StatisticsViewModel(logStore, today, settings, goals, appMessages, saves = scope) } }
     initializer { with(app()) { GoalViewModel(goals, logStore, today, settings, appMessages) } }
-    initializer { with(app()) { SettingsViewModel(entries, appMessages, today) } }
+    initializer { with(app()) { SettingsViewModel(entries, appMessages, today, autoBackup) } }
     initializer { with(app()) { CalculatorsViewModel(logStore, today, settings, goals, appMessages) } }
     initializer { with(app()) { FoodsViewModel(entries, appMessages) } }
 }

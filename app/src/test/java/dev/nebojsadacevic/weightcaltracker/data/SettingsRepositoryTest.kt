@@ -5,6 +5,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.DietBreakSettings
 import dev.nebojsadacevic.weightcaltracker.domain.ReverseDietPlan
 import dev.nebojsadacevic.weightcaltracker.domain.TrendSettings
@@ -27,6 +30,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 class SettingsRepositoryTest {
     @get:Rule
@@ -157,5 +162,22 @@ class SettingsRepositoryTest {
 
         repository.setReverseDiet(null)
         assertEquals(null, repository.reverseDiet.first())
+    }
+
+    @Test
+    fun theDailyBackupIsRememberedAndTurnsOffWithoutAFolder() = runBlocking {
+        val repository = DataStoreSettingsRepository(store())
+        assertEquals(AutoBackupSettings(), repository.autoBackup.first())
+
+        val failure = BackupFailure(LocalDateTime.parse("2026-12-19T04:00:01"), BackupFailureReason.FOLDER_GONE)
+        val set = AutoBackupSettings(
+            folder = "content://tree/backups", folderName = "Backups", time = LocalTime.of(3, 30), keep = 14,
+            lastBackup = LocalDateTime.parse("2026-12-18T03:30:02"), failure = failure,
+        )
+        repository.updateAutoBackup { set }
+        assertEquals(set, repository.autoBackup.first())
+
+        repository.updateAutoBackup { it.copy(folder = null, folderName = null, failure = null) }
+        assertEquals(set.copy(folder = null, folderName = null, failure = null), repository.autoBackup.first())
     }
 }

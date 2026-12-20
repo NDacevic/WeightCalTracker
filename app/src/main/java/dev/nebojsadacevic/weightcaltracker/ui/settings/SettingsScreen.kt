@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.nebojsadacevic.weightcaltracker.data.Backup
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
 import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.goal.GoalSettings
@@ -46,19 +47,23 @@ import dev.nebojsadacevic.weightcaltracker.ui.components.OceanCard
 import dev.nebojsadacevic.weightcaltracker.ui.components.SectionHeader
 import dev.nebojsadacevic.weightcaltracker.ui.theme.Ocean
 import dev.nebojsadacevic.weightcaltracker.ui.theme.OceanType
+import java.time.LocalDate
 
 /** Rows listed in the import summary before only their number is given. */
 private const val LISTED_REJECTIONS = 5
 
 /**
  * The settings: the goal, the trend and calorie settings behind Graph and Home (null [goal]
- * and [statistics] while they load), then importing, backing up and restoring the data. Each
- * group is a card under its name (settings redesign).
+ * and [statistics] while they load), then the daily backup (null [autoBackup] while it loads),
+ * importing, backing up and restoring the data. Each group is a card under its name
+ * (settings redesign).
  */
 @Composable
 fun SettingsScreen(
     state: DataState,
     viewModel: SettingsViewModel,
+    autoBackup: AutoBackupSettings?,
+    today: LocalDate,
     goal: GoalUiState?,
     goalViewModel: GoalViewModel,
     statistics: StatisticsUiState?,
@@ -77,6 +82,9 @@ fun SettingsScreen(
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.openBackup { context.readFile(uri) }
     }
+    val backupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.useBackupFolder(uri.toString())
+    }
 
     Column(
         modifier
@@ -91,6 +99,19 @@ fun SettingsScreen(
             Section(R.string.calories) { CalorieSettingsCard(statistics, statsViewModel) }
         }
         Section(R.string.data) {
+            autoBackup?.let {
+                AutoBackupCard(
+                    it,
+                    today,
+                    AutoBackupActions(
+                        chooseFolder = { backupFolder.launch(null) },
+                        backUpNow = viewModel::backUpNow,
+                        turnOff = viewModel::turnOffAutoBackup,
+                        setTime = viewModel::setBackupTime,
+                        setKept = viewModel::setBackupsKept,
+                    ),
+                )
+            }
             DataCard(
                 busy = state.busy,
                 // File types are reported differently by each file app, so any file can be picked.

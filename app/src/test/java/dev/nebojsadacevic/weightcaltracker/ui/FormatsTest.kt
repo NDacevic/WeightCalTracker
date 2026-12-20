@@ -1,5 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
@@ -8,6 +10,7 @@ import dev.nebojsadacevic.weightcaltracker.domain.NumberField
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
 import org.junit.Assert.assertEquals
 import java.time.LocalDate
+import java.time.LocalDateTime
 import org.junit.Test
 
 class FormatsTest {
@@ -233,5 +236,16 @@ class FormatsTest {
         val kcalOnly = MonthAverage(grams = null, kcal = 2000)
         assertEquals("2000 kcal avg", Formats.monthAverage(kcalOnly, avg = true)!!.en())
         assertEquals(null, Formats.monthAverage(MonthAverage(null, null), avg = true))
+    }
+
+    @Test
+    fun theDailyBackupSaysWhenItLastWorkedAndWhyItFailed() {
+        val today = LocalDate.parse("2026-12-19")
+        assertEquals("No backup yet", Formats.lastBackup(null, today).en())
+        assertEquals("Last backup: Today at 04:00", Formats.lastBackup(LocalDateTime.parse("2026-12-19T04:00:07"), today).en())
+        assertEquals(
+            "Failed: Yesterday at 04:01. The file could not be saved. The phone may be full.",
+            Formats.backupFailed(BackupFailure(LocalDateTime.parse("2026-12-18T04:01"), BackupFailureReason.NOT_SAVED), today).en(),
+        )
     }
 }

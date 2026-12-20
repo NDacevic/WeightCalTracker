@@ -4,14 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.annotation.StringRes
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.data.AutoBackup
 import dev.nebojsadacevic.weightcaltracker.data.Backup
 import dev.nebojsadacevic.weightcaltracker.data.BackupException
 import dev.nebojsadacevic.weightcaltracker.data.BackupProblem
 import dev.nebojsadacevic.weightcaltracker.data.LibraFile
 import dev.nebojsadacevic.weightcaltracker.data.LibraImport
 import dev.nebojsadacevic.weightcaltracker.data.LogRepository
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.LogData
+import dev.nebojsadacevic.weightcaltracker.domain.backupFileName
 import dev.nebojsadacevic.weightcaltracker.domain.missingEntries
+import dev.nebojsadacevic.weightcaltracker.ui.Formats
 import dev.nebojsadacevic.weightcaltracker.ui.Today
 import dev.nebojsadacevic.weightcaltracker.ui.AppMessage
 import dev.nebojsadacevic.weightcaltracker.ui.UiText
@@ -22,12 +27,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** What is being asked or reported about a file. */
@@ -60,16 +70,54 @@ data class DataState(
     val dialog: DataDialog? = null,
 )
 
-/** Import, export and restore, behind the Settings screen. Every change to the entries can be undone. */
+/**
+ * Import, export and restore, and the daily backup, behind the Settings screen. Every change
+ * to the entries can be undone.
+ */
 class SettingsViewModel(
     private val repository: LogRepository,
     private val appMessages: AppMessages,
     private val today: Today,
+    private val backups: AutoBackup,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val background: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DataState())
     val state: StateFlow<DataState> = mutableState.asStateFlow()
+
+    /** The app's today, for when the last backup was. */
+    val date: StateFlow<LocalDate> = today.date
+
+    /** The daily backup's settings (PLAN 7.3); null while they are read. */
+    val autoBackup: StateFlow<AutoBackupSettings?> =
+        backups.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Backs up to [folder], picked with the system's folder picker, each day from now on, and once at once. */
+    fun useBackupFolder(folder: String) = work(R.string.backup_not_saved) { savedOrWhy(backups.useFolder(folder)) }
+
+    fun backUpNow() = work(R.string.backup_not_saved) { savedOrWhy(backups.backUpNow()) }
+
+    fun turnOffAutoBackup() {
+        viewModelScope.launch { backups.turnOff() }
+    }
+
+    fun setBackupTime(hour: Int, minute: Int) {
+        viewModelScope.launch { backups.setTime(LocalTime.of(hour, minute)) }
+    }
+
+    /** A step of the number of backups kept, or a typed one; null while what is typed is not one. */
+    fun setBackupsKept(keep: Int?) {
+        if (keep != null) viewModelScope.launch { backups.setKeep(keep) }
+    }
+
+    private suspend fun savedOrWhy(failure: BackupFailureReason?): DataDialog {
+        if (failure != null) return DataDialog.Notice(uiText(R.string.backup_not_saved), Formats.backupFailure(failure))
+        val folder = backups.settings.first().folderName
+        return DataDialog.Notice(
+            uiText(R.string.backup_saved),
+            if (folder != null) uiText(R.string.backup_saved_in, folder) else uiText(R.string.backup_saved_in_folder),
+        )
+    }
 
     fun openLibra(read: () -> ByteArray) = work(R.string.file_not_read) {
         val file = withContext(background) {
@@ -94,8 +142,8 @@ class SettingsViewModel(
         }
     }
 
-    /** The name the backup file is offered under, with today's date. */
-    fun exportFileName(): String = "weightcaltracker-${today.date.value}.zip"
+    /** The name the backup file is offered under, with the date and time now. */
+    fun exportFileName(): String = backupFileName(today.now())
 
     /** @param write stores the backup in the file the user chose. */
     fun export(write: (ByteArray) -> Unit) = work(R.string.backup_not_saved) {

@@ -64,7 +64,6 @@ It takes inspiration from the **Libra** weight tracking app and continues its we
 - Body fat from tape measurements (US Navy method): log waist, neck and, for women, hip; sex and height in Settings. Men: 86,010 × log₁₀(waist − neck) − 70,041 × log₁₀(height) + 36,76; women: 163,205 × log₁₀(waist + hip − neck) − 97,684 × log₁₀(height) − 78,387 (inches). Shown beside the body fat logged by hand, with a trend
 - Home screen widget for quick entry
 - Health Connect integration (read weight from a smart scale)
-- Automatic scheduled backup
 - Calculators for calorie values (8.4), including the ones in the Caloriecounters spreadsheet: target average, weekday/weekend split both ways, extended average, diet break and reverse diet planning
 - Protein suggestion: a daily amount of protein shown with the calorie target or the intake for the goal, worked out from the calorie goal, with nothing to type in. For example 30 % of the calories at 4 kcal per gram (1800 kcal gives 135 g); to decide before building whether to use a share of the calories or grams per kg of the trend weight (1,6–2,2 g/kg). No macros or protein are logged
 - Past goals on the weight chart: each ended goal's target line (and planned path, or range for maintain) drawn over the dates it was active, so the history shows what you were aiming for at the time (6.1)
@@ -263,13 +262,25 @@ One ZIP file, exported and restored from Settings:
   - *Replace* removes everything in the app first, goals and foods included.
 - Imports and restores can be undone from the message that follows.
 
-### 7.3 Keeping data safe
+### 7.3 Daily backup
+The same ZIP file as an exported backup (7.2), saved by itself each day to a folder on the phone. Keeping a copy elsewhere is left to whatever syncs that folder.
+
+- **Folder:** picked once in Settings with the system's folder picker; the app keeps its access after restarts. Changing it gives up the old folder's access; the backups already there stay.
+- **Time:** once a day at a set time, **04:00** at first, using an alarm that is not exact (an exact one needs a permission granted by hand), so it can come some minutes late while the phone sleeps. Choosing a folder backs up at once.
+- **Missed days:** if the time passes without a backup, such as with the phone off, one is made when the phone starts or the app is opened. The alarm is set again after a restart, an app update and a change of the clock or time zone.
+- **Files:** named by the date and time to the minute, `weightcaltracker-YYYY-MM-DD-HHMM.zip`, as Export backup names them too.
+- **Backups kept:** set in Settings, **7** at first (1–99). After each backup that worked, the oldest beyond that number are deleted, by the time in their names, so a backup exported by hand to the folder counts and outlasts that morning's. Only files with such names count; nothing else in the folder is ever touched (not even exports named by the day alone, as before), and nothing is deleted when the backup failed.
+- **Failures:** a folder that is gone or cannot be written to, or a file that cannot be saved, is shown in Settings and as a warning card at the top of Home, until a backup works. There are no notifications.
+- Settings shows the folder, the time, the number kept and the last backup, with *Back up now* and *Turn off*. Turning off keeps the files.
+- No password: the file is the same as an exported one.
+
+### 7.4 Keeping data safe
 The data only exists on the phone, so:
 - Uninstalling the app deletes its data.
 - Updates keep the data only if the application ID and signing key stay the same. **Settle both before logging real data.**
 - Back up the signing keystore somewhere outside this project, and do not commit it.
 - Every database schema change needs a Room migration (no destructive fallback).
-- Android's automatic backup is **off**, including transfer to another phone. Exported files are the only backups, so keep a recent one somewhere else.
+- Android's automatic backup is **off**, including transfer to another phone. The daily backup (7.3) and exported files are the only backups, so keep a recent one somewhere else.
 
 ## 8. Screens and UX
 
@@ -286,7 +297,7 @@ The data only exists on the phone, so:
 | **History** | Days listed newest first, grouped by month with the month's averages (history redesign): a date tile (cobalt for today) beside a card with the weight, body fat, calories and notes. This month and the last are open; older months are one row each until tapped. Tap the weight or calories to edit, or the + pill to add. Opened from Graph's top bar, not a tab of its own |
 | **Details** | Four cards (`details_screen_ui_spec_coding_agent.md`): Goal & Pace (status and rate, progress bar, started → now, planned target date, projections; without a goal a Pace card with the rate and projections), Calorie average (with today, and over or under the target since the interval began), Trend weight (with the change over 7 and 30 logged days), Averages (7, 14 and 30 logged days). How each is worked out sits behind an (i) in the top right corner of every card, which opens a bottom sheet. Opened from Graph's top bar and Home's goal card |
 | **Goal** | No screen of its own. Set, changed and ended in a Goal card at the top of Settings, which opens into the form and closes once saved. How it is going is on Details. Home shows a card (title line: kind and target; large figure: kg to go; then "status · rate") that opens Details |
-| **Settings** | The goal card (elevated, with Change goal and End goal, or Set goal), then cards under Trend (smoothing and prediction steppers, the weighting slider), Calories (weeks, daily target, the auto-adjust switch, burn weeks) and Data (Libra import, backup export and restore), as in the settings redesign |
+| **Settings** | The goal card (elevated, with Change goal and End goal, or Set goal), then cards under Trend (smoothing and prediction steppers, the weighting slider), Calories (weeks, daily target, the auto-adjust switch, burn weeks) and Data (the daily backup, 7.3; Libra import, backup export and restore), as in the settings redesign |
 
 Bottom navigation between the main screens: Home, Calculators, Foods and Graph; Settings reached from the top bar. Dark only.
 
@@ -570,6 +581,7 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 - [ ] **M6 – Extras:** picked from 3.2
   - [x] Saved foods (database version 4, backup format version 4)
   - [x] Guessed calories (3.3; database version 5, backup format version 5)
+  - [x] Daily backup to a folder (7.3)
 - [x] **Calculators** (8.4): target average, what-if average, weekdays and weekends, training and rest days, diet break planner, reverse diet planner
 
 ### Open questions
@@ -644,3 +656,4 @@ Keep a copy of the `.jks` file and the password somewhere other than this PC. If
 | 2026-12-16 | Diet break target built: break length, break calories (typed or the estimated burn) and a switch in the calculator; a Diet break flag on Home's calorie card; each logged day of the calorie interval counts at the target it had |
 | 2026-12-17 | Open question 1 settled: smoothing 7, prediction 14 and recent weighting 0 % are the defaults (5.2) |
 | 2026-12-19 | Guessed calories (3.3): estimating a day from the burn and the weight was left out as too inexact. Entries and whole days can be marked as a guess instead; they count toward the week's budget but are left out of the burn and the averages. Database version 5 and backup format version 5 |
+| 2026-12-19 | Daily backup (7.3): to a folder picked in Settings, once a day at a set time (04:00 at first), catching up after a missed day; the 7 newest kept (settable), failures shown in Settings and on Home. Backup files, exported ones too, are named by the date and time, and the oldest by that time are deleted first |

@@ -19,6 +19,9 @@ class Today(private val clock: () -> LocalDateTime = LocalDateTime::now) {
     /** The time of day now. Unlike [date], it is read afresh each time. */
     fun time(): LocalTime = clock().toLocalTime()
 
+    /** The date and time now, read afresh each time, for the daily backup. */
+    fun now(): LocalDateTime = clock()
+
     /** Call when the app comes to the foreground, as the date may have changed. */
     fun refresh() {
         current.value = clock().toLocalDate()

@@ -1,6 +1,7 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.data.Backup
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieEntry
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
@@ -29,6 +30,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +39,7 @@ class SettingsViewModelTest {
     private val repository = FakeRepository(goals)
     private val dispatcher = UnconfinedTestDispatcher()
     private val appMessages = AppMessages(CoroutineScope(dispatcher))
+    private val backups = FakeAutoBackup()
     private lateinit var viewModel: SettingsViewModel
 
     private val libra = ("#Version: 6\n#Units: kg\n" +
@@ -46,15 +49,17 @@ class SettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = SettingsViewModel(repository, appMessages, Today { LocalDateTime.parse("2026-12-14T21:30") }, { ZoneOffset.UTC }, dispatcher)
+        viewModel = SettingsViewModel(
+            repository, appMessages, Today { LocalDateTime.parse("2026-12-14T21:30") }, backups, { ZoneOffset.UTC }, dispatcher,
+        )
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun theBackupIsNamedAfterTheAppsToday() {
-        assertEquals("weightcaltracker-2026-12-14.zip", viewModel.exportFileName())
+    fun theBackupIsNamedAfterTheDateAndTime() {
+        assertEquals("weightcaltracker-2026-12-14-2130.zip", viewModel.exportFileName())
     }
 
     private fun weights() = repository.weighIns.value.map { it.grams }
@@ -296,5 +301,42 @@ class SettingsViewModelTest {
         viewModel.replace()
 
         assertEquals("Restored 1 weigh-in", message.await().text.en())
+    }
+
+    @Test
+    fun choosingAFolderBacksUpAtOnceAndSaysWhere() = runTest {
+        viewModel.useBackupFolder("content://backups")
+
+        assertEquals(1, backups.backups)
+        assertEquals("content://backups", backups.settings.value.folder)
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertEquals("Backup saved", notice.title.en())
+        assertEquals("Saved in Backups.", notice.text.en())
+    }
+
+    @Test
+    fun aBackupThatFailsSaysWhy() = runTest {
+        viewModel.useBackupFolder("content://backups")
+        backups.failure = BackupFailureReason.FOLDER_GONE
+
+        viewModel.backUpNow()
+
+        val notice = viewModel.state.value.dialog as DataDialog.Notice
+        assertEquals("The backup was not saved", notice.title.en())
+        assertEquals("The folder can't be reached. Choose it again.", notice.text.en())
+    }
+
+    @Test
+    fun theTimeAndTheNumberKeptAreSavedAndItCanBeTurnedOff() = runTest {
+        viewModel.useBackupFolder("content://backups")
+        viewModel.setBackupTime(22, 30)
+        viewModel.setBackupsKept(14)
+        // A number being typed that is not one yet changes nothing.
+        viewModel.setBackupsKept(null)
+        assertEquals(LocalTime.of(22, 30), backups.settings.value.time)
+        assertEquals(14, backups.settings.value.keep)
+
+        viewModel.turnOffAutoBackup()
+        assertEquals(false, backups.settings.value.on)
     }
 }

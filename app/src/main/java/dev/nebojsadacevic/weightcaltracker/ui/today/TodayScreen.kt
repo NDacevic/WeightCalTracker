@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.nebojsadacevic.weightcaltracker.R
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieSummary
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
 import dev.nebojsadacevic.weightcaltracker.domain.DaySummary
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.TrendChange
@@ -83,6 +85,7 @@ fun TodayScreen(
     onAddCalories: () -> Unit,
     onShowCalories: () -> Unit,
     onShowGoal: () -> Unit,
+    onShowSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -92,9 +95,27 @@ fun TodayScreen(
             .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        state.backupFailure?.let { BackupWarning(it, state.today, onShowSettings) }
         CaloriesCard(state.day, state.calories, (state.burn as? Burn.Estimated)?.estimate?.kcal, state.dietBreak, onAddCalories, onShowCalories)
         WeightCard(state, onAddWeight, onShowWeighIns)
         state.goal?.let { GoalCard(it, state.today, onShowGoal) }
+    }
+}
+
+/** Says the daily backup failed and why, until one works (PLAN 7.3); a tap opens Settings. */
+@Composable
+private fun BackupWarning(failure: BackupFailure, today: LocalDate, onShowSettings: () -> Unit) {
+    OceanCard(
+        modifier = Modifier.testTag("backup warning"),
+        padding = CARD_PADDING,
+        spacing = 4.dp,
+        color = Ocean.RoseSoft,
+        border = BorderStroke(1.dp, Ocean.Rose),
+        onClick = onShowSettings,
+        onClickLabel = stringResource(R.string.open_settings),
+    ) {
+        Text(stringResource(R.string.daily_backup_failed), style = OceanType.LabelMedium, color = Ocean.Rose)
+        Text(Formats.backupFailed(failure, today).resolve(), style = OceanType.LabelSmall, color = Ocean.Ice)
     }
 }
 

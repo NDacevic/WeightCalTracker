@@ -327,17 +327,22 @@ private fun MainNavHost(
                     onShowGoal = {
                         navigation.navigate(STATISTICS_DETAILS_ROUTE) { launchSingleTop = true }
                     },
+                    onShowSettings = {
+                        navigation.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+                    },
                 )
             }
         }
         composable(SETTINGS_ROUTE) {
             val viewModel: SettingsViewModel = viewModel(factory = AppViewModels)
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val autoBackup by viewModel.autoBackup.collectAsStateWithLifecycle()
+            val date by viewModel.date.collectAsStateWithLifecycle()
             val goalViewModel: GoalViewModel = viewModel(factory = AppViewModels)
             val goal by goalViewModel.state.collectAsStateWithLifecycle()
             val statsViewModel: StatisticsViewModel = viewModel(factory = AppViewModels)
             val statistics by statsViewModel.state.collectAsStateWithLifecycle()
-            SettingsScreen(state, viewModel, goal, goalViewModel, statistics, statsViewModel)
+            SettingsScreen(state, viewModel, autoBackup, date, goal, goalViewModel, statistics, statsViewModel)
         }
         composable(WEIGH_INS_ROUTE) {
             val viewModel: DayViewModel = viewModel(factory = AppViewModels)

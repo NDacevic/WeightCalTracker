@@ -1,5 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
+import dev.nebojsadacevic.weightcaltracker.domain.AutoBackupSettings
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.Goal
 import dev.nebojsadacevic.weightcaltracker.domain.GoalProgress
 import dev.nebojsadacevic.weightcaltracker.domain.GoalType
@@ -117,5 +120,18 @@ class TodayViewModelTest {
         watch(other.state, dispatcher)
 
         assertEquals(2, other.state.value!!.trend?.values)
+    }
+
+    @Test
+    fun aFailedDailyBackupIsShownWhileItIsOn() = runTest {
+        watch(viewModel.state, dispatcher)
+        assertNull(state.backupFailure)
+
+        val failure = BackupFailure(clock.atTime(4, 0), BackupFailureReason.FOLDER_GONE)
+        settings.storedAutoBackup.value = AutoBackupSettings(folder = "content://backups", failure = failure)
+        assertEquals(failure, state.backupFailure)
+
+        settings.storedAutoBackup.value = AutoBackupSettings(failure = failure)
+        assertNull(state.backupFailure)
     }
 }

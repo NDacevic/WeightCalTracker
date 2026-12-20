@@ -1,6 +1,8 @@
 package dev.nebojsadacevic.weightcaltracker.ui
 
 import dev.nebojsadacevic.weightcaltracker.R
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailure
+import dev.nebojsadacevic.weightcaltracker.domain.BackupFailureReason
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieAverage
 import dev.nebojsadacevic.weightcaltracker.domain.CalorieNeed
 import dev.nebojsadacevic.weightcaltracker.domain.FieldProblem
@@ -88,6 +90,21 @@ object Formats {
 
     /** A date without the weekday, such as "11 Dec 2026", where space is short. */
     fun dateWithoutWeekday(date: LocalDate): String = date.format(dates.fullDate)
+
+    /** Why a backup failed, and what to do. */
+    fun backupFailure(reason: BackupFailureReason): UiText = when (reason) {
+        BackupFailureReason.FOLDER_GONE -> uiText(R.string.backup_folder_gone)
+        BackupFailureReason.NOT_SAVED -> uiText(R.string.backup_file_not_saved)
+    }
+
+    /** For example "Failed today at 04:00. The folder can't be reached…". */
+    fun backupFailed(failure: BackupFailure, today: LocalDate): UiText = uiText(
+        R.string.backup_failed_at, relativeDate(failure.at.toLocalDate(), today), time(failure.at), backupFailure(failure.reason),
+    )
+
+    /** For example "Last backup: Today at 04:00", or that there is none yet. */
+    fun lastBackup(at: LocalDateTime?, today: LocalDate): UiText =
+        if (at == null) uiText(R.string.no_backup_yet) else uiText(R.string.last_backup, relativeDate(at.toLocalDate(), today), time(at))
 
     fun relativeDate(date: LocalDate, today: LocalDate): UiText = when (date) {
         today -> uiText(R.string.today)
